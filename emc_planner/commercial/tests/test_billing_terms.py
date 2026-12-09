@@ -3,9 +3,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
 from emc_planner.commercial.api import planning as planning_api
-from erpnext.selling.doctype.quotation.mapper import make_sales_order
 
 from emc_planner.commercial.services import billing_terms
+from emc_planner.commercial.tests.erp_mapping import make_sales_order
 from emc_planner.commercial.tests.planner_setup import ensure_planner_settings
 from emc_planner.commercial.tests.test_conversions import sales_order_from
 

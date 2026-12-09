@@ -3,22 +3,35 @@ import frappe
 SETTINGS = "Commercial Planner Settings"
 COMPANY = "Eternal Media and Communication"
 DIVISION = "Studio Division"  # the internal division used by the sourcing tests
+SIGNATURE = "Eternal Test Signature"
 
 
 def ensure_planner_settings():
 	"""Cost centers, accounts and items the billing and sourcing tests need. Each one is created only if missing."""
 	conf = frappe.get_single(SETTINGS)
 	values = {
-		"lead_cost_center": conf.lead_cost_center or ensure_cost_center("CP Test Lead"),
-		"default_service_item": conf.default_service_item or ensure_item("CP-TEST-SERVICE"),
-		"internal_charge_account": conf.internal_charge_account or ensure_account("CP Test Internal Charges", "Expense"),
-		"internal_income_account": conf.internal_income_account or ensure_account("CP Test Internal Income", "Income"),
+		"lead_cost_center": existing(conf.lead_cost_center, "Cost Center") or ensure_cost_center("CP Test Lead"),
+		"default_service_item": existing(conf.default_service_item, "Item") or ensure_item("CP-TEST-SERVICE"),
+		"internal_charge_account": existing(conf.internal_charge_account, "Account") or ensure_account("CP Test Internal Charges", "Expense"),
+		"internal_income_account": existing(conf.internal_income_account, "Account") or ensure_account("CP Test Internal Income", "Income"),
 	}
 	frappe.db.set_single_value(SETTINGS, values)
 	ensure_item("CP-TEST-SERVICE-2")  # sourcing needs two non-stock items
 	ensure_party_types()
 	ensure_supplier(DIVISION)
 	ensure_division(DIVISION, "CP Test Studio")
+	ensure_signature(SIGNATURE)
+
+
+def existing(name, doctype):
+	# A settings link can point at a record copied from another site; only keep it if it exists here.
+	return name if name and frappe.db.exists(doctype, name) else None
+
+
+def ensure_signature(name):
+	# Quotations in the tests link to this signature; a restored production site does not have it.
+	if not frappe.db.exists("Signature", name):
+		frappe.get_doc({"doctype": "Signature", "signature_name": name}).insert(ignore_permissions=True)
 
 
 def ensure_division(supplier, cost_center_name):

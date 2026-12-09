@@ -5,11 +5,11 @@ Dev sites only. Each run creates a new sample. Run with:
 """
 
 import frappe
-from erpnext.selling.doctype.quotation.mapper import make_sales_order
 from frappe import _
 from frappe.utils import add_days, nowdate
 
 from emc_planner.commercial.api import planning as planning_api
+from emc_planner.commercial.tests.erp_mapping import make_sales_order
 from emc_planner.commercial.services import sourcing
 from emc_planner.commercial.tests.test_finance import cost_lines, latest_version, make_supplier
 

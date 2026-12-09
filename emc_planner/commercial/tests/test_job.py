@@ -16,7 +16,8 @@ def status_of(kind):
 
 
 def make_deal():
-	return frappe.get_doc({"doctype": "CRM Deal", "organization_name": "_Job Test Org", "status": status_of("Open")}).insert()
+	# CRM names the Customer from the organization or the lead, so one of them must be set.
+	return frappe.get_doc({"doctype": "CRM Deal", "organization_name": "_Job Test Org", "lead_name": "_Job Test Org", "status": status_of("Open")}).insert()
 
 
 def move(deal, kind, **values):
