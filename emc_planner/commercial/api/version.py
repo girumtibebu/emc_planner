@@ -1,4 +1,4 @@
-﻿import frappe
+import frappe
 
 from emc_planner.commercial.api.planning import parse_list
 from emc_planner.commercial.services import version as version_service
