@@ -24,8 +24,11 @@ def latest_version(plan):
 
 def make_item(code, rate=0, stock=1):
 	if not frappe.db.exists("Item", code):
-		frappe.get_doc({"doctype": "Item", "item_code": code, "item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
-			"stock_uom": "Nos", "is_stock_item": stock, "valuation_rate": rate}).insert()
+		doc = frappe.get_doc({"doctype": "Item", "item_code": code, "item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
+			"stock_uom": "Nos", "is_stock_item": stock, "valuation_rate": rate})
+		doc.name = code  # Items may be named by a series; the tests link by code
+		doc.flags.name_set = True
+		doc.insert()
 	return code
 
 

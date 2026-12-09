@@ -223,7 +223,7 @@ class TestParts(IntegrationTestCase):
 			frappe.get_doc({"doctype": "EMC Planner List Type", "type_name": "_Catering", "icon": "🍽️"}).insert()
 		frappe.get_doc({"doctype": "EMC Planner List Template", "template_name": "_Company BOM", "list_type": "_Catering", "show_for_company": "Eternal Media and Communication"}).insert()
 		self.addCleanup(frappe.delete_doc, "EMC Planner List Template", "_Company BOM", force=True)
-		frappe.get_doc({"doctype": "Item", "item_code": "_Company Item", "item_name": "_Company Item", "item_group": "All Item Groups", "stock_uom": "Nos", "item_defaults": [{"company": "Eternal Media and Communication"}]}).insert()
+		frappe.get_doc({"doctype": "Item", "name": "_Company Item", "item_code": "_Company Item", "item_name": "_Company Item", "item_group": "All Item Groups", "stock_uom": "Nos", "item_defaults": [{"company": "Eternal Media and Communication"}]}).insert(set_name="_Company Item")
 		self.addCleanup(frappe.delete_doc, "Item", "_Company Item", force=True)
 		project = self.create(["brief"])
 		page = parts.create_list(project, template="_Company BOM")["page"]

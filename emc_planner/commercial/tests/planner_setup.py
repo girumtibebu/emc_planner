@@ -75,9 +75,15 @@ def ensure_account(name, root_type):
 
 
 def ensure_item(code):
-	if not frappe.db.exists("Item", code):
-		frappe.get_doc({
-			"doctype": "Item", "item_code": code, "item_name": code, "is_stock_item": 0, "stock_uom": "Nos",
-			"item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
-		}).insert()
+	# Items may be named by a series, not the code, so look up by item_code and link the saved name.
+	name = frappe.db.get_value("Item", {"item_code": code}, "name")
+	if name:
+		return name
+	doc = frappe.get_doc({
+		"doctype": "Item", "item_code": code, "item_name": code, "is_stock_item": 0, "stock_uom": "Nos",
+		"item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
+	})
+	doc.name = doc.item_code = code  # Items may be named by a series; the tests link by code
+	doc.flags.name_set = True
+	doc.insert()
 	return code

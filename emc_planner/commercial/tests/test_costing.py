@@ -11,13 +11,23 @@ VERSION = "Commercial Planner Version"
 DEMO = {"CP-COST-LED-WALL": (1200, 700), "CP-COST-RIGGING": (300, 150)}  # item: (selling, costing)
 
 
+def ensure_price_list(name, buying, selling):
+	if not frappe.db.exists("Price List", name):
+		frappe.get_doc({"doctype": "Price List", "price_list_name": name, "buying": buying, "selling": selling, "currency": "ETB"}).insert()
+
+
 def ensure_item(code, selling, costing):
 	"""A demo item with a selling price and a costing price in the two standard price lists."""
 	if not frappe.db.exists("Item", code):
-		frappe.get_doc({
+		doc = frappe.get_doc({
 			"doctype": "Item", "item_code": code, "item_name": code, "is_stock_item": 0,
 			"item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0], "stock_uom": "Nos",
-		}).insert()
+		})
+		doc.name = code  # Items may be named by a series; the tests link by code
+		doc.flags.name_set = True
+		doc.insert()
+	ensure_price_list(BUYING, buying=1, selling=0)  # ERPNext does not create it on every site
+	ensure_price_list(SELLING, buying=0, selling=1)
 	for price_list, rate in ((SELLING, selling), (BUYING, costing)):
 		# Price lists default to USD: a currency mismatch converts the rates, so match the quotations (ETB).
 		frappe.db.set_value("Price List", price_list, "currency", "ETB")
