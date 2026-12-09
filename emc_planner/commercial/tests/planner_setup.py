@@ -21,6 +21,14 @@ def ensure_planner_settings():
 	ensure_supplier(DIVISION)
 	ensure_division(DIVISION, "CP Test Studio")
 	ensure_signature(SIGNATURE)
+	mute_quotation_approval()
+
+
+def mute_quotation_approval():
+	# The live approval workflow emails a print of each quotation, and a site print format can fail there.
+	# Inside the test transaction only: the change rolls back after each test.
+	frappe.db.set_value("Workflow", "Quotation for Approval 2", "is_active", 0)
+	frappe.clear_cache(doctype="Workflow")
 
 
 def existing(name, doctype):
