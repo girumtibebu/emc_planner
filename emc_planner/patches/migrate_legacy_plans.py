@@ -30,7 +30,8 @@ def execute():
 
 
 def table_pair_exists(old, new):
-	return frappe.db.table_exists(old) and frappe.db.table_exists(new)
+	# uncached: the table list can be stale right after a migrate or a manual copy
+	return frappe.db.table_exists(old, cached=False) and frappe.db.table_exists(new, cached=False)
 
 
 def copy_rows(old, new):
@@ -56,4 +57,4 @@ def point_children_at_new_parents():
 
 
 def has_parent_type(doctype):
-	return frappe.db.table_exists(doctype) and "parenttype" in frappe.db.get_table_columns(doctype)
+	return frappe.db.table_exists(doctype, cached=False) and "parenttype" in frappe.db.get_table_columns(doctype)
