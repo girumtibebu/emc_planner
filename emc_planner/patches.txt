@@ -1,0 +1,5 @@
+[pre_model_sync]
+
+[post_model_sync]
+emc_planner.patches.drop_assigned_to_mirror
+emc_planner.patches.relink_commercial_planner

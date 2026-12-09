@@ -1,0 +1,1 @@
+import{er as e,g as t,k as n,mt as r,v as i}from"./runtime-core.esm-bundler-DC3Tigql.js";import{a}from"./Button-DW6ouNbL.js";var o=n({__name:`LoadingIndicator`,props:{scale:{default:100}},setup(n){let o=n,s=t(()=>o.scale===100?void 0:{scale:`${o.scale}%`});return(t,n)=>(r(),i(a,{style:e(s.value)},null,8,[`style`]))}});export{o as t};

@@ -1,0 +1,70 @@
+import frappe
+
+SETTINGS = "Commercial Planner Settings"
+COMPANY = "Eternal Media and Communication"
+DIVISION = "Studio Division"  # the internal division used by the sourcing tests
+
+
+def ensure_planner_settings():
+	"""Cost centers, accounts and items the billing and sourcing tests need. Each one is created only if missing."""
+	conf = frappe.get_single(SETTINGS)
+	values = {
+		"lead_cost_center": conf.lead_cost_center or ensure_cost_center("CP Test Lead"),
+		"default_service_item": conf.default_service_item or ensure_item("CP-TEST-SERVICE"),
+		"internal_charge_account": conf.internal_charge_account or ensure_account("CP Test Internal Charges", "Expense"),
+		"internal_income_account": conf.internal_income_account or ensure_account("CP Test Internal Income", "Income"),
+	}
+	frappe.db.set_single_value(SETTINGS, values)
+	ensure_item("CP-TEST-SERVICE-2")  # sourcing needs two non-stock items
+	ensure_party_types()
+	ensure_supplier(DIVISION)
+	ensure_division(DIVISION, "CP Test Studio")
+
+
+def ensure_division(supplier, cost_center_name):
+	# Settles its POs on this cost center. Only the settings row is missing, so nothing else changes.
+	conf = frappe.get_single(SETTINGS)
+	if any(row.supplier == supplier for row in conf.divisions):
+		return
+	conf.append("divisions", {"division_name": supplier, "supplier": supplier, "cost_center": ensure_cost_center(cost_center_name)})
+	conf.save()
+
+
+def ensure_party_types():
+	# ERPNext's setup normally creates these; a dev site without them rejects every party ledger entry.
+	for party_type, account_type in (("Customer", "Receivable"), ("Supplier", "Payable")):
+		if not frappe.db.exists("Party Type", party_type):
+			frappe.get_doc({"doctype": "Party Type", "party_type": party_type, "account_type": account_type}).insert()
+
+
+def ensure_supplier(name):
+	# An internal division buys from its own supplier record; its PO settles by Journal Entry.
+	if not frappe.db.exists("Supplier", name):
+		frappe.get_doc({"doctype": "Supplier", "supplier_name": name, "supplier_group": frappe.get_all("Supplier Group", {"is_group": 0}, pluck="name", limit=1)[0]}).insert()
+	return name
+
+
+def ensure_cost_center(name):
+	if frappe.db.exists("Cost Center", {"cost_center_name": name, "company": COMPANY}):
+		return frappe.db.get_value("Cost Center", {"cost_center_name": name, "company": COMPANY}, "name")
+	parent = frappe.get_all("Cost Center", {"company": COMPANY, "is_group": 1}, pluck="name", order_by="lft asc", limit=1)[0]
+	return frappe.get_doc(
+		{"doctype": "Cost Center", "cost_center_name": name, "company": COMPANY, "parent_cost_center": parent, "is_group": 0}
+	).insert().name
+
+
+def ensure_account(name, root_type):
+	full = f"{name} - {frappe.get_cached_value('Company', COMPANY, 'abbr')}"
+	if frappe.db.exists("Account", full):
+		return full
+	parent = frappe.get_all("Account", {"company": COMPANY, "is_group": 1, "root_type": root_type}, pluck="name", order_by="lft asc", limit=1)[0]
+	return frappe.get_doc({"doctype": "Account", "account_name": name, "company": COMPANY, "parent_account": parent, "is_group": 0}).insert().name
+
+
+def ensure_item(code):
+	if not frappe.db.exists("Item", code):
+		frappe.get_doc({
+			"doctype": "Item", "item_code": code, "item_name": code, "is_stock_item": 0, "stock_uom": "Nos",
+			"item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
+		}).insert()
+	return code
