@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap items-center gap-1.5">
+  <div class="flex min-w-0 items-center gap-1.5">
   <Popover align="start">
     <template #trigger>
       <Button size="sm" icon-left="lucide-list-filter">
@@ -65,14 +65,14 @@
   <button
     v-for="(pill, i) in pills"
     :key="i"
-    class="inline-flex h-7 items-center gap-1 rounded border border-outline-gray-2 bg-surface-white px-2 text-xs text-ink-gray-8 hover:bg-surface-gray-2"
-    title="Remove filter"
+    class="inline-flex h-7 min-w-0 max-w-64 items-center gap-1 whitespace-nowrap rounded border border-outline-gray-2 bg-surface-white px-2 text-xs text-ink-gray-8 hover:bg-surface-gray-2 max-lg:hidden"
+    :title="`${pill.label} ${pill.operator} ${pill.value} · click to remove`"
     @click="removePill(i)"
   >
     <span class="text-ink-gray-6">{{ pill.label }}</span>
     <span>{{ pill.operator }}</span>
-    <span class="font-medium">{{ pill.value }}</span>
-    <span class="lucide-x size-3 text-ink-gray-6" />
+    <span class="truncate font-medium">{{ pill.value }}</span>
+    <span class="lucide-x size-3 shrink-0 text-ink-gray-6" />
   </button>
   </div>
 </template>

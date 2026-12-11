@@ -6,7 +6,7 @@
     <span v-if="has('time') && timeLabel" class="shrink-0 opacity-70">{{ timeLabel }}</span>
     <span v-if="has('id')" class="shrink-0 opacity-70">{{ itemId(ctx.project, item) }}</span>
     <span class="truncate font-medium">{{ item.subject }}</span>
-    <span v-if="has('priority') && item.priority" :class="PRIORITY_ICON[item.priority]" class="size-3 shrink-0" />
+    <PriorityIcon v-if="has('priority') && item.priority" :priority="item.priority" class="size-3.5" />
     <Avatars v-if="has('assignees') && item.assignees.length" :users="item.assignees" :max="2" class="ml-auto shrink-0" />
   </div>
 
@@ -36,7 +36,8 @@ import Avatars from './Avatars.vue'
 import ItemProps from './ItemProps.vue'
 import StateIcon from './StateIcon.vue'
 import { ctx, groupIndex, propertiesOf, stateOf, typeIndex } from '../store'
-import { PRIORITY_ICON, formatDate, itemId, toDate } from '../utils'
+import { formatDate, itemId, toDate } from '../utils'
+import PriorityIcon from './PriorityIcon.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },

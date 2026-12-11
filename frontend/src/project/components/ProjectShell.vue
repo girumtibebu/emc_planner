@@ -162,7 +162,7 @@ const mobileTabs = computed(() => [
   { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule') },
 ])
 const collapsed = tabletRail()
-const LOGO = '/assets/frappe/images/frappe-framework-logo.svg'
+const LOGO = '/assets/emc_planner/images/project-planner.svg'
 const LAYOUT_ICON = { List: 'lucide-list', Table: 'lucide-table', Kanban: 'lucide-square-kanban', Gantt: 'lucide-chart-gantt', Calendar: 'lucide-calendar' }
 const PAGE_ICON = {
   List: 'lucide-table',
@@ -184,7 +184,7 @@ watch(
   { immediate: true },
 )
 
-const subtitle = computed(() => [ctx.project?.key, ctx.project?.status].filter(Boolean).join(' · '))
+const subtitle = computed(() => ['Technical', ctx.project?.key, ctx.project?.status].filter(Boolean).join(' · '))
 const deskLink = computed(() => `/app/project/${encodeURIComponent(route.params.project)}`)
 // the project's commercial plan, in the same planner overlay (plan_for looks it up and does not create one)
 async function openCommercial() {

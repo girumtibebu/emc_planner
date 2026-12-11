@@ -1,8 +1,8 @@
 <template>
   <PlannerShell
     v-model:collapsed="collapsed"
-    title="EMC Planner"
-    :subtitle="ws?.plan.title || userLabel"
+    :title="ws?.plan.title || 'Commercial planner'"
+    :subtitle="['Commercial', ws?.plan.name].filter(Boolean).join(' · ')"
     :logo="LOGO"
     module="sales"
     :projects-action="openTechnical"
@@ -93,7 +93,6 @@ const route = useRoute()
 const router = useRouter()
 
 const LOGO = '/assets/emc_planner/commercial/images/commercial_planner.svg'
-const userLabel = window.user_fullname || window.user || 'You'
 
 const collapsed = tabletRail()
 

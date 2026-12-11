@@ -14,7 +14,7 @@
         <Button v-if="dirty && (!view || !canUpdateView)" size="sm" variant="solid" label="Save as view" @click="openSaveAs" />
         <div class="ml-auto flex items-center gap-2">
           <div class="hidden md:block"><PresenceBar :scope="presenceScope" /></div>
-          <TextInput v-model="search" size="sm" placeholder="Search title or ID" aria-label="Search work items" class="hidden w-48 lg:block">
+          <TextInput v-model="search" size="sm" placeholder="Search" aria-label="Search work items by title or ID" class="hidden w-48 lg:block">
             <template #prefix><span class="lucide-search size-3.5 text-ink-gray-5" /></template>
           </TextInput>
           <FilterMenu v-model="config.filters" :type-name="singleType" />
@@ -44,7 +44,7 @@
                 <template v-if="config.layout === 'Kanban'">
                   <label class="flex items-center justify-between gap-2">
                     Swimlanes
-                    <Select v-model="config.display.swimlanes" :options="GROUP_BY" size="sm" class="w-40" />
+                    <Select v-model="config.display.swimlanes" :options="groupOptions" size="sm" class="w-40" />
                   </label>
                   <label class="flex items-center justify-between">Hide empty columns <Switch v-model="config.display.hide_empty" /></label>
                 </template>

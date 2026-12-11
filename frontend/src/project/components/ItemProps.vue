@@ -17,7 +17,7 @@
       <Picker :model-value="item.priority" :options="priorityOptions" label="Priority" @change="(v) => save({ priority: v })">
         <template #default="{ toggle }">
           <button class="chip" :disabled="!canWrite" :aria-label="`Priority: ${item.priority || 'none'}`" @click.stop="toggle">
-            <span :class="[PRIORITY_ICON[item.priority] || 'lucide-minus', PRIORITY_COLOR[item.priority]]" class="size-4" />
+            <PriorityIcon :priority="item.priority" class="size-4" />
             <span v-if="vertical || labels">{{ item.priority || 'No priority' }}</span>
           </button>
         </template>
@@ -108,6 +108,7 @@ import PropertyFields from './PropertyFields.vue'
 import StateIcon from './StateIcon.vue'
 import { createCategory, ctx, groupIndex, stateIndex, stateOf, typeIndex } from '../store'
 import { PRIORITIES, PRIORITY_COLOR, PRIORITY_ICON, isOverdue } from '../utils'
+import PriorityIcon from './PriorityIcon.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
