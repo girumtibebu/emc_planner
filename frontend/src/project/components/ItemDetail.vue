@@ -121,6 +121,19 @@
         <!-- activity -->
         <section class="mt-8">
           <div class="mb-3 text-sm font-medium text-ink-gray-7">Activity</div>
+          <div class="mb-4 rounded-md border border-outline-gray-2">
+            <TextEditor
+              ref="commentEditor"
+              :key="commentKey"
+              editor-class="prose-sm min-h-[3rem] max-w-none px-3 py-2"
+              placeholder="Add a comment…"
+              :content="''"
+              @change="(html) => (comment = html)"
+            />
+            <div class="flex justify-end border-t border-outline-gray-1 p-1.5">
+              <Button variant="solid" size="sm" label="Comment" :loading="posting" :disabled="!hasComment" @click="postComment" />
+            </div>
+          </div>
           <div class="flex flex-col gap-3">
             <div v-for="event in timeline" :key="event.name" class="flex gap-2 text-sm">
               <Avatar :label="who(event)" :image="memberIndex[event.user]?.user_image" size="sm" />
@@ -138,19 +151,6 @@
                 </div>
                 <div v-if="event.kind === 'comment'" class="prose-sm mt-1 rounded-md border border-outline-gray-1 bg-surface-gray-1 px-3 py-2" v-html="event.content" />
               </div>
-            </div>
-          </div>
-          <div class="mt-4 rounded-md border border-outline-gray-2">
-            <TextEditor
-              ref="commentEditor"
-              :key="commentKey"
-              editor-class="prose-sm min-h-[3rem] max-w-none px-3 py-2"
-              placeholder="Add a comment…"
-              :content="''"
-              @change="(html) => (comment = html)"
-            />
-            <div class="flex justify-end border-t border-outline-gray-1 p-1.5">
-              <Button variant="solid" size="sm" label="Comment" :loading="posting" :disabled="!hasComment" @click="postComment" />
             </div>
           </div>
         </section>
@@ -208,7 +208,7 @@ const parentLabel = computed(() => {
   const parent = lookup(item.value.parent_task)
   return parent.subject ? `${itemId(ctx.project, parent)} ${parent.subject}` : item.value.parent_task
 })
-// as in the Frappe desk timeline: "created this" first, "last edited this" last
+// as in the Frappe desk: the comment box on top, then newest first, ending with "created this"
 const timeline = computed(() => {
   const it = item.value
   const stamp = (name, user, userName, text, at) => ({ name, kind: 'stamp', user, user_name: userName, text, at })
@@ -216,7 +216,7 @@ const timeline = computed(() => {
   if (toDate(it.modified) - toDate(it.creation) > 60000) {
     events.push(stamp('edited', it.modified_by, it.modified_by_name, 'last edited this', it.modified))
   }
-  return events
+  return events.reverse()
 })
 const who = (event) => event.user_name || memberName(event.user)
 const exactTime = (value) => toDate(value)?.toLocaleString() || ''
