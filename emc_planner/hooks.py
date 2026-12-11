@@ -12,8 +12,11 @@ required_apps = ["erpnext", "crm"]
 
 # Installation / Uninstallation. Lists: the Project Planner and the Commercial parts each add their own step.
 before_install = ["emc_planner.commercial.install.before_install"]
-before_migrate = ["emc_planner.commercial.install.before_migrate"]
-after_install = ["emc_planner.install.after_install", "emc_planner.commercial.install.after_install"]
+before_migrate = ["emc_planner.commercial.install.before_migrate", "emc_planner.planner.access.ensure_roles"]
+
+# the technical planner's API needs a technical role (see planner/access.py)
+before_request = ["emc_planner.planner.access.gate_technical_api"]
+after_install = ["emc_planner.planner.access.ensure_roles", "emc_planner.install.after_install", "emc_planner.commercial.install.after_install"]
 after_migrate = ["emc_planner.install.after_migrate", "emc_planner.commercial.install.after_migrate"]
 before_uninstall = "emc_planner.install.before_uninstall"
 

@@ -1,14 +1,14 @@
 """The planner's library: page categories, list types with their columns, list templates with their starter
 lines, page templates and project templates. Edited in the app's Library screen, not in the desk.
 
-Only Projects Managers and System Managers may change it. Changes apply to projects made afterwards;
+Only Planner Managers and System Managers may change it. Changes apply to projects made afterwards;
 a project keeps its own copies of what it was made from.
 """
 
 import frappe
 from frappe import _
 
-MANAGERS = ("System Manager", "Projects Manager")
+from emc_planner.planner.access import MANAGERS
 
 
 def _manager():

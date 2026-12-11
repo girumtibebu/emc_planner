@@ -9,6 +9,7 @@ from frappe.desk.form.assign_to import remove as remove_assignment
 from frappe.query_builder.functions import Max
 from frappe.utils import cint
 
+from emc_planner.planner import access
 from emc_planner.planner import boards, parts
 from emc_planner.planner.filters import sort_rows, to_list_filters, to_order_by, validate_order_by
 from emc_planner.planner.work_items import ensure_key, get_states
@@ -85,7 +86,6 @@ def get_project(project):
 	if can_write:
 		ensure_key(project)
 	doc = frappe.get_doc("Project", project)
-	roles = set(frappe.get_roles())
 	return {
 		"project": {
 			"name": doc.name,
@@ -137,7 +137,7 @@ def get_project(project):
 		"needs_setup": boards.needs_setup(project),
 		"can": {
 			"write": can_write,
-			"manage": bool(roles & {"Projects Manager", "System Manager"}),
+			"manage": access.is_manager(),
 		},
 		"user": frappe.session.user,
 	}

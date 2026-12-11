@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from emc_planner.commercial.services import permissions
+from emc_planner.planner import access
 
 no_cache = 1
 
@@ -11,7 +12,8 @@ def get_context(context):
 	if frappe.session.user == "Guest":
 		frappe.local.flags.redirect_location = "/login?redirect-to=" + frappe.utils.quote(frappe.request.path)
 		raise frappe.Redirect
-	if not (frappe.has_permission("Project", "read") or permissions.can_view_plans()):
+	planners = {"technical": access.can_use_technical(), "commercial": permissions.can_view_plans(), "manager": access.is_manager()}
+	if not (planners["technical"] or planners["commercial"]):
 		frappe.throw(_("You do not have access to the planners"), frappe.PermissionError)
 	context.boot = frappe._dict(
 		{
@@ -24,6 +26,7 @@ def get_context(context):
 			"user_image": frappe.db.get_value("User", frappe.session.user, "user_image"),
 			"desk_theme": frappe.db.get_value("User", frappe.session.user, "desk_theme") or "Light",
 			"help_links": get_help_links(),
+			"planner_access": planners,
 		}
 	)
 	return context

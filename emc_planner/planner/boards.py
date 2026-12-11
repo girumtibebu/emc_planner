@@ -9,6 +9,7 @@ boards existed holds only a list of parts.
 import frappe
 from frappe import _
 
+from emc_planner.planner import access
 from emc_planner.planner import parts
 
 PAGE_FIELDS = ["name", "title", "icon", "parent_page", "page_kind", "page_category", "list_type", "list_template", "list_section", "content", "sort_order", "is_locked"]
@@ -44,8 +45,7 @@ def set_sidebar(project, value):
 
 def require_manager():
 	"""Groups and templates are set up by managers; everyone else uses the sidebar as it is."""
-	if not {"System Manager", "Projects Manager"} & set(frappe.get_roles()):
-		frappe.throw(_("Only managers can change the sidebar groups or save templates."), frappe.PermissionError)
+	access.require_manager()
 
 
 @frappe.whitelist(methods=["POST"])

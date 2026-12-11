@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { access } from './access'
 import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Button, Dialog, Sidebar, SidebarHeader, call, useTheme } from 'frappe-ui'
@@ -108,8 +109,9 @@ const menu = computed(() => [
     group: 'Module',
     hideLabel: true,
     options: [
-      { label: 'Commercial', icon: 'lucide-receipt', disabled: props.module === 'sales', onClick: props.salesAction || (() => go('/emc-planner')) },
-      { label: 'Technical', icon: 'lucide-wrench', disabled: props.module === 'projects', onClick: props.projectsAction || (() => go('/project-planner')) },
+      // only the planners this user may open
+      ...(access.commercial ? [{ label: 'Commercial', icon: 'lucide-receipt', disabled: props.module === 'sales', onClick: props.salesAction || (() => go('/emc-planner')) }] : []),
+      ...(access.technical ? [{ label: 'Technical', icon: 'lucide-wrench', disabled: props.module === 'projects', onClick: props.projectsAction || (() => go('/project-planner')) }] : []),
       { label: 'Back to Desk', icon: 'lucide-arrow-left', onClick: props.onDesk || backToDesk },
     ],
   },

@@ -7,7 +7,8 @@ PLANNER = "Commercial Planner"
 MANAGEMENT = "Commercial Management"
 PROJECTS_MANAGER = "Projects Manager"
 ADMIN_ROLES = (MANAGEMENT, "System Manager")
-PLAN_ROLES = (PLANNER, MANAGEMENT, PROJECTS_MANAGER, "System Manager")
+# who opens the commercial planner (Projects Manager does not: give such users Commercial Planner too)
+PLAN_ROLES = (PLANNER, MANAGEMENT, "System Manager")
 
 # Used when a version has no template (ad-hoc versions).
 STAGE_EDITORS = {

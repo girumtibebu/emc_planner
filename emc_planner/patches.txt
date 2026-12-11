@@ -4,3 +4,4 @@
 emc_planner.patches.drop_assigned_to_mirror
 emc_planner.patches.relink_commercial_planner
 emc_planner.patches.load_planner_templates
+emc_planner.patches.grant_planner_roles

@@ -2,7 +2,7 @@
 window.commercial_planning = window.commercial_planning || {};
 
 (function (cp) {
-	const ROLES = ["Commercial Planner", "Commercial Management", "Projects Manager", "System Manager"];
+	const ROLES = ["Commercial Planner", "Commercial Management", "System Manager"];
 	const CHANGED_LABELS = { qty: __("qty"), uom: __("unit"), selling: __("selling price") };
 
 	cp.has_access = () => ROLES.some((role) => frappe.user.has_role(role));

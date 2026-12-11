@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from emc_planner.planner import access
 from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
 
 
@@ -22,9 +23,9 @@ class EMCPlannerView(Document):
 
 
 def can_lock(doc, user=None):
-	"""The owner (or a Projects Manager) locks, unlocks and edits a locked view or page."""
+	"""The owner (or a Planner Manager) locks, unlocks and edits a locked view or page."""
 	user = user or frappe.session.user
-	return doc.owner == user or bool({"Projects Manager", "System Manager"} & set(frappe.get_roles(user)))
+	return doc.owner == user or access.is_manager(user)
 
 
 def check_lock(doc):
@@ -42,7 +43,7 @@ def has_permission(doc, ptype=None, user=None):
 	if doc.project:
 		return frappe.has_permission("Project", "read" if ptype == "read" else "write", doc.project, user=user)
 	# template views are shared configuration
-	return ptype == "read" or "Projects Manager" in frappe.get_roles(user) or "System Manager" in frappe.get_roles(user)
+	return ptype == "read" or access.is_manager(user)
 
 
 def get_permission_query_conditions(user=None):

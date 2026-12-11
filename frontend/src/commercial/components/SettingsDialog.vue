@@ -17,7 +17,7 @@
         </nav>
 
         <div class="grid min-w-0 flex-1 content-start gap-4">
-          <p v-if="!canWrite" class="rounded-lg bg-surface-gray-2 px-3 py-2 text-ink-gray-7">Read only: ask a Commercial Management user to change these.</p>
+          <p v-if="!canWrite && access.commercial && COMMERCIAL_TABS.includes(current)" class="rounded-lg bg-surface-gray-2 px-3 py-2 text-ink-gray-7">Read only: ask a Commercial Management user to change these.</p>
 
           <AppearanceSettings v-if="current === 'appearance'" />
           <template v-else-if="current === 'project'"><ProjectSettings /></template>
@@ -127,6 +127,7 @@ import AppSettings from '../../project/pages/AppSettings.vue'
 import Library from '../../project/pages/Library.vue'
 import ProjectSettings from '../../project/pages/Settings.vue'
 import AppearanceSettings from '../../shell/AppearanceSettings.vue'
+import { access } from '../../shell/access'
 import { readError } from '../useWorkspace'
 
 const open = defineModel({ type: Boolean, default: false })
@@ -148,7 +149,11 @@ const TABS = [
 const current = ref('appearance')
 const route = useRoute()
 const hasProject = Boolean(route.params.project)
-const visibleTabs = computed(() => TABS.filter((tab) => tab.key !== 'project' || hasProject))
+const TECHNICAL_TABS = { project: () => access.technical && hasProject, app: () => access.manager, library: () => access.manager }
+const COMMERCIAL_TABS = ['general', 'divisions', 'approval', 'workflow']
+const visibleTabs = computed(() =>
+  TABS.filter((tab) => (TECHNICAL_TABS[tab.key] ? TECHNICAL_TABS[tab.key]() : !COMMERCIAL_TABS.includes(tab.key) || access.commercial)),
+)
 const doc = ref(null)
 const canWrite = ref(false)
 const saving = ref(false)
@@ -158,6 +163,8 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   doc.value = null
   loadError.value = null
+  // technical-only users have no commercial settings to load; their tabs load their own data
+  if (!access.commercial) return (doc.value = { divisions: [] })
   try {
     const [settings, perm] = await Promise.all([
       call('frappe.client.get', { doctype: DOCTYPE, name: DOCTYPE }),
