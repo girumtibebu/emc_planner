@@ -2,7 +2,7 @@
   <div class="cp-card overflow-hidden">
     <!-- before winning: price, estimate, profit, margin (vs the last round sent);
          after winning: the agreed budget and what has been ordered and spent against it -->
-    <div class="flex flex-wrap">
+    <div class="grid" :class="columns">
       <div class="stat">
         <span class="stat-label">Client price</span>
         <span class="stat-value">{{ fmt.money(summary.selling) }}</span>
@@ -50,7 +50,7 @@
         </div>
       </template>
     </div>
-    <div v-if="summary.billed != null" class="flex flex-wrap border-t border-outline-gray-2">
+    <div v-if="summary.billed != null" class="grid border-t border-outline-gray-2" :class="columns">
       <div class="stat">
         <span class="stat-label">Billed</span>
         <span class="stat-value">{{ fmt.money(summary.billed) }}</span>
@@ -76,6 +76,7 @@ import { computed } from 'vue'
 const props = defineProps({ summary: Object, fmt: Object })
 
 const reference = computed(() => props.summary.reference)
+const columns = computed(() => (props.summary.won ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'))
 const agreedVariations = computed(() => Object.values(props.summary.variations || {}).filter((v) => v.docstatus === 1).length)
 const signed = (value) => props.fmt.signed(value || 0)
 const tone = (value) => (value == null ? 'text-ink-gray-6' : value < 0 ? '!text-ink-red-6' : value > 0 ? '!text-ink-green-8' : '')
@@ -83,7 +84,7 @@ const tone = (value) => (value == null ? 'text-ink-gray-6' : value < 0 ? '!text-
 
 <style scoped>
 .stat {
-  @apply flex min-w-[9.5rem] flex-1 flex-col border-r border-outline-gray-1 px-4 py-2.5 last:border-r-0;
+  @apply flex min-w-0 flex-col px-4 py-2.5 sm:border-r sm:border-outline-gray-1 sm:last:border-r-0;
 }
 .stat-label {
   @apply truncate text-xs text-ink-gray-6;
