@@ -7,6 +7,7 @@
  "field_order": [
   "template_name",
   "description",
+  "view",
   "items"
  ],
  "fields": [
@@ -24,6 +25,12 @@
    "label": "Description"
   },
   {
+   "fieldname": "view",
+   "fieldtype": "JSON",
+   "label": "View",
+   "description": "Set when the template was saved from a view: its title, layout, filters, grouping and fields. Using the template adds the view too."
+  },
+  {
    "fieldname": "items",
    "fieldtype": "JSON",
    "label": "Work Items",
@@ -31,7 +38,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-11 12:00:00.000000",
+ "modified": "2026-12-12 00:30:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner Item Template",

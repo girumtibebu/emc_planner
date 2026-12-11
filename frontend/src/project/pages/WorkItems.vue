@@ -131,6 +131,7 @@
     <!-- create -->
     <CreateDialog v-model="createOpen" :defaults="createDefaults" @created="onCreatedFromDialog" />
     <ItemTemplateDialog v-model="templateOpen" :defaults="listDefaults" @created="onCreatedFromTemplate" />
+    <SaveItemTemplateDialog v-model="saveTemplateOpen" :view-config="{ ...payload(), title: view?.title || typeName || 'Work items' }" :project="ctx.project.name" :sub-count="items.length" />
 
     <!-- save view -->
     <Dialog v-model="saveOpen" title="Save view">
@@ -163,6 +164,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Badge, Button, Dialog, Dropdown, FormControl, LoadingIndicator, Popover, Switch, TabButtons, TextInput, toast } from 'frappe-ui'
 import CreateDialog from '../components/CreateDialog.vue'
 import ItemTemplateDialog from '../components/ItemTemplateDialog.vue'
+import SaveItemTemplateDialog from '../components/SaveItemTemplateDialog.vue'
 import PresenceBar from '../components/PresenceBar.vue'
 import FilterMenu from '../components/FilterMenu.vue'
 import { CARD_FIELDS, fieldsFor, toggleField } from '../cardFields'
@@ -404,7 +406,13 @@ function onCreatedFromDialog(item) {
   openItem(item)
 }
 const templateOpen = ref(false)
-function onCreatedFromTemplate(made) {
+const saveTemplateOpen = ref(false)
+// a template saved from a view adds that view: go to it; otherwise the items join this view
+async function onCreatedFromTemplate({ items: made, view: added }) {
+  if (added) {
+    await loadProject(ctx.project.name)
+    return router.replace({ query: { view: added } })
+  }
   made.forEach(upsert)
   if (made.length) openItem(made[0])
 }
@@ -441,6 +449,8 @@ const viewMenu = computed(() => [
   { label: 'Save as new view', icon: 'lucide-bookmark-plus', onClick: () => Object.assign(saveForm, { title: '', is_personal: false, for_type: false }) && (saveOpen.value = true) },
   ...(canUpdateView.value && dirty.value ? [{ label: `Update "${view.value.title}"`, icon: 'lucide-save', onClick: updateView }] : []),
   ...(dirty.value ? [{ label: 'Reset changes', icon: 'lucide-undo-2', onClick: applyView }] : []),
+  // the view and the work items it shows, to add to other projects
+  { label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (saveTemplateOpen.value = true) },
   // the owner locks a view so others only read it
   ...(canUpdateView.value ? [{ label: view.value.is_locked ? 'Unlock view' : 'Lock view', icon: view.value.is_locked ? 'lucide-lock-open' : 'lucide-lock', onClick: toggleLock }] : []),
   ...(canUpdateView.value ? [{ label: 'Delete view', icon: 'lucide-trash-2', theme: 'red', onClick: deleteView }] : []),

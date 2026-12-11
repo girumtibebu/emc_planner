@@ -45,7 +45,7 @@
           :can-delete="ctx.can.manage"
           @remove="removeItemTemplate"
         />
-        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Open a work item and choose Save as template in its menu.</p>
+        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Save a view from its menu (the bookmark), or a work item from its menu.</p>
       </template>
       <TemplateChooser
         v-else
@@ -218,8 +218,8 @@ const itemCards = computed(() =>
   (lib.value?.item_templates || []).map((t) => ({
     key: t.name,
     title: t.name,
-    icon: 'lucide-layout-template',
-    description: [`${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
+    icon: t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template',
+    description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
     removable: true,
   })),
 )

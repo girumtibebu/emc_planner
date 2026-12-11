@@ -1,4 +1,7 @@
-"""Work item templates, as in Plane: a work item and its sub-items kept as a pattern and made again in any project.
+"""Work item templates: work items kept as a pattern and made again in any project.
+
+Saved from a work item (it and its sub-items) or from a view (the view's setup and every work item it shows, with
+their sub-items). Using a template saved from a view adds that view to the project too.
 
 A template keeps what project templates keep of an item (boards.py): title, type, description, priority, category
 (by its title, since categories belong to a project), milestone and the type's properties. No dates, people or
@@ -11,40 +14,61 @@ from frappe.query_builder.functions import Max
 from frappe.utils import cint
 
 from emc_planner.planner import access
-from emc_planner.planner.api import check_project, load_item, property_fieldnames
+from emc_planner.planner.api import check_project, list_items, load_item, property_fieldnames
 
 DOCTYPE = "EMC Planner Item Template"
 KEPT = ["subject", "type", "description", "priority", "is_group", "is_milestone"]
 DEFAULTS = ("type", "ep_state", "priority", "ep_action_category")  # what the view gives the items it makes
 MAX_ITEMS = 300
+VIEW_KEPT = ("title", "icon", "layout", "filters", "group_by", "order_by", "display")
 
 
 @frappe.whitelist()
 def list_item_templates():
-	rows = frappe.get_all(DOCTYPE, fields=["name", "description", "items", "owner"], order_by="name asc")
-	return [
-		{"name": r.name, "description": r.description, "count": len(frappe.parse_json(r["items"]) or []), "owner": r.owner}
-		for r in rows
-	]
+	rows = frappe.get_all(DOCTYPE, fields=["name", "description", "items", "view", "owner"], order_by="name asc")
+	out = []
+	for r in rows:
+		view = frappe.parse_json(r.view) if r.view else None
+		out.append(
+			{
+				"name": r.name,
+				"description": r.description,
+				"count": len(frappe.parse_json(r["items"]) or []),
+				"view": (view or {}).get("title") if view else None,
+				"layout": (view or {}).get("layout") if view else None,
+				"owner": r.owner,
+			}
+		)
+	return out
 
 
-def take(root):
-	"""The item and its sub-items, parents first, as template rows (key and parent stand for the tree)."""
-	lft, rgt, project = frappe.db.get_value("Task", root, ["lft", "rgt", "project"])
+def take(*roots):
+	"""The items and their sub-items, parents first, as template rows (key and parent stand for the tree)."""
+	if not roots:
+		return []
+	project = frappe.db.get_value("Task", roots[0], "project")
+	task = frappe.qb.DocType("Task")
+	spans = frappe.get_all("Task", filters={"name": ["in", roots], "project": project}, fields=["lft", "rgt"])
+	within = None
+	for span in spans:
+		this = (task.lft >= span.lft) & (task.rgt <= span.rgt)
+		within = this if within is None else within | this
 	props = property_fieldnames()
+	names = [r[0] for r in frappe.qb.from_(task).select(task.name).where((task.project == project) & (task.status != "Cancelled") & within).run()]
 	rows = frappe.get_all(
 		"Task",
-		filters={"project": project, "lft": [">=", lft], "rgt": ["<=", rgt], "status": ["!=", "Cancelled"]},
+		filters={"name": ["in", names or [""]]},
 		fields=["name", "parent_task", "ep_action_category", *KEPT, *props],
 		order_by="lft asc",
 	)
 	keys = {row.name for row in rows}
+	tops = set(roots)
 	titles = dict(frappe.get_all("EMC Action Category", filters={"project": project}, fields=["name", "title"], as_list=True))
 	out = []
 	for row in rows:
 		values = {k: row[k] for k in [*KEPT, *props] if row.get(k) not in (None, "", 0)}
 		values["key"] = row.name
-		if row.name != root and row.parent_task in keys:
+		if row.name not in tops and row.parent_task in keys:
 			values["parent"] = row.parent_task
 		if titles.get(row.ep_action_category):
 			values["category"] = titles[row.ep_action_category]
@@ -60,10 +84,36 @@ def save_item_template(item, title, description=None, replace=0):
 	title = (title or "").strip()
 	if not title:
 		frappe.throw(_("Give the template a name."))
-	rows = take(item)
+	return store(title, description, take(item), None, replace)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_view_template(project, config, title, description=None, replace=0):
+	"""Keep a view as a template: its setup (config: title, layout, filters, grouping, fields) and every work item
+	it shows, with their sub-items. The items are found again here with the view's filters."""
+	check_project(project)
+	config = frappe.parse_json(config) or {}
+	title = (title or "").strip()
+	if not title:
+		frappe.throw(_("Give the template a name."))
+	shown = {row.name: row for row in list_items(project, frappe.as_json(config.get("filters") or []))}
+	roots = [name for name, row in shown.items() if row.get("parent_task") not in shown]
+	view = {k: config.get(k) for k in VIEW_KEPT if config.get(k) not in (None, "")}
+	view["title"] = (config.get("title") or "").strip() or title
+	return store(title, description, take(*roots), view, replace)
+
+
+def store(title, description, rows, view, replace):
+	title = (title or "").strip()
+	if not title:
+		frappe.throw(_("Give the template a name."))
 	if len(rows) > MAX_ITEMS:
 		frappe.throw(_("A template holds at most {0} work items; this one has {1}.").format(MAX_ITEMS, len(rows)))
-	values = {"description": (description or "").strip(), "items": frappe.as_json(rows, indent=None)}
+	values = {
+		"description": (description or "").strip(),
+		"items": frappe.as_json(rows, indent=None),
+		"view": frappe.as_json(view, indent=None) if view else None,
+	}
 	if frappe.db.exists(DOCTYPE, title):
 		if not cint(replace):
 			frappe.throw(_("A template called {0} already exists.").format(frappe.bold(title)), frappe.DuplicateEntryError)
@@ -91,16 +141,19 @@ def delete_item_template(name):
 
 @frappe.whitelist(methods=["POST"])
 def apply_item_template(project, template, defaults=None):
-	"""Make the template's work items in the project, in the view they are made from.
+	"""Make the template's work items in the project, and its view when it was saved from one.
 
-	defaults: what that view gives a new item (its type, state, priority, category). It fills what the template
-	leaves empty, so a sub-item of another type keeps it. Returns the new items, the template's own item first."""
+	defaults: what the view on screen gives a new item (its type, state, priority, category). It fills what the
+	template leaves empty, so a sub-item of another type keeps it. A template with its own view ignores them: its
+	items go to that view. Returns {"items": the new items in template order, "view": the new view or None}."""
 	check_project(project, "read")
 	frappe.has_permission("Task", "create", throw=True)
-	rows = frappe.parse_json(frappe.db.get_value(DOCTYPE, template, "items") or "null")
-	if rows is None:
+	saved = frappe.db.get_value(DOCTYPE, template, ["items", "view"], as_dict=True)
+	if not saved:
 		frappe.throw(_("Work item template {0} not found.").format(frappe.bold(template)), frappe.DoesNotExistError)
-	defaults = {k: v for k, v in (frappe.parse_json(defaults) or {}).items() if k in DEFAULTS and v}
+	rows = frappe.parse_json(saved["items"]) or []
+	view = frappe.parse_json(saved.view) if saved.view else None
+	defaults = {} if view else {k: v for k, v in (frappe.parse_json(defaults) or {}).items() if k in DEFAULTS and v}
 	allowed = set(KEPT) | set(property_fieldnames())
 	types = set(frappe.get_all("Task Type", pluck="name"))
 	categories = dict(frappe.get_all("EMC Action Category", filters={"project": project}, fields=["title", "name"], as_list=True))
@@ -134,4 +187,19 @@ def apply_item_template(project, template, defaults=None):
 		doc.insert()
 		names[row.get("key")] = doc.name
 		made.append(doc.name)
-	return [load_item(name) for name in made]
+	return {"items": [load_item(name) for name in made], "view": add_view(project, view) if view else None}
+
+
+def add_view(project, view):
+	"""The template's view as a view of the project; a title already in use gets a number."""
+	check_project(project, "write")
+	taken = set(frappe.get_all("EMC Planner View", filters={"project": project}, pluck="title"))
+	title, n = view.get("title") or "View", 2
+	base = title
+	while title in taken:
+		title, n = f"{base} {n}", n + 1
+	values = {k: view.get(k) for k in VIEW_KEPT if view.get(k) not in (None, "")}
+	for field in ("filters", "display"):
+		if field in values and not isinstance(values[field], str):
+			values[field] = frappe.as_json(values[field], indent=None)
+	return frappe.get_doc({"doctype": "EMC Planner View", "project": project, **values, "title": title}).insert().name

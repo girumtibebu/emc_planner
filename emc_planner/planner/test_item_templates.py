@@ -33,7 +33,9 @@ class TestItemTemplates(IntegrationTestCase):
 		item_templates.save_item_template(self.root, NAME, "Steps for an event")
 		listed = {t["name"]: t for t in item_templates.list_item_templates()}
 		self.assertEqual(listed[NAME]["count"], 3)
-		made = item_templates.apply_item_template(self.target.name, NAME, frappe.as_json({"type": "_Tpl View", "ep_state": None}))
+		result = item_templates.apply_item_template(self.target.name, NAME, frappe.as_json({"type": "_Tpl View", "ep_state": None}))
+		self.assertIsNone(result["view"])
+		made = result["items"]
 		self.assertEqual([m["subject"] for m in made], ["Plan the event", "Book the venue", "Send invites"])
 		self.assertTrue(all(frappe.db.get_value("Task", m["name"], "project") == self.target.name for m in made))
 		parent = made[0]["name"]
@@ -42,6 +44,21 @@ class TestItemTemplates(IntegrationTestCase):
 		types = [frappe.db.get_value("Task", m["name"], "type") for m in made]
 		self.assertEqual(types, ["_Tpl View", "_Tpl Child", "_Tpl View"])
 		self.assertEqual(frappe.db.get_value("Task", made[1]["name"], "priority"), "High")
+
+	def test_view_template_brings_its_view_and_items(self):
+		self.task(self.source, "Loose item")
+		config = {"title": "Event plan", "layout": "Kanban", "filters": [], "group_by": "state", "display": {"show_sub": True}}
+		item_templates.save_view_template(self.source.name, frappe.as_json(config), NAME)
+		listed = {t["name"]: t for t in item_templates.list_item_templates()}
+		self.assertEqual((listed[NAME]["count"], listed[NAME]["view"]), (4, "Event plan"))
+		result = item_templates.apply_item_template(self.target.name, NAME, frappe.as_json({"type": "_Tpl View"}))
+		view = frappe.get_doc("EMC Planner View", result["view"])
+		self.assertEqual((view.project, view.title, view.layout, view.group_by), (self.target.name, "Event plan", "Kanban", "state"))
+		self.assertEqual(sorted(m["subject"] for m in result["items"]), ["Book the venue", "Loose item", "Plan the event", "Send invites"])
+		# its items keep their own (empty) type: the view on screen does not give them its type
+		self.assertIsNone(frappe.db.get_value("Task", result["items"][0]["name"], "type"))
+		again = item_templates.apply_item_template(self.target.name, NAME)
+		self.assertEqual(frappe.db.get_value("EMC Planner View", again["view"], "title"), "Event plan 2")
 
 	def test_same_name_needs_replace(self):
 		item_templates.save_item_template(self.root, NAME)

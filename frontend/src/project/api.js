@@ -69,6 +69,7 @@ export const api = {
   library: () => call(LIB + 'get_library'),
   itemTemplates: () => call(ITEM_TPL + 'list_item_templates'),
   saveItemTemplate: (item, title, description, replace) => call(ITEM_TPL + 'save_item_template', { item, title, description, replace: replace ? 1 : 0 }),
+  saveViewTemplate: (project, config, title, description, replace) => call(ITEM_TPL + 'save_view_template', { project, config: json(config), title, description, replace: replace ? 1 : 0 }),
   applyItemTemplate: (project, template, defaults) => call(ITEM_TPL + 'apply_item_template', { project, template, defaults: json(defaults) }),
   deleteItemTemplate: (name) => call(ITEM_TPL + 'delete_item_template', { name }),
   saveCategory: (data) => call(LIB + 'save_page_category', { data: json(data) }),

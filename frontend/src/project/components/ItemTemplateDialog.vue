@@ -6,7 +6,7 @@
       <div v-else-if="!templates.length" class="flex flex-col items-center gap-2 px-6 py-10 text-center">
         <span class="lucide-layout-template size-8 text-ink-gray-5" />
         <p class="text-sm font-medium text-ink-gray-8">No work item templates yet</p>
-        <p class="max-w-sm text-sm text-ink-gray-6">Open a work item, then choose Save as template in its menu. Its sub-items are saved with it.</p>
+        <p class="max-w-sm text-sm text-ink-gray-6">Save a view and its work items from the view menu (the bookmark), or one work item and its sub-items from the item's menu.</p>
       </div>
       <TemplateChooser v-else :cards="cards" :show-blank="false" :can-write="!busy" @pick="apply" />
     </template>
@@ -29,8 +29,8 @@ const cards = computed(() =>
   (templates.value || []).map((t) => ({
     key: t.name,
     title: t.name,
-    icon: 'lucide-layout-template',
-    description: [`${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
+    icon: t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template',
+    description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
   })),
 )
 
@@ -52,9 +52,9 @@ async function apply(name) {
   if (busy.value) return
   busy.value = true
   try {
-    const items = await api.applyItemTemplate(ctx.project.name, name, props.defaults)
-    toast.success(`${items.length} work item${items.length === 1 ? '' : 's'} added from ${name}`)
-    emit('created', items)
+    const { items, view } = await api.applyItemTemplate(ctx.project.name, name, props.defaults)
+    toast.success(`${items.length} work item${items.length === 1 ? '' : 's'}${view ? ' and a view' : ''} added from ${name}`)
+    emit('created', { items, view })
     emit('update:modelValue', false)
   } catch (err) {
     fail(err)
