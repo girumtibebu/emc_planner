@@ -114,9 +114,12 @@ def revoke_share(name):
 @frappe.whitelist(allow_guest=True)
 def get_shared(t):
 	"""What a public link shows: the project's name, a table of contents and the chosen pages, read-only."""
+	# a JSON body can send a filter such as ["!=", ""] here, which would match any share
+	if not isinstance(t, str) or not t:
+		return {"error": _("This link is no longer active.")}
 	share = frappe.db.get_value(
 		"EMC Planner Share",
-		{"token": t or "", "kind": "Public link"},
+		{"token": t, "kind": "Public link"},
 		["project", "pages", "all_pages", "expires_on", "revoked"],
 		as_dict=True,
 	)
