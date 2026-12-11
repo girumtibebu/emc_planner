@@ -37,5 +37,17 @@ window.addEventListener("message", (e) => {
 	if (e.origin === window.location.origin && e.data?.type === "cp:close") window.planner_overlay.close();
 });
 
+// The planner moves between pages inside the frame (e.g. Commercial -> Technical) without telling the desk:
+// on reload, keep the page it is on now, not the one it was opened with.
+window.addEventListener("pagehide", () => {
+	const frame = document.querySelector("#planner-overlay iframe");
+	try {
+		const at = frame?.contentWindow?.location;
+		if (at && at.origin === window.location.origin) window.planner_overlay.remember(at.pathname + at.search);
+	} catch {
+		// a frame on another origin cannot be read; the opening address stays
+	}
+});
+
 // after the desk has drawn its page, bring back the planner that was open before the reload
 window.addEventListener("load", () => setTimeout(() => window.planner_overlay.restore(), 300));
