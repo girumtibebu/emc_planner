@@ -87,7 +87,7 @@ const props = defineProps({
 const collapsed = defineModel('collapsed', { type: Boolean, default: false })
 const router = useRouter()
 const route = useRoute()
-const drawerOpen = ref(false)
+const drawerOpen = defineModel('drawerOpen', { type: Boolean, default: false })
 const aboutOpen = ref(false)
 const settingsOpen = ref(false)
 watch(() => route.fullPath, () => (drawerOpen.value = false))

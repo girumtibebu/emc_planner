@@ -34,7 +34,7 @@
       </div>
     </template>
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
       <!-- 48px top bar lines up with the sidebar header -->
       <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 sm:px-5">
         <!-- the crumb clips first, so the actions never sit on top of it -->
@@ -93,7 +93,7 @@ const LOGO = '/assets/emc_planner/commercial/images/commercial_planner.svg'
 const userLabel = window.user_fullname || window.user || 'You'
 
 // Tablets start on the icon rail; the collapse toggle changes it after that.
-const collapsed = ref(window.innerWidth < 1100)
+const collapsed = ref(window.innerWidth >= 768 && window.innerWidth < 1100)
 
 const isOrigin = (doc) => origin.doctype === doc.doctype && origin.name === doc.name
 const counts = computed(() => ({ versions: ws.value?.versions.length || 0 }))
@@ -114,6 +114,6 @@ setTheme({ Light: 'light', Dark: 'dark', Automatic: 'system' }[window.desk_theme
 // Sales module: from a plan, the same project opens in the Projects module.
 const technicalProject = computed(() => ws.value?.plan?.project || null)
 function openTechnical() {
-  router.push(technicalProject.value ? `/project-planner/${encodeURIComponent(technicalProject.value)}/overview` : '/project-planner')
+  router.push(technicalProject.value ? `/project-planner/${encodeURIComponent(technicalProject.value)}` : '/project-planner')
 }
 </script>

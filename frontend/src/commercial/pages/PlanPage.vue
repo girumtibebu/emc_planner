@@ -25,7 +25,7 @@
     <ChangeRequestBar v-if="focusVersion" :summary="ws.summary" :version="focusVersion" :grid="grid" />
 
 
-    <div class="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-base">
+    <div class="flex h-[calc(100dvh-8rem)] min-h-[420px] shrink-0 flex-col overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-base max-md:h-[calc(100dvh-11rem)]">
       <Toolbar
         :editable="Boolean(focusVersion?.can_edit)"
         :grid="grid"

@@ -2,6 +2,7 @@
   <div class="h-full w-full">
     <PlannerShell
       v-model:collapsed="collapsed"
+      v-model:drawer-open="drawerOpen"
       :title="ctx.project?.project_name || route.params.project"
       :subtitle="subtitle"
       :logo="LOGO"
@@ -159,7 +160,7 @@ const mobileTabs = computed(() => [
   { name: 'items', label: 'Work items', icon: 'lucide-list-checks', to: link('items') },
   { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule') },
 ])
-const collapsed = ref(window.innerWidth < 1100)
+const collapsed = ref(window.innerWidth >= 768 && window.innerWidth < 1100)
 const LOGO = '/assets/frappe/images/frappe-framework-logo.svg'
 const LAYOUT_ICON = { List: 'lucide-list', Table: 'lucide-table', Kanban: 'lucide-square-kanban', Gantt: 'lucide-chart-gantt', Calendar: 'lucide-calendar' }
 const PAGE_ICON = {
