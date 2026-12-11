@@ -162,7 +162,7 @@ import { Badge, Button, Dialog, Dropdown, FormControl, LoadingIndicator, Popover
 import CreateDialog from '../components/CreateDialog.vue'
 import PresenceBar from '../components/PresenceBar.vue'
 import FilterMenu from '../components/FilterMenu.vue'
-import { CARD_FIELDS, DEFAULT_CARD_FIELDS, DEFAULT_LIST_FIELDS } from '../cardFields'
+import { CARD_FIELDS, fieldsFor, toggleField } from '../cardFields'
 import Picker from '../components/Picker.vue'
 import CalendarLayout from '../layouts/CalendarLayout.vue'
 import GanttLayout from '../layouts/GanttLayout.vue'
@@ -400,12 +400,10 @@ function onCreatedFromDialog(item) {
 }
 
 // card fields and manual order
-// a type's properties are on by default when one type is in view; a view's own choice is kept
-const savedCardFields = computed(() => config.display.card_fields || [...(config.layout === 'List' ? DEFAULT_LIST_FIELDS : DEFAULT_CARD_FIELDS), ...(singleType.value ? ['properties'] : [])])
-const cardFields = computed(() => (singleType.value ? savedCardFields.value : savedCardFields.value.filter((f) => f !== 'properties')))
+// each layout keeps its own fields (see cardFields.js); a type's properties are on by default when one type is in view
+const cardFields = computed(() => fieldsFor(config.display, config.layout, Boolean(singleType.value)))
 function toggleCardField(field) {
-  const current = savedCardFields.value
-  config.display.card_fields = current.includes(field) ? current.filter((f) => f !== field) : [...current, field]
+  config.display = toggleField(config.display, config.layout, field, Boolean(singleType.value))
 }
 async function reorder(names) {
   names.forEach((name, i) => {
