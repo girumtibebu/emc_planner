@@ -298,7 +298,8 @@ const singleType = computed(() => {
   const names = row ? [].concat(row[2]) : []
   return names.length === 1 ? names[0] : ''
 })
-// a new item takes the view's single-value filters, so it shows in the view it was made in
+// a new item takes the view's single-value filters, so it shows in the view it was made in;
+// a view of several types may name the type of its new items (display.new_type, e.g. the action plan)
 const FILTER_FIELDS = { type: 'type', state: 'ep_state', priority: 'priority', group: 'ep_action_category', milestone: 'is_milestone' }
 const listDefaults = computed(() => {
   const out = {}
@@ -306,6 +307,7 @@ const listDefaults = computed(() => {
     const field = FILTER_FIELDS[attribute]
     if (field && (operator === '=' || (operator === 'in' && [].concat(value).length === 1))) out[field] = [].concat(value)[0]
   }
+  if (!out.type && config.display.new_type) out.type = config.display.new_type
   return out
 })
 

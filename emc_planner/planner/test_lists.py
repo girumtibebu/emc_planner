@@ -3,6 +3,8 @@
 Run: bench --site <site> run-tests --module emc_planner.planner.test_lists
 """
 
+import json
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -44,6 +46,11 @@ class TestLists(IntegrationTestCase):
 		lists.ensure()
 		self.assertEqual(frappe.db.count("EMC Planner Property"), count)
 		self.assertTrue(lists.property_fieldname("Crew Call", "Role"))
+
+	def test_action_plan_views_give_new_items_their_type(self):
+		self.assertTrue(frappe.db.exists("Task Type", lists.ACTION_TYPE["type"]))
+		for display in frappe.get_all("EMC Planner View", {"part": "action_plan"}, pluck="display"):
+			self.assertEqual(json.loads(display or "{}").get("new_type"), lists.ACTION_TYPE["type"])
 
 	def test_person_on_two_projects_at_once_clashes(self):
 		task(self.first, "Crew Call", "08:00:00", "18:00:00", ["Administrator"])

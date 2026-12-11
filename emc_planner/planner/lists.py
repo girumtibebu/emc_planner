@@ -46,6 +46,8 @@ LISTS = [
 # equipment requests moved to the item list pages (planner/parts.py)
 
 ACTION_PLAN = "Action plan"
+# the type of the action plan's own items: the view gives it to every item made in it (display.new_type)
+ACTION_TYPE = {"type": "Action Plan", "icon": "lucide-list-checks", "color": "#10B981", "clashes": 0}
 
 
 def ensure():
@@ -53,9 +55,20 @@ def ensure():
 		ensure_type(spec)
 		for label, property_type, options in spec["properties"]:
 			ensure_property(spec["type"], label, property_type, options)
+	ensure_type(ACTION_TYPE)
 	for project_type in PROJECT_TYPES:
 		if frappe.db.exists("Project Type", project_type):
 			ensure_views(project_type)
+	give_action_plans_their_type()
+
+
+def give_action_plans_their_type():
+	"""Action plan views made before the type existed (templates and project copies) get it for new items."""
+	for name, display in frappe.get_all("EMC Planner View", {"part": "action_plan"}, ["name", "display"], as_list=True):
+		values = json.loads(display or "{}")
+		if "new_type" not in values:
+			values["new_type"] = ACTION_TYPE["type"]
+			frappe.db.set_value("EMC Planner View", name, "display", json.dumps(values), update_modified=False)
 
 
 def ensure_type(spec):
@@ -93,7 +106,7 @@ def ensure_views(project_type):
 		filters=[["type", "not in", list_types]],
 		group_by="state",
 		order_by="manual asc",
-		display={},
+		display={"new_type": ACTION_TYPE["type"]},
 		sort_order=0,
 		part="action_plan",
 	)
