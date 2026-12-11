@@ -35,6 +35,18 @@
         />
         <p v-if="!lib.list_types.length" class="p-6 text-sm text-ink-gray-6">No list types yet.</p>
       </template>
+      <template v-else-if="tab === 'items'">
+        <TemplateChooser
+          title="Work item templates"
+          icon="lucide-layout-template"
+          :cards="itemCards"
+          :show-blank="false"
+          :can-write="true"
+          :can-delete="ctx.can.manage"
+          @remove="removeItemTemplate"
+        />
+        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Open a work item and choose Save as template in its menu.</p>
+      </template>
       <TemplateChooser
         v-else
         title="Project templates"
@@ -146,6 +158,7 @@ const IconField = defineAsyncComponent(() => import('../components/IconField.vue
 const TABS = [
   { label: 'Pages', value: 'pages' },
   { label: 'Lists', value: 'lists' },
+  { label: 'Work items', value: 'items' },
   { label: 'Projects', value: 'projects' },
 ]
 const FIELD_TYPE_OPTIONS = ['Text', 'Number', 'Select', 'Date', 'Check'].map((f) => ({ value: f, label: f }))
@@ -198,6 +211,15 @@ const projectCards = computed(() =>
     title: p.name,
     icon: 'lucide-folder-kanban',
     description: [p.project_type, p.description].filter(Boolean).join(' · '),
+    removable: true,
+  })),
+)
+const itemCards = computed(() =>
+  (lib.value?.item_templates || []).map((t) => ({
+    key: t.name,
+    title: t.name,
+    icon: 'lucide-layout-template',
+    description: [`${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
     removable: true,
   })),
 )
@@ -285,6 +307,10 @@ async function removePage(key) {
 async function removeList(key) {
   const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'Lists made from it stay as they are.', action: 'Delete', danger: true })
   if (ok) await run(() => api.deleteListTemplate(key), 'Starter lines deleted')
+}
+async function removeItemTemplate(key) {
+  const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'Work items made from it stay as they are.', action: 'Delete', danger: true })
+  if (ok) await run(() => api.deleteItemTemplate(key), 'Work item template deleted')
 }
 async function removeProject(key) {
   const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'The projects made from it stay as they are.', action: 'Delete', danger: true })

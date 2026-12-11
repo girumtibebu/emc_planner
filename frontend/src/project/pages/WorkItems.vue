@@ -72,6 +72,7 @@
           <Dropdown :options="viewMenu">
             <Button size="sm" icon="lucide-bookmark" :variant="dirty ? 'subtle' : 'ghost'" aria-label="Views" title="Views" />
           </Dropdown>
+          <Button v-if="ctx.can.write" size="sm" icon="lucide-layout-template" title="New from template" aria-label="New from template" @click="templateOpen = true" />
           <Button v-if="ctx.can.write" variant="solid" size="sm" icon-left="lucide-plus" label="New" @click="openCreate()" />
         </div>
       </header>
@@ -129,6 +130,7 @@
 
     <!-- create -->
     <CreateDialog v-model="createOpen" :defaults="createDefaults" @created="onCreatedFromDialog" />
+    <ItemTemplateDialog v-model="templateOpen" :defaults="listDefaults" @created="onCreatedFromTemplate" />
 
     <!-- save view -->
     <Dialog v-model="saveOpen" title="Save view">
@@ -160,6 +162,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, r
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Button, Dialog, Dropdown, FormControl, LoadingIndicator, Popover, Switch, TabButtons, TextInput, toast } from 'frappe-ui'
 import CreateDialog from '../components/CreateDialog.vue'
+import ItemTemplateDialog from '../components/ItemTemplateDialog.vue'
 import PresenceBar from '../components/PresenceBar.vue'
 import FilterMenu from '../components/FilterMenu.vue'
 import { CARD_FIELDS, fieldsFor, toggleField } from '../cardFields'
@@ -399,6 +402,11 @@ function openCreate(defaults = {}) {
 function onCreatedFromDialog(item) {
   upsert(item)
   openItem(item)
+}
+const templateOpen = ref(false)
+function onCreatedFromTemplate(made) {
+  made.forEach(upsert)
+  if (made.length) openItem(made[0])
 }
 
 // card fields and manual order

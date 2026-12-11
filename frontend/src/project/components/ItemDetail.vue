@@ -161,6 +161,7 @@
         <ItemProperties :item="item" @save="save" />
       </aside>
     </div>
+    <SaveItemTemplateDialog v-model="saveTemplateOpen" :item="item" :sub-count="subCount" />
   </div>
 </template>
 
@@ -169,6 +170,7 @@ import PresenceBar from './PresenceBar.vue'
 import { computed, ref, watch } from 'vue'
 import { Avatar, Button, Dropdown, FileUploader, LoadingIndicator, TextEditor, Tooltip, toast } from 'frappe-ui'
 import ItemProps from './ItemProps.vue'
+import SaveItemTemplateDialog from './SaveItemTemplateDialog.vue'
 import ItemProperties from './ItemProperties.vue'
 import Picker from './Picker.vue'
 import QuickAdd from './QuickAdd.vue'
@@ -297,7 +299,19 @@ async function postComment() {
   }
 }
 
+const saveTemplateOpen = ref(false)
+// its sub-items at any depth go into the template with it
+const subCount = computed(() => {
+  const below = new Set((data.value.sub_items || []).map((s) => s.name))
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const i of props.items || []) if (below.has(i.parent_task) && !below.has(i.name)) { below.add(i.name); grew = true }
+  }
+  return below.size
+})
 const moreMenu = [
+  { label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (saveTemplateOpen.value = true) },
   {
     label: 'Delete work item',
     icon: 'lucide-trash-2',

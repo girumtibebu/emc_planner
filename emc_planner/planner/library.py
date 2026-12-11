@@ -8,6 +8,7 @@ a project keeps its own copies of what it was made from.
 import frappe
 from frappe import _
 
+from emc_planner.planner.item_templates import list_item_templates
 from emc_planner.planner.access import MANAGERS
 
 
@@ -55,6 +56,7 @@ def get_library():
 			order_by="kind asc, template_name asc",
 		),
 		"project_templates": frappe.get_all("EMC Planner Template", fields=["name", "template_name", "project_type", "description"], order_by="template_name asc"),
+		"item_templates": list_item_templates(),
 		"project_types": frappe.get_all("Project Type", pluck="name", order_by="name asc"),
 		"list_type_names": [t.name for t in types],
 		"page_category_names": [c.name for c in frappe.get_all("EMC Planner Page Category", fields=["name"])],

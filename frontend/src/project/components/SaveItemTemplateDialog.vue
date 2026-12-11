@@ -1,0 +1,66 @@
+<template>
+  <!-- Keep a work item and its sub-items as a template: New → From template makes them again in any project -->
+  <Dialog :model-value="modelValue" :options="{ title: 'Save as work item template' }" @update:model-value="(v) => emit('update:modelValue', v)">
+    <template #body-content>
+      <div class="flex flex-col gap-3">
+        <TextInput v-model="name" size="sm" placeholder="Template name" aria-label="Template name" @keydown.enter="save()" />
+        <TextInput v-model="description" size="sm" placeholder="Description, shown on the card" aria-label="Description" />
+        <p class="text-sm text-ink-gray-6">
+          Saves this work item<template v-if="subCount"> and its {{ subCount }} sub-item{{ subCount === 1 ? '' : 's' }}</template>:
+          titles, types, priorities, categories and properties. Dates, people and comments are not saved.
+        </p>
+        <p v-if="exists" class="text-sm text-ink-amber-7">A template called {{ name.trim() }} already exists. Saving replaces it.</p>
+      </div>
+    </template>
+    <template #actions>
+      <div class="flex justify-end gap-2">
+        <Button label="Cancel" @click="emit('update:modelValue', false)" />
+        <Button variant="solid" :label="exists ? 'Replace template' : 'Save template'" :disabled="!name.trim()" :loading="busy" @click="save()" />
+      </div>
+    </template>
+  </Dialog>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { Button, Dialog, TextInput, toast } from 'frappe-ui'
+import { api } from '../api'
+import { fail } from '../store'
+
+const props = defineProps({ modelValue: Boolean, item: { type: Object, default: null }, subCount: { type: Number, default: 0 } })
+const emit = defineEmits(['update:modelValue'])
+
+const name = ref('')
+const description = ref('')
+const names = ref([])
+const busy = ref(false)
+const exists = computed(() => names.value.includes(name.value.trim()))
+
+watch(
+  () => props.modelValue,
+  async (open) => {
+    if (!open) return
+    name.value = props.item?.subject || ''
+    description.value = ''
+    try {
+      names.value = (await api.itemTemplates()).map((t) => t.name)
+    } catch {
+      names.value = []
+    }
+  },
+)
+
+async function save() {
+  if (!name.value.trim() || !props.item || busy.value) return
+  busy.value = true
+  try {
+    await api.saveItemTemplate(props.item.name, name.value.trim(), description.value.trim(), exists.value)
+    toast.success('Work item template saved')
+    emit('update:modelValue', false)
+  } catch (err) {
+    fail(err)
+  } finally {
+    busy.value = false
+  }
+}
+</script>
