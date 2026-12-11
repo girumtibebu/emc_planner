@@ -116,6 +116,7 @@
     <SetupDialog v-model="setupOpen" />
     <SaveTemplateDialog v-model="templateOpen" />
     <ConfirmDialog />
+    <LinkPlanDialog v-model="linkOpen" :project="route.params.project" @linked="openPlan" />
     <Dialog v-model="editOpen" :options="{ title: 'Rename' }">
       <template #body-content>
         <div class="flex items-center gap-2">
@@ -144,6 +145,7 @@ import { Avatar, useTheme } from 'frappe-ui'
 import { memberIndex, memberName } from '../store'
 import { Button, Dialog, Dropdown, FormControl, LoadingIndicator, Sidebar, SidebarHeader, SidebarLabel, call } from 'frappe-ui'
 import ConfirmDialog from './ConfirmDialog.vue'
+import LinkPlanDialog from './LinkPlanDialog.vue'
 import SidebarRow from './SidebarRow.vue'
 import { confirmAction } from '../confirm'
 import SaveTemplateDialog from './SaveTemplateDialog.vue'
@@ -187,14 +189,17 @@ watch(
 const subtitle = computed(() => ['Technical', ctx.project?.key, ctx.project?.status].filter(Boolean).join(' · '))
 const deskLink = computed(() => `/app/project/${encodeURIComponent(route.params.project)}`)
 // the project's commercial plan, in the same planner overlay (plan_for looks it up and does not create one)
+const linkOpen = ref(false)
+const openPlan = (plan) =>
+  router.push(`/commercial-planning/plan/${encodeURIComponent(plan)}/plan?from=Project&name=${encodeURIComponent(route.params.project)}`)
 async function openCommercial() {
   const project = route.params.project
   const response = await fetch(`/api/method/emc_planner.commercial.api.planning.plan_for?doctype=Project&name=${encodeURIComponent(project)}`, {
     headers: { Accept: 'application/json' },
   })
   const plan = (await response.json()).message
-  if (!plan) return window.alert('This project has no commercial plan yet. It starts with the Deal\'s first quotation.')
-  router.push(`/commercial-planning/plan/${encodeURIComponent(plan)}/plan?from=Project&name=${encodeURIComponent(project)}`)
+  if (plan) openPlan(plan)
+  else linkOpen.value = true
 }
 // opened as an overlay on the desk document: close it, the desk is already underneath
 const openDesk = () => (embedded ? window.parent.postMessage({ type: 'cp:close' }, window.location.origin) : (window.location.href = deskLink.value))

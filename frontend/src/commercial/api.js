@@ -39,6 +39,7 @@ export const api = {
   deleteComment: (plan, comment) => call(PREFIX + 'activity.delete_comment', { plan, comment }),
 
   getDetails: (plan) => call(PREFIX + 'details.get_details', { plan }),
+  changeLink: (plan, doctype, name) => call(PREFIX + 'linking.change_link', { plan, doctype, name }),
   assign: (plan, user) => call(PREFIX + 'details.assign', { plan, user }),
   unassign: (plan, user) => call(PREFIX + 'details.unassign', { plan, user }),
   addTag: (plan, tag) => call(PREFIX + 'details.add_tag', { plan, tag }),

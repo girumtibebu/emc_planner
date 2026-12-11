@@ -8,6 +8,7 @@ from frappe import share
 
 from emc_planner.commercial.api.activity import full_name, get_plan
 from emc_planner.commercial.services.workspace import linked_documents
+from emc_planner.commercial.api.linking import plan_links
 
 PLAN = "Commercial Planner"
 
@@ -44,6 +45,7 @@ def get_details_data(plan):
 		"created": {"by": doc.owner, "by_full_name": full_name(doc.owner), "on": str(doc.creation)},
 		"modified": {"by": doc.modified_by, "by_full_name": full_name(doc.modified_by), "on": str(doc.modified)},
 		"linked": linked_documents(doc),
+		"links": plan_links(doc),
 		"can": {
 			"write": bool(frappe.has_permission(PLAN, "write", doc=doc)),
 			"share": bool(frappe.has_permission(PLAN, "share", doc=doc)),

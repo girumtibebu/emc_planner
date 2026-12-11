@@ -16,14 +16,38 @@
           <dd>{{ details.modified.by_full_name }} · <span class="text-ink-gray-6" :title="fullDate(details.modified.on)">{{ timeAgo(details.modified.on) }}</span></dd>
           <dt class="text-ink-gray-6">Stage</dt>
           <dd><Badge :label="ws.plan.current_stage" theme="blue" size="sm" /> <Badge :label="ws.plan.status" theme="gray" size="sm" /></dd>
-          <dt class="text-ink-gray-6">Linked</dt>
-          <dd class="flex flex-col gap-1">
-            <a v-for="doc in details.linked" :key="doc.name" :href="deskPath(doc.doctype, doc.name)" class="text-ink-blue-6 hover:underline" @click.prevent="openPanel(doc.doctype, doc.name)">
-              {{ doc.doctype }} {{ doc.name }} <span v-if="doc.status" class="text-ink-gray-6">· {{ doc.status }}</span>
-            </a>
-            <span v-if="!details.linked.length" class="text-ink-gray-6">Nothing linked yet.</span>
-          </dd>
         </dl>
+      </section>
+
+      <!-- Linked documents: change or unlink each one -->
+      <section class="rounded-xl border border-outline-gray-2 bg-surface-base p-4 lg:col-span-2">
+        <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-gray-9"><Icon name="link" :size="14" /> Linked documents</h2>
+        <ul class="flex flex-col">
+          <li v-for="row in details.links" :key="row.doctype" class="flex min-h-10 items-center gap-3 border-b border-outline-gray-1 py-1.5 text-sm last:border-0">
+            <span class="w-28 shrink-0 text-ink-gray-6">{{ row.doctype }}</span>
+            <template v-if="editing?.doctype === row.doctype && !editing.confirm">
+              <div class="cp-input flex h-8 max-w-sm flex-1 items-center">
+                <LinkInput :doctype="row.doctype" :initial="row.name || ''" @commit="(name) => pick(row, name)" @cancel="editing = null" />
+              </div>
+            </template>
+            <template v-else-if="editing?.doctype === row.doctype">
+              <span class="flex-1 text-ink-gray-8">{{ editing.confirm }}</span>
+              <Button size="sm" label="Cancel" @click="editing = null" />
+              <Button size="sm" variant="solid" :theme="editing.name ? 'gray' : 'red'" :label="editing.name ? 'Change' : 'Unlink'" :loading="changing" @click="apply()" />
+            </template>
+            <template v-else>
+              <a v-if="row.name" :href="deskPath(row.doctype, row.name)" class="text-ink-blue-6 hover:underline" @click.prevent="openPanel(row.doctype, row.name)">{{ row.name }}</a>
+              <span v-else class="text-ink-gray-5">Not linked</span>
+              <span v-if="row.status" class="text-ink-gray-6">· {{ row.status }}</span>
+              <span class="flex-1" />
+              <span v-if="row.locked" class="text-ink-gray-6">{{ row.locked }}</span>
+              <template v-else-if="details.can.write">
+                <Button size="sm" variant="ghost" :label="row.name ? 'Change' : 'Link'" @click="editing = { doctype: row.doctype }" />
+                <Button v-if="row.name" size="sm" variant="ghost" label="Unlink" @click="ask(row, '')" />
+              </template>
+            </template>
+          </li>
+        </ul>
       </section>
 
       <!-- Assigned to -->
@@ -111,11 +135,41 @@ import { inject, onMounted, ref, watch } from 'vue'
 import { Avatar, Badge, Button, toast } from 'frappe-ui'
 import Icon from '../components/Icon.vue'
 import LinkField from '../components/LinkField.vue'
+import LinkInput from '../components/LinkInput.vue'
 import { api } from '../api'
 import { fullDate, timeAgo } from '../format'
 import { readError } from '../useWorkspace'
 
-const { ws, planName, deskPath, openPanel } = inject('cp')
+const { ws, planName, deskPath, openPanel, load: reloadPlan } = inject('cp')
+
+// what changing a link does, said before it happens
+const EFFECT = {
+  Quotation: 'The plan starts a new version from it; earlier versions stay.',
+  'Sales Order': 'The plan makes a Sales Order version from its latest one.',
+}
+const editing = ref(null) // { doctype, name?, confirm? }
+const changing = ref(false)
+
+function ask(row, name) {
+  const confirm = name
+    ? `${row.name ? `Change ${row.doctype} ${row.name} to ${name}?` : `Link ${row.doctype} ${name}?`} ${EFFECT[row.doctype] || ''}`
+    : `Unlink ${row.doctype} ${row.name}? The plan keeps its versions.`
+  editing.value = { doctype: row.doctype, name, confirm }
+}
+
+function pick(row, name) {
+  if (!name || name === row.name) editing.value = null
+  else ask(row, name)
+}
+
+async function apply() {
+  changing.value = true
+  const { doctype, name } = editing.value
+  await run(() => api.changeLink(planName, doctype, name))
+  changing.value = false
+  editing.value = null
+  reloadPlan()
+}
 
 const details = ref(null)
 const assignee = ref('')
