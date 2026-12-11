@@ -7,9 +7,11 @@
       </Button>
     </template>
     <template #default>
-      <div class="w-[min(30rem,88vw)] p-3">
-        <div v-if="!rows.length" class="mb-2 text-sm text-ink-gray-6">No filters. All work items of the project are shown.</div>
-        <div v-for="(row, i) in rows" :key="i" class="mb-2 flex items-center gap-2">
+      <!-- as the desk's filter popup: "Where / and" before each row, the value as a field, Add / Clear / Apply below -->
+      <div class="w-[min(36rem,92vw)] p-2">
+        <div v-if="!rows.length" class="px-2 py-3 text-sm text-ink-gray-5">No filters applied</div>
+        <div v-for="(row, i) in rows" :key="i" class="flex items-center gap-2 px-1 py-1">
+          <span class="w-11 shrink-0 text-right text-sm text-ink-gray-5">{{ i ? 'and' : 'Where' }}</span>
           <Select
             :model-value="row.attribute"
             :options="attrs"
@@ -27,7 +29,15 @@
               :label="attr(row).label"
             >
               <template #default="{ toggle }">
-                <Button variant="subtle" class="w-full justify-start" :label="valueLabel(row) || 'Choose…'" @click="toggle" />
+                <button
+                  type="button"
+                  class="flex h-7 w-full items-center justify-between gap-2 rounded bg-surface-gray-2 px-2 text-left text-sm hover:bg-surface-gray-3 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+                  :class="valueLabel(row) ? 'text-ink-gray-8' : 'text-ink-gray-4'"
+                  @click="toggle"
+                >
+                  <span class="truncate">{{ valueLabel(row) || 'Choose…' }}</span>
+                  <span class="lucide-chevron-down size-4 shrink-0 text-ink-gray-5" />
+                </button>
               </template>
             </Picker>
             <Select
@@ -49,13 +59,13 @@
             </div>
             <TextInput v-else v-model="row.value" size="sm" />
           </div>
-          <Button variant="ghost" icon="lucide-x" @click="rows.splice(i, 1)" />
+          <Button size="sm" variant="ghost" icon="lucide-x" :aria-label="`Remove the ${attr(row).label || ''} filter`" title="Remove filter" @click="rows.splice(i, 1)" />
         </div>
-        <div class="flex items-center justify-between border-t border-outline-gray-1 pt-2">
-          <Button size="sm" variant="ghost" icon-left="lucide-plus" label="Add filter" @click="addRow" />
+        <div class="mt-1 flex items-center justify-between border-t border-outline-gray-1 px-1 pt-2">
+          <Button size="sm" variant="ghost" icon-left="lucide-plus" label="Add a filter" @click="addRow" />
           <div class="flex gap-2">
-            <Button size="sm" label="Clear" @click="rows = []; apply()" />
-            <Button size="sm" variant="solid" label="Apply" @click="apply" />
+            <Button v-if="rows.length || modelValue.length" size="sm" variant="ghost" label="Clear filters" @click="rows = []; apply()" />
+            <Button size="sm" variant="solid" label="Apply filters" @click="apply" />
           </div>
         </div>
       </div>
