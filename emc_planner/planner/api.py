@@ -578,6 +578,8 @@ def list_projects(tab="all", search=None, owner=None, sort="mine", page=1, page_
 	tab "mine" shows only the user's projects; "all" lists theirs first, then the rest.
 	Counts are computed for the rows on this page only.
 	"""
+	if not frappe.has_permission("Project", "read"):
+		return {"rows": [], "total": 0, "has_more": False, "owners": [], "has_mine": False}
 	user = frappe.session.user
 	page, page_size = max(cint(page), 1), min(max(cint(page_size), 1), 50)
 	mine_set = my_project_names(user)
@@ -592,7 +594,7 @@ def list_projects(tab="all", search=None, owner=None, sort="mine", page=1, page_
 	in_mine, not_mine = {"name": ["in", mine_list]}, {"name": ["not in", mine_list]}
 
 	def fetch(extra, offset, length, order):
-		return frappe.get_all(
+		return frappe.get_list(
 			"Project",
 			filters={**base, **extra},
 			or_filters=or_filters,
@@ -603,7 +605,7 @@ def list_projects(tab="all", search=None, owner=None, sort="mine", page=1, page_
 		)
 
 	def count(extra):
-		return len(frappe.get_all("Project", filters={**base, **extra}, or_filters=or_filters, pluck="name"))
+		return len(frappe.get_list("Project", filters={**base, **extra}, or_filters=or_filters, pluck="name"))
 
 	start = (page - 1) * page_size
 	if sort == "mine":
@@ -625,10 +627,10 @@ def list_projects(tab="all", search=None, owner=None, sort="mine", page=1, page_
 		"has_more": start + len(rows) < total,
 	}
 	if page == 1:
-		owner_names = frappe.get_all("Project", filters={"status": ["in", OPEN_PROJECTS]}, pluck="owner", distinct=True)
+		owner_names = frappe.get_list("Project", filters={"status": ["in", OPEN_PROJECTS]}, pluck="owner", distinct=True)
 		names = {u.name: u.full_name for u in frappe.get_all("User", filters={"name": ["in", owner_names or ["-"]]}, fields=["name", "full_name"])}
 		result["owners"] = sorted(({"value": o, "label": names.get(o) or o} for o in owner_names), key=lambda o: o["label"])
-		result["has_mine"] = bool(frappe.get_all("Project", filters={**base, **in_mine}, pluck="name", limit=1))
+		result["has_mine"] = bool(frappe.get_list("Project", filters={**base, **in_mine}, pluck="name", limit=1))
 	return result
 
 

@@ -206,3 +206,19 @@ class TestPlanner(IntegrationTestCase):
 		self.assertEqual([r.subject for r in late], ["Late"])
 		this_month = api.list_items(self.project.name, json.dumps([["due_date", "<", "@month_end"], ["due_date", ">", "@month_start"]]))
 		self.assertNotIn("Later", [r.subject for r in this_month])
+
+
+class TestProjectListPermissions(IntegrationTestCase):
+	def test_list_projects_respects_permissions(self):
+		frappe.set_user("Administrator")
+		make_project()
+		self.assertGreater(api.list_projects()["total"], 0)
+		email = "_planner_portal@example.com"
+		if not frappe.db.exists("User", email):
+			frappe.get_doc({"doctype": "User", "email": email, "first_name": "Portal", "user_type": "Website User", "send_welcome_email": 0}).insert(ignore_permissions=True)
+		frappe.set_user(email)
+		try:
+			page = api.list_projects()
+			self.assertEqual((page["total"], page["rows"], page["owners"]), (0, [], []))
+		finally:
+			frappe.set_user("Administrator")
