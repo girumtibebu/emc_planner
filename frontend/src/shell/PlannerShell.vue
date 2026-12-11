@@ -36,14 +36,14 @@
       </button>
     </aside>
 
-    <div class="flex min-w-0 flex-1 flex-col max-md:pb-14">
+    <div class="flex min-w-0 flex-1 flex-col" :class="module === 'projects' && 'max-md:pb-14'">
       <div class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-3 md:hidden">
         <Button variant="ghost" icon="lucide-menu" title="Menu" @click="drawerOpen = true" />
         <span class="truncate text-sm font-medium text-ink-gray-9">{{ title }}</span>
       </div>
-      <div :class="['flex min-h-0 flex-1 flex-col', module === 'projects' && 'planner-main']">
+      <component :is="module === 'sales' ? 'div' : 'main'" :class="['flex min-h-0 flex-1 flex-col', module === 'projects' && 'planner-main']">
         <slot />
-      </div>
+      </component>
     </div>
 
     <SettingsDialog v-model="settingsOpen" />
@@ -53,7 +53,7 @@
         <img v-if="logo" :src="logo" class="size-10 rounded-md" alt="" />
         <div>
           <div class="text-base-medium text-ink-gray-9">EMC Planner</div>
-          <div class="text-sm text-ink-gray-5">Commercial plans and project planning in one app.</div>
+          <div class="text-sm text-ink-gray-6">Commercial plans and project planning in one app.</div>
         </div>
       </div>
     </Dialog>

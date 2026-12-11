@@ -11,7 +11,7 @@
   </div>
 
   <div v-else class="flex flex-col gap-1.5">
-    <div v-if="has('id') || has('type') || item.is_milestone" class="flex items-center gap-1.5 text-xs text-ink-gray-5">
+    <div v-if="has('id') || has('type') || item.is_milestone" class="flex items-center gap-1.5 text-xs text-ink-gray-6">
       <span v-if="has('type')" :class="typeIcon" class="size-3.5" :style="{ color: typeIndex[item.type]?.ep_color }" />
       <span v-if="has('id')">{{ itemId(ctx.project, item) }}</span>
       <span v-if="item.is_milestone" class="lucide-diamond size-3 text-ink-amber-3" title="Milestone" />
@@ -21,7 +21,7 @@
     <div v-if="has('labels') && item.labels.length" class="flex flex-wrap gap-1">
       <span v-for="label in item.labels" :key="label" class="rounded-full border border-outline-gray-2 px-2 text-xs text-ink-gray-6">{{ label }}</span>
     </div>
-    <div v-if="chips.length" class="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-gray-5">
+    <div v-if="chips.length" class="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-gray-6">
       <span v-for="chip in chips" :key="chip.key" class="inline-flex items-center gap-1" :title="chip.title">
         <span v-if="chip.icon" :class="chip.icon" class="size-3" :style="{ color: chip.color }" />{{ chip.text }}
       </span>

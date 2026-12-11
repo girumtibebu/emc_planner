@@ -42,7 +42,7 @@
       </div>
     </div>
     <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
-      <table class="w-full min-w-[640px] border-collapse text-sm tabular-nums">
+      <table class="cp-freeze w-full min-w-[640px] border-collapse text-sm tabular-nums">
         <thead>
           <tr class="border-b border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6">
             <th class="px-3 py-2 text-left font-normal">Term</th>
@@ -55,12 +55,12 @@
         </thead>
         <tbody>
           <tr v-if="!data?.terms.terms.length">
-            <td colspan="6" class="px-3 py-3 text-ink-gray-5">No payment terms yet. Set them and each term is invoiced when it falls due.</td>
+            <td colspan="6" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No payment terms yet. Set them and each term is invoiced when it falls due.</span></td>
           </tr>
           <tr v-for="term in data?.terms.terms || []" :key="term.name" class="border-b border-outline-gray-1 last:border-0">
             <td class="px-3 py-2">
               {{ term.description }}
-              <a v-if="term.sales_invoice" class="ml-1 text-xs text-ink-gray-5 underline" :href="deskPath('Sales Invoice', term.sales_invoice)" target="_blank">{{ term.sales_invoice }}</a>
+              <a v-if="term.sales_invoice" class="ml-1 text-xs text-ink-gray-6 underline" :href="deskPath('Sales Invoice', term.sales_invoice)" target="_blank">{{ term.sales_invoice }}</a>
             </td>
             <td class="px-3 py-2" :class="term.overdue ? '!text-ink-red-6' : ''">{{ term.due_date }}</td>
             <td class="px-3 py-2 text-right">{{ fmt.money(term.amount) }}</td>
@@ -77,7 +77,7 @@
       </table>
       <div class="flex flex-wrap items-center gap-2 border-t border-outline-gray-1 px-3 py-2 text-xs">
         <span class="text-ink-gray-6">Advances held:</span>
-        <span v-if="!data?.terms.advances.length" class="text-ink-gray-5">none</span>
+        <span v-if="!data?.terms.advances.length" class="text-ink-gray-6">none</span>
         <a v-for="adv in data?.terms.advances || []" :key="adv.name" class="cp-chip" :href="deskPath('Payment Entry', adv.name)" target="_blank">
           {{ fmt.money(adv.docstatus === 0 ? adv.paid_amount : adv.unallocated) }} · {{ adv.name }}{{ adv.docstatus === 0 ? ' · draft' : '' }}
         </a>
@@ -102,18 +102,18 @@
       <a v-for="order in data?.billing.orders || []" :key="order.name" class="cp-chip" :href="deskPath('Sales Order', order.name)" target="_blank">
         {{ order.name }} · {{ order.docstatus === 1 ? order.status : 'Draft' }}
       </a>
-      <span v-if="!data?.billing.orders.length" class="text-ink-gray-5">none yet</span>
+      <span v-if="!data?.billing.orders.length" class="text-ink-gray-6">none yet</span>
       <span class="ml-2">Invoices:</span>
       <a v-for="inv in data?.billing.invoices || []" :key="inv.name" class="cp-chip" :class="docTone(inv)" :href="deskPath('Sales Invoice', inv.name)" target="_blank">
         {{ inv.name }} · {{ inv.docstatus === 0 ? 'Draft' : inv.status }}
       </a>
-      <span v-if="!data?.billing.invoices.length" class="text-ink-gray-5">none yet</span>
+      <span v-if="!data?.billing.invoices.length" class="text-ink-gray-6">none yet</span>
     </div>
 
     <!-- suppliers -->
     <span class="cp-section-title -mb-1">Suppliers</span>
     <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
-      <table class="w-full min-w-[820px] border-collapse text-sm tabular-nums">
+      <table class="cp-freeze w-full min-w-[820px] border-collapse text-sm tabular-nums">
         <thead>
           <tr class="border-b border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6">
             <th class="px-3 py-2 text-left font-normal">Purchase Order</th>
@@ -126,12 +126,12 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!data?.purchasing.length"><td colspan="7" class="px-3 py-3 text-ink-gray-5">No Purchase Orders yet. Order from the Sourcing tab.</td></tr>
+          <tr v-if="!data?.purchasing.length"><td colspan="7" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No Purchase Orders yet. Order from the Sourcing tab.</span></td></tr>
           <template v-for="po in data?.purchasing || []" :key="po.name">
             <tr class="border-b border-outline-gray-1">
               <td class="px-3 py-2">
                 <a class="underline" :href="deskPath('Purchase Order', po.name)" target="_blank">{{ po.name }}</a>
-                <span class="ml-2 text-xs text-ink-gray-5">{{ po.docstatus === 1 ? po.status : 'Draft' }}</span>
+                <span class="ml-2 text-xs text-ink-gray-6">{{ po.docstatus === 1 ? po.status : 'Draft' }}</span>
               </td>
               <td class="px-3 py-2">{{ po.supplier }}</td>
               <td class="px-3 py-2 text-right">{{ fmt.money(po.grand_total) }}</td>
@@ -165,7 +165,7 @@
     <!-- line expenses -->
     <span class="cp-section-title -mb-1">Expenses on lines</span>
     <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
-      <table class="w-full min-w-[560px] border-collapse text-sm tabular-nums">
+      <table class="cp-freeze w-full min-w-[560px] border-collapse text-sm tabular-nums">
         <thead>
           <tr class="border-b border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6">
             <th class="px-3 py-2 text-left font-normal">Line</th>
@@ -176,7 +176,7 @@
         </thead>
         <tbody>
           <tr v-if="!data?.expenses.length">
-            <td colspan="4" class="px-3 py-3 text-ink-gray-5">None yet. On the Cost plan, open a cost line's ⋯ menu and choose Record expense.</td>
+            <td colspan="4" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">None yet. On the Cost plan, open a cost line's ⋯ menu and choose Record expense.</span></td>
           </tr>
           <tr v-for="exp in data?.expenses || []" :key="exp.name" class="border-b border-outline-gray-1 last:border-0">
             <td class="px-3 py-2">{{ lineName(exp.row_key) }}</td>

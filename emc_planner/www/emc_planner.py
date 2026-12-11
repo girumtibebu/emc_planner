@@ -13,7 +13,6 @@ def get_context(context):
 		raise frappe.Redirect
 	if not (frappe.has_permission("Project", "read") or permissions.can_view_plans()):
 		frappe.throw(_("You do not have access to the planners"), frappe.PermissionError)
-	frappe.db.commit()
 	context.boot = frappe._dict(
 		{
 			"csrf_token": frappe.sessions.get_csrf_token(),

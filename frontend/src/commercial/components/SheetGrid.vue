@@ -1,8 +1,10 @@
-﻿<template>
+<template>
   <div
     ref="gridEl"
     class="sheet relative h-full overflow-auto bg-surface-base text-sm text-ink-gray-8 outline-none"
     tabindex="0"
+    role="group"
+    aria-label="Cost plan. Arrow keys move between cells, Enter edits."
     @keydown="onGridKey"
     @mouseleave="hoverKey = null"
   >
@@ -11,7 +13,7 @@
       <div
         v-for="(group, index) in groups"
         :key="'g' + index"
-        class="sheet-head sticky top-0 z-10 flex h-7 items-center px-3 text-[12px] font-medium"
+        class="sheet-head sticky top-0 z-10 flex h-7 items-center px-3 text-xs font-medium"
         :class="[group.tone, index === 0 ? 'sheet-frozen z-20' : '']"
         :style="{ gridColumn: `span ${group.span}` }"
       >
@@ -22,7 +24,7 @@
       <div
         v-for="(col, index) in cols"
         :key="'h' + col.key"
-        class="sheet-head sticky z-10 flex h-8 items-center gap-1.5 bg-surface-gray-1 px-3 text-[13px] font-normal text-ink-gray-6"
+        class="sheet-head sticky z-10 flex h-8 items-center gap-1.5 bg-surface-gray-1 px-3 text-sm font-normal text-ink-gray-6"
         :class="[ALIGN[col.align], index === 0 ? 'sheet-frozen z-20' : '']"
         :style="{ top: '28px' }"
       >
@@ -97,7 +99,7 @@
           <template v-else-if="index === 0">
             <span
               v-if="canEdit && row.row_type !== 'Category'"
-              class="drag-grip -ml-2 mr-0.5 flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-ink-gray-4 hover:bg-surface-gray-3 hover:text-ink-gray-7 active:cursor-grabbing"
+              class="drag-grip -ml-2 mr-0.5 flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-7 active:cursor-grabbing"
               :class="{ 'is-visible': hoverKey === row.row_key || dragKey === row.row_key }"
               draggable="true"
               :title="row.row_type === 'Category' ? 'Drag to reorder categories (its lines move with it)' : 'Drag to reorder within this category'"
@@ -109,28 +111,28 @@
             </span>
           <div v-if="canEdit && row.row_type !== 'Category'" class="row-menu mr-1 flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100" @mousedown.stop :class="{ '!opacity-100': hoverKey === row.row_key || active.key === row.row_key }">
             <Dropdown :options="rowMenu(row)" placement="right">
-              <button class="flex h-6 w-6 items-center justify-center rounded text-ink-gray-5 hover:bg-surface-gray-3" title="Row actions">
+              <button class="flex h-6 w-6 items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-3" title="Row actions">
                 <Icon name="dots" :size="14" />
               </button>
             </Dropdown>
           </div>
             <span
-              class="flex h-5 shrink-0 select-none items-center justify-center text-ink-gray-5"
+              class="flex h-5 shrink-0 select-none items-center justify-center text-ink-gray-6"
               :class="row.hasChildren ? 'mr-1 w-5 cursor-pointer rounded hover:bg-surface-gray-3' : 'w-0'"
               :style="{ marginLeft: row.depth * 18 + 'px' }"
               @mousedown.stop.prevent="row.hasChildren && toggle(row.row_key)"
             >
               <Icon v-if="row.hasChildren" :name="collapsed.has(row.row_key) ? 'chevright' : 'chevdown'" :size="12" />
             </span>
-            <span v-if="!row.description" class="truncate italic text-ink-gray-4">
+            <span v-if="!row.description" class="truncate italic text-ink-gray-5">
               {{ row.row_type === 'Category' ? 'Untitled category' : 'New cost line' }}
             </span>
             <span v-else class="truncate">{{ row.description }}</span>
             <span
               v-if="valuesIn(row, focusName)?.cost_type && row.row_type !== 'Category'"
-              class="ml-2 shrink-0 rounded-full bg-surface-gray-2 px-2 py-px text-[10px] font-medium text-ink-gray-6"
+              class="ml-2 shrink-0 rounded-full bg-surface-gray-2 px-2 py-px text-2xs font-medium text-ink-gray-6"
             >{{ valuesIn(row, focusName).cost_type }}</span>
-            <span v-if="valuesIn(row, focusName)?.supplier" class="ml-2 truncate text-xs text-ink-gray-5">{{ valuesIn(row, focusName).supplier }}</span>
+            <span v-if="valuesIn(row, focusName)?.supplier" class="ml-2 truncate text-xs text-ink-gray-6">{{ valuesIn(row, focusName).supplier }}</span>
             <button
               v-if="isQuoteLine(row)"
               class="cp-chip ml-2 shrink-0 hover:opacity-80"
@@ -138,21 +140,21 @@
               title="Open in Sourcing"
               @mousedown.stop.prevent="router.push({ name: 'sourcing', params: { plan: ws.plan.name }, query: { line: row.row_key } })"
             >{{ sourcingChip(row).label }}</button>
-            <Icon v-if="valuesIn(row, focusName)?.notes" name="message" :size="11" class="ml-2 shrink-0 text-ink-gray-4" :title="valuesIn(row, focusName).notes" />
+            <Icon v-if="valuesIn(row, focusName)?.notes" name="message" :size="11" class="ml-2 shrink-0 text-ink-gray-5" :title="valuesIn(row, focusName).notes" />
             <a
               v-if="anyValue(row, 'variation_order')"
               class="cp-chip ml-2 shrink-0 cursor-pointer"
-              :class="variationAgreed(row) ? 'bg-surface-violet-2 text-ink-violet-7' : 'bg-surface-amber-2 text-ink-amber-8'"
+              :class="variationAgreed(row) ? 'bg-surface-violet-2 text-ink-violet-7' : 'bg-surface-amber-2 text-ink-gray-8'"
               :title="variationAgreed(row) ? 'Agreed with the client: counts in Agreed budget and price' : 'Draft variation: not agreed yet'"
               @mousedown.stop.prevent="openPanel('Sales Order', anyValue(row, 'variation_order'))"
             >{{ variationAgreed(row) ? 'variation' : 'variation draft' }} {{ anyValue(row, 'variation_order') }}</a>
             <span v-else-if="anyValue(row, 'after_agreement') && !row.parent_key" class="cp-chip ml-2 shrink-0 bg-surface-gray-2 text-ink-gray-7" title="Added after agreement; the client does not pay for it unless you bill it">free extra</span>
             <span v-if="valuesIn(row, focusName)?.off_quotation" class="cp-chip ml-2 shrink-0 bg-surface-gray-3 text-ink-gray-7" title="Its item was removed from the Quotation. The cost work is kept until you delete the line or the item returns.">not on quotation</span>
-            <span v-else-if="valuesIn(row, focusName)?.changed_in_quotation" class="cp-chip ml-2 shrink-0 bg-surface-blue-2 text-ink-blue-8" title="Changed in the Quotation in Desk">updated in Quotation</span>
+            <span v-else-if="valuesIn(row, focusName)?.changed_in_quotation" class="cp-chip ml-2 shrink-0 bg-surface-blue-2 text-ink-gray-8" title="Changed in the Quotation in Desk">updated in Quotation</span>
             <span
               v-if="changeFlag(row)"
               class="cp-chip ml-2 shrink-0"
-              :class="changeFlag(row) === 'new' ? 'bg-surface-green-2 text-ink-green-8' : 'bg-surface-amber-2 text-ink-amber-8'"
+              :class="changeFlag(row) === 'new' ? 'bg-surface-green-2 text-ink-gray-8' : 'bg-surface-amber-2 text-ink-gray-8'"
             >{{ changeFlag(row) }}</span>
           </template>
 
@@ -185,10 +187,11 @@
       </div>
     </div>
 
-    <div v-if="!rows.length" class="flex flex-col items-center gap-2 p-10 text-center text-ink-gray-5">
+    <div v-if="!rows.length" class="flex flex-col items-center gap-2 p-10 text-center text-ink-gray-6">
       <span>{{ filtering ? 'No rows match the filter.' : 'No rows yet.' }}</span>
       <Button v-if="canEdit && !filtering" size="sm" @click="addCategory">Add a category to start planning</Button>
     </div>
+    <div class="sr-only" aria-live="polite">{{ announcement }}</div>
   </div>
 </template>
 
@@ -236,9 +239,9 @@ const canEdit = computed(() => Boolean(props.focus?.can_edit))
 const BANDS = {
   line: { label: 'Plan line', tone: 'bg-surface-base text-ink-gray-6' },
   sourcing: { label: 'Sourcing', tone: 'bg-surface-base text-ink-gray-6' },
-  cost: { label: 'Internal cost', tone: 'bg-surface-amber-2 text-ink-amber-8' },
-  selling: { label: 'Client selling', tone: 'bg-surface-blue-2 text-ink-blue-8' },
-  result: { label: 'Result', tone: 'bg-surface-green-2 text-ink-green-8' },
+  cost: { label: 'Internal cost', tone: 'bg-surface-amber-2 text-ink-gray-8' },
+  selling: { label: 'Client selling', tone: 'bg-surface-blue-2 text-ink-gray-8' },
+  result: { label: 'Result', tone: 'bg-surface-green-2 text-ink-gray-8' },
   notes: { label: 'Notes', tone: 'bg-surface-base text-ink-gray-6' },
   none: { label: '', tone: 'bg-surface-base' },
 }
@@ -404,6 +407,14 @@ const rows = computed(() =>
 )
 
 const activeRow = computed(() => index.value.byKey.get(active.value.key) || null)
+// what a screen reader says when the selection moves: row, column and value
+const announcement = computed(() => {
+  const row = activeRow.value
+  const col = cols.value.find((c) => c.key === active.value.col)
+  if (!row || !col) return ''
+  const value = col.key === 'description' ? row.description : display(row, col)
+  return `${row.description || 'Row'}, ${col.label}: ${value || 'empty'}`
+})
 
 function toggle(key) {
   const next = new Set(collapsed.value)
@@ -438,9 +449,9 @@ const isQuoteLine = (row) => row.row_type === 'Cost Item' && valuesIn(row, focus
 function sourcingChip(row) {
   const own = valuesIn(row, focusName.value) || {}
   if (own.purchase_order) return { label: `PO ${own.purchase_order.replace(/^.*-(\d+)$/, '#$1')}`, tone: 'bg-surface-gray-3 text-ink-gray-8' }
-  if (own.supplier_quotation) return { label: `bid: ${own.supplier}`, tone: 'bg-surface-green-2 text-ink-green-8' }
-  if (own.rfq) return { label: 'RFQ sent', tone: 'bg-surface-blue-2 text-ink-blue-8' }
-  return { label: 'to quote', tone: 'bg-surface-amber-2 text-ink-amber-8' }
+  if (own.supplier_quotation) return { label: `bid: ${own.supplier}`, tone: 'bg-surface-green-2 text-ink-gray-8' }
+  if (own.rfq) return { label: 'RFQ sent', tone: 'bg-surface-blue-2 text-ink-gray-8' }
+  return { label: 'to quote', tone: 'bg-surface-amber-2 text-ink-gray-8' }
 }
 const isLtaLine = (row) => row.row_type === 'Cost Item' && valuesIn(row, focusName.value)?.pricing_basis === 'LTA'
 
@@ -571,7 +582,7 @@ function totalTone(col) {
   const latest = props.ws.versions.find((v) => v.name === latestVersion.value)
   const value = col.key === 'profit' ? latest?.total_profit : col.key === 'margin' ? latest?.margin_pct : null
   if (value == null) return ''
-  return value < 0 ? '!text-ink-red-6' : value > 0 ? '!text-ink-green-8' : ''
+  return value < 0 ? '!text-ink-red-6' : value > 0 ? '!text-ink-gray-8' : ''
 }
 
 /* ----------------------------------------------------------------- classes */

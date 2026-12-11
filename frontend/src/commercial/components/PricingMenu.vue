@@ -3,7 +3,7 @@
     ref="trigger"
     type="button"
     class="cp-chip group max-w-full transition-colors"
-    :class="[current ? current.tone : 'text-ink-gray-4 hover:bg-surface-gray-2', editable ? 'cursor-pointer' : 'cursor-default']"
+    :class="[current ? current.tone : 'text-ink-gray-5 hover:bg-surface-gray-2', editable ? 'cursor-pointer' : 'cursor-default']"
     :title="current?.hint"
     @mousedown.stop
     @click.stop="editable && toggle()"
@@ -21,7 +21,7 @@
       @mousedown.stop
       @pointerdown.stop
     >
-      <div class="px-2 pb-1 pt-1.5 text-[13px] font-normal text-ink-gray-6">{{ title }}</div>
+      <div class="px-2 pb-1 pt-1.5 text-sm font-normal text-ink-gray-6">{{ title }}</div>
       <button
         v-for="option in options"
         :key="option.value"
@@ -32,7 +32,7 @@
         <span class="mt-1 size-2 shrink-0 rounded-full" :class="option.dot" />
         <span class="min-w-0 flex-1">
           <span class="block text-ink-gray-9">{{ option.label }}</span>
-          <span class="block text-xs leading-snug text-ink-gray-5">{{ option.hint }}</span>
+          <span class="block text-xs leading-snug text-ink-gray-6">{{ option.hint }}</span>
         </span>
         <span v-if="option.value === modelValue" class="lucide-check mt-0.5 size-3.5 shrink-0 text-ink-gray-8" />
       </button>
@@ -48,7 +48,7 @@
           @keydown.enter.prevent="saveMarkup($event.target.value); close()"
           @change="saveMarkup($event.target.value)"
         />
-        <span class="text-ink-gray-5">%</span>
+        <span class="text-ink-gray-6">%</span>
       </div>
     </div>
   </Teleport>

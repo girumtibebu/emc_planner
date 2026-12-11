@@ -6,7 +6,7 @@
       <section>
         <h2 class="mb-3 flex items-baseline gap-1.5 text-base font-semibold text-ink-gray-9">
           Comments
-          <span v-if="comments.length" class="text-sm font-normal text-ink-gray-5">({{ comments.length }})</span>
+          <span v-if="comments.length" class="text-sm font-normal text-ink-gray-6">({{ comments.length }})</span>
         </h2>
 
         <div class="flex items-start gap-3">
@@ -15,7 +15,7 @@
             <textarea
               v-model="draft"
               :rows="draft.includes('\n') ? 3 : 1"
-              class="block w-full resize-none rounded-md border-0 bg-surface-gray-2 px-3 py-2 text-sm text-ink-gray-9 placeholder:text-ink-gray-5 focus:bg-surface-base focus:ring-1 focus:ring-outline-gray-3 focus:outline-none"
+              class="block w-full resize-none rounded-md border-0 bg-surface-gray-2 px-3 py-2 text-sm text-ink-gray-9 placeholder:text-ink-gray-6 focus:bg-surface-base focus:ring-1 focus:ring-outline-gray-3 focus:outline-none"
               placeholder="Type a reply / comment"
               @keydown.ctrl.enter.prevent="post"
               @keydown.meta.enter.prevent="post"
@@ -38,7 +38,7 @@
         </div>
 
         <div v-if="failure" class="text-sm text-ink-red-6">{{ failure }}</div>
-        <p v-else-if="!timeline.length && !loading" class="text-sm text-ink-gray-5">No activity yet.</p>
+        <p v-else-if="!timeline.length && !loading" class="text-sm text-ink-gray-6">No activity yet.</p>
 
         <ol v-else class="flex flex-col">
           <li v-for="(item, index) in timeline" :key="item.id" class="relative pb-5 pl-10">
@@ -53,11 +53,11 @@
                 <div class="flex items-center gap-2 px-3 py-2 text-sm">
                   <Avatar :label="item.owner_full_name" size="sm" />
                   <span class="font-medium text-ink-gray-9">{{ whoOf(item) }}</span>
-                  <span class="text-ink-gray-5">commented</span>
-                  <span class="text-ink-gray-5" :title="fullDate(item.creation)">· {{ timeAgo(item.creation) }}</span>
+                  <span class="text-ink-gray-6">commented</span>
+                  <span class="text-ink-gray-6" :title="fullDate(item.creation)">· {{ timeAgo(item.creation) }}</span>
                   <button
                     v-if="item.mine"
-                    class="ml-auto text-ink-gray-4 opacity-0 hover:text-ink-red-6 group-hover:opacity-100 focus:opacity-100"
+                    class="ml-auto text-ink-gray-5 opacity-0 hover:text-ink-red-6 group-hover:opacity-100 focus:opacity-100"
                     title="Delete comment"
                     @click="remove(item)"
                   >
@@ -73,18 +73,18 @@
               <span class="absolute left-[11px] top-[9px] size-1.5 rounded-full bg-ink-gray-7" />
               <div class="text-sm leading-relaxed text-ink-gray-6">
                 <span class="font-medium text-ink-gray-9">{{ whoOf(item) }}</span>
-                <span v-if="item.version" class="ml-1.5 rounded bg-surface-gray-2 px-1.5 text-[11px] text-ink-gray-6">{{ item.version }}</span>
+                <span v-if="item.version" class="ml-1.5 rounded bg-surface-gray-2 px-1.5 text-2xs text-ink-gray-6">{{ item.version }}</span>
                 <span v-if="item.html" class="ml-1" v-html="item.summary" />
                 <span v-else class="ml-1">{{ item.summary }}</span>
-                <span class="ml-1 text-ink-gray-5" :title="fullDate(item.creation)">· {{ timeAgo(item.creation) }}</span>
+                <span class="ml-1 text-ink-gray-6" :title="fullDate(item.creation)">· {{ timeAgo(item.creation) }}</span>
               </div>
-              <div v-if="item.detail" class="mt-0.5 text-xs italic text-ink-gray-5">“{{ item.detail }}”</div>
+              <div v-if="item.detail" class="mt-0.5 text-xs italic text-ink-gray-6">“{{ item.detail }}”</div>
 
               <template v-if="item.changes?.length > 1 || (item.changes?.length === 1 && expanded.has(item.id))">
                 <button class="mt-1 text-xs text-ink-blue-6 hover:underline" @click="toggle(item.id)">
                   {{ expanded.has(item.id) ? 'Hide changes' : `View ${item.changes.length} changes` }}
                 </button>
-                <ul v-if="expanded.has(item.id)" class="mt-1.5 rounded-md border border-outline-gray-2 bg-surface-gray-1 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink-gray-7">
+                <ul v-if="expanded.has(item.id)" class="mt-1.5 rounded-md border border-outline-gray-2 bg-surface-gray-1 px-3 py-2 font-mono text-2xs leading-relaxed text-ink-gray-7">
                   <li v-for="(line, i) in item.changes" :key="i">{{ line }}</li>
                 </ul>
               </template>

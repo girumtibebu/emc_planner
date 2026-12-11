@@ -24,7 +24,6 @@ NOISE = {
 	"parent_key",
 	"row_key",
 }
-VIEW_WINDOW_SECONDS = 30 * 60
 
 
 def get_plan(plan, ptype="read"):
@@ -144,7 +143,7 @@ def comment_events(plan):
 
 
 def view_events(plan):
-	"""Opens of the plan, one per user per half hour."""
+	"""Each user's latest open of the plan."""
 	rows = frappe.get_all(
 		"View Log",
 		filters={"reference_doctype": PLAN, "reference_name": plan},
@@ -152,12 +151,11 @@ def view_events(plan):
 		order_by="creation desc",
 		limit=100,
 	)
-	events, last = [], {}
+	events, seen = [], set()
 	for row in rows:
-		stamp = get_datetime(row.creation).timestamp()
-		if row.viewed_by in last and last[row.viewed_by] - stamp < VIEW_WINDOW_SECONDS:
+		if row.viewed_by in seen:
 			continue
-		last[row.viewed_by] = stamp
+		seen.add(row.viewed_by)
 		events.append(event("view", row.name, row.viewed_by, row.creation, _("opened this plan")))
 	return events
 

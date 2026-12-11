@@ -2,7 +2,7 @@
   <!-- the Lucide icons of Frappe UI, with a colour for the icon; search narrows the grid -->
   <div class="flex flex-col gap-2">
     <TextInput v-model="query" size="sm" placeholder="Search icons" autofocus>
-      <template #prefix><span class="lucide-search size-3.5 text-ink-gray-4" /></template>
+      <template #prefix><span class="lucide-search size-3.5 text-ink-gray-5" /></template>
     </TextInput>
     <div class="grid max-h-72 grid-cols-8 gap-0.5 overflow-y-auto overflow-x-hidden">
       <button
@@ -16,13 +16,13 @@
       >
         <span :class="[name, current.name === name && current.color]" class="size-4 text-ink-gray-7" />
       </button>
-      <p v-if="!shown.length" class="col-span-8 py-6 text-center text-sm text-ink-gray-5">No icons match "{{ query }}"</p>
-      <p v-else-if="matches.length > LIMIT" class="col-span-8 py-1 text-center text-xs text-ink-gray-5">
+      <p v-if="!shown.length" class="col-span-8 py-6 text-center text-sm text-ink-gray-6">No icons match "{{ query }}"</p>
+      <p v-else-if="matches.length > LIMIT" class="col-span-8 py-1 text-center text-xs text-ink-gray-6">
         Showing {{ LIMIT }} of {{ matches.length }}. Search to find more.
       </p>
     </div>
     <div class="flex items-center gap-1.5 border-t border-outline-gray-1 pt-2">
-      <span class="mr-1 text-xs text-ink-gray-5">Colour</span>
+      <span class="mr-1 text-xs text-ink-gray-6">Colour</span>
       <button
         v-for="c in ICON_COLORS"
         :key="c.label"
@@ -30,7 +30,7 @@
         :title="c.label"
         :disabled="!current.name"
         class="flex size-5 items-center justify-center rounded-full ring-1 ring-outline-gray-2 disabled:opacity-40"
-        :class="[c.value || 'text-ink-gray-5', current.color === c.value && 'ring-2 ring-outline-gray-7']"
+        :class="[c.value || 'text-ink-gray-6', current.color === c.value && 'ring-2 ring-outline-gray-7']"
         @click="pickColor(c.value)"
       >
         <span class="block size-3 rounded-full bg-current" />

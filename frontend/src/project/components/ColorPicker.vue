@@ -6,7 +6,7 @@
       <slot :toggle="noop" :color="modelValue">
         <button class="flex h-7 items-center gap-1.5 rounded-md px-1.5 text-sm hover:bg-surface-gray-2" :title="modelValue || 'No colour'">
           <span class="size-4 rounded-full ring-1 ring-black/10" :style="{ background: modelValue || 'transparent' }" :class="!modelValue && 'border border-dashed border-outline-gray-3'" />
-          <span class="lucide-chevron-down size-3 text-ink-gray-4" />
+          <span class="lucide-chevron-down size-3 text-ink-gray-5" />
         </button>
       </slot>
     </template>
@@ -35,7 +35,7 @@
 
         <div class="mt-3 flex items-center gap-2 border-t border-outline-gray-1 pt-3">
           <label class="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-full ring-1 ring-black/10" :style="{ background: draft || '#ffffff' }" title="Any colour">
-            <span v-if="!draft" class="lucide-palette absolute inset-1.5 text-ink-gray-5" />
+            <span v-if="!draft" class="lucide-palette absolute inset-1.5 text-ink-gray-6" />
             <input type="color" class="absolute inset-0 cursor-pointer opacity-0" :value="draft || '#3B82F6'" @input="(e) => (draft = e.target.value.toUpperCase())" @change="commit" />
           </label>
           <TextInput
@@ -47,7 +47,7 @@
             @keydown.enter="commit() || close()"
             @blur="commit"
           />
-          <button v-if="clearable" class="rounded p-1 text-ink-gray-4 hover:bg-surface-gray-2 hover:text-ink-gray-8" title="No colour" @click="pick('', close)">
+          <button v-if="clearable" class="rounded p-1 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-8" title="No colour" @click="pick('', close)">
             <span class="lucide-ban block size-4" />
           </button>
         </div>

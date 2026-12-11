@@ -8,16 +8,16 @@
         <FormControl v-model="draft.type" type="select" label="Type" :options="[{ value: '', label: 'No type' }, ...typeOptions]" />
         <FormControl v-model="draft.priority" type="select" label="Priority" :options="priorityOptions" />
         <FormControl v-model="draft.ep_action_category" type="select" label="Category" :options="[{ value: '', label: 'No category' }, ...groupOptions]" />
-        <div><div class="mb-1.5 text-sm text-ink-gray-5">Start</div><DateTimePicker v-model="draft.start" format="DD MMM YYYY, HH:mm" /></div>
-        <div><div class="mb-1.5 text-sm text-ink-gray-5">Due</div><DateTimePicker v-model="draft.end" format="DD MMM YYYY, HH:mm" /></div>
+        <div><div class="mb-1.5 text-sm text-ink-gray-6">Start</div><DateTimePicker v-model="draft.start" format="DD MMM YYYY, HH:mm" /></div>
+        <div><div class="mb-1.5 text-sm text-ink-gray-6">Due</div><DateTimePicker v-model="draft.end" format="DD MMM YYYY, HH:mm" /></div>
       </div>
       <div>
-        <div class="mb-1.5 text-xs text-ink-gray-5">Assignees</div>
+        <div class="mb-1.5 text-xs text-ink-gray-6">Assignees</div>
         <Picker v-model="draft.assignees" :options="memberOptions" multiple label="Members">
           <template #default="{ toggle }">
             <button class="flex h-8 w-full items-center gap-2 rounded bg-surface-gray-2 px-2 text-left text-sm" @click="toggle">
               <Avatars :users="draft.assignees" placeholder />
-              <span v-if="!draft.assignees.length" class="text-ink-gray-4">Nobody yet</span>
+              <span v-if="!draft.assignees.length" class="text-ink-gray-5">Nobody yet</span>
             </button>
           </template>
         </Picker>

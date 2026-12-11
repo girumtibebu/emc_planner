@@ -15,7 +15,7 @@
       @blur="onBlur"
     />
     <!-- tells you this field picks from a list -->
-    <span v-if="!disabled" class="pointer-events-none absolute right-2 size-3.5 text-ink-gray-5" :class="open ? 'lucide-chevron-up' : 'lucide-chevron-down'" />
+    <span v-if="!disabled" class="pointer-events-none absolute right-2 size-3.5 text-ink-gray-6" :class="open ? 'lucide-chevron-up' : 'lucide-chevron-down'" />
     <!-- the list sits on the page, not in the grid, so the grid's scroll area cannot cut it off -->
     <Teleport to="body">
       <div
@@ -35,9 +35,9 @@
             @mousemove="active = i"
           >
             <div class="font-medium text-ink-gray-9">{{ o.name }}</div>
-            <div v-if="o.item_name && o.item_name !== o.name" class="truncate text-xs text-ink-gray-5">{{ o.item_name }}</div>
+            <div v-if="o.item_name && o.item_name !== o.name" class="truncate text-xs text-ink-gray-6">{{ o.item_name }}</div>
           </li>
-          <li v-if="!matches.length" class="px-3 py-2 text-ink-gray-5">No items found for this list</li>
+          <li v-if="!matches.length" class="px-3 py-2 text-ink-gray-6">No items found for this list</li>
         </ul>
         <div class="border-t border-outline-gray-1 p-1">
           <button class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-ink-gray-7 hover:bg-surface-gray-2" @click="createItem">

@@ -9,7 +9,7 @@
         :class="isDivision(name) ? 'bg-surface-blue-2 text-ink-blue-8' : 'bg-surface-gray-2 text-ink-gray-8'"
       >
         {{ name }}
-        <button class="text-ink-gray-5 hover:text-ink-red-6" :title="`Remove ${name}`" @click.stop="toggle(name)">
+        <button class="text-ink-gray-6 hover:text-ink-red-6" :title="`Remove ${name}`" @click.stop="toggle(name)">
           <span class="lucide-x size-3" />
         </button>
       </span>
@@ -24,9 +24,9 @@
     </div>
 
     <div class="max-h-64 overflow-auto rounded-lg border border-outline-gray-2">
-      <div v-if="loading" class="px-3 py-2 text-ink-gray-5">Loading suppliers…</div>
+      <div v-if="loading" class="px-3 py-2 text-ink-gray-6">Loading suppliers…</div>
       <template v-for="group in groups" :key="group.label">
-        <div v-if="group.rows.length" class="sticky top-0 flex items-center justify-between bg-surface-gray-1 px-3 py-1 text-[13px] font-normal text-ink-gray-6">
+        <div v-if="group.rows.length" class="sticky top-0 flex items-center justify-between bg-surface-gray-1 px-3 py-1 text-sm font-normal text-ink-gray-6">
           {{ group.label }}
           <button v-if="group.label === 'Divisions'" class="text-ink-gray-7 underline-offset-2 hover:underline" @click="selectAll(group.rows)">Select all</button>
         </div>
@@ -37,10 +37,10 @@
         >
           <input type="checkbox" :checked="modelValue.includes(row.name)" @change="toggle(row.name)" />
           <span class="text-ink-gray-9"><template v-for="(part, i) in marked(row.name)" :key="i"><b v-if="part.hit" class="text-ink-gray-9 underline decoration-ink-gray-4 underline-offset-2">{{ part.text }}</b><template v-else>{{ part.text }}</template></template></span>
-          <span class="truncate text-xs text-ink-gray-5">{{ row.detail }}</span>
+          <span class="truncate text-xs text-ink-gray-6">{{ row.detail }}</span>
         </label>
       </template>
-      <div v-if="!loading && !groups.some((g) => g.rows.length)" class="px-3 py-2 text-ink-gray-5">No supplier matches “{{ filter }}”.</div>
+      <div v-if="!loading && !groups.some((g) => g.rows.length)" class="px-3 py-2 text-ink-gray-6">No supplier matches “{{ filter }}”.</div>
     </div>
   </div>
 </template>

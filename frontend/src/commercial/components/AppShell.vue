@@ -20,8 +20,8 @@
             @click="openDoc(doc)"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs text-ink-gray-5">{{ doc.doctype }}</span>
-              <span class="lucide-external-link size-3 text-ink-gray-4 group-hover:text-ink-gray-7" />
+              <span class="text-xs text-ink-gray-6">{{ doc.doctype }}</span>
+              <span class="lucide-external-link size-3 text-ink-gray-5 group-hover:text-ink-gray-7" />
             </div>
             <div class="mt-0.5 truncate font-mono text-xs text-ink-gray-9">{{ doc.name }}</div>
             <div class="mt-1.5 flex items-center gap-1.5">
@@ -29,16 +29,17 @@
               <Badge v-if="isOrigin(doc)" label="Opened from" theme="blue" size="sm" />
             </div>
           </button>
-          <div v-if="!ws.plan.linked.length" class="px-2 text-xs text-ink-gray-5">Nothing linked yet.</div>
+          <div v-if="!ws.plan.linked.length" class="px-2 text-xs text-ink-gray-6">Nothing linked yet.</div>
         </div>
       </div>
     </template>
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="cp-col flex min-h-0 min-w-0 flex-1 flex-col">
       <!-- 48px top bar lines up with the sidebar header -->
-      <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 sm:px-5">
+      <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 max-sm:h-auto max-sm:flex-wrap max-sm:py-2 sm:px-5">
+        <h1 class="sr-only">{{ ws?.plan.title || planName }}</h1>
         <!-- the crumb clips first, so the actions never sit on top of it -->
-        <Breadcrumbs :items="crumbs" class="min-w-0 flex-1 overflow-hidden" />
+        <Breadcrumbs :items="crumbs" class="min-w-0 flex-1 overflow-hidden max-sm:basis-full" />
 
         <div class="flex shrink-0 items-center gap-2">
           <QuotationActions v-if="ws" />
@@ -55,13 +56,14 @@
       </header>
 
       <!-- Page tabs, as in Frappe CRM -->
-      <nav class="no-scrollbar flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-outline-gray-1 bg-surface-base px-3 sm:px-5">
+      <!-- below lg the strip can overflow: its right edge fades so the cut-off tabs read as "more" -->
+      <nav aria-label="Plan pages" class="no-scrollbar flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-outline-gray-1 bg-surface-base px-3 max-lg:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:px-5">
         <router-link
           v-for="page in PAGES"
           :key="page.key"
           :to="{ name: page.key, params: { plan: planName } }"
-          class="relative flex shrink-0 items-center gap-1.5 rounded-none px-2.5 text-sm outline-none focus:outline-none focus-visible:outline-none sm:text-base"
-          :class="route.name === page.key ? 'font-medium text-ink-gray-9' : 'text-ink-gray-5 hover:text-ink-gray-8'"
+          class="relative flex shrink-0 items-center gap-1.5 rounded-none px-2.5 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink-gray-5 sm:text-base"
+          :class="route.name === page.key ? 'font-medium text-ink-gray-9' : 'text-ink-gray-6 hover:text-ink-gray-8'"
           :aria-current="route.name === page.key ? 'page' : undefined"
         >
           <span v-if="route.name === page.key" class="absolute inset-x-0 bottom-0 h-0.5 bg-ink-gray-9" />
@@ -71,12 +73,13 @@
         </router-link>
       </nav>
 
-      <main class="flex min-h-0 flex-1 flex-col overflow-hidden"><slot /></main>
+      <main class="cp-main flex min-h-0 flex-1 flex-col overflow-hidden"><slot /></main>
     </div>
   </PlannerShell>
 </template>
 
 <script setup>
+import { tabletRail } from '../../shell/appearance'
 import { computed, inject, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Breadcrumbs, SidebarLabel, useTheme } from 'frappe-ui'
@@ -92,8 +95,7 @@ const router = useRouter()
 const LOGO = '/assets/emc_planner/commercial/images/commercial_planner.svg'
 const userLabel = window.user_fullname || window.user || 'You'
 
-// Tablets start on the icon rail; the collapse toggle changes it after that.
-const collapsed = ref(window.innerWidth >= 768 && window.innerWidth < 1100)
+const collapsed = tabletRail()
 
 const isOrigin = (doc) => origin.doctype === doc.doctype && origin.name === doc.name
 const counts = computed(() => ({ versions: ws.value?.versions.length || 0 }))

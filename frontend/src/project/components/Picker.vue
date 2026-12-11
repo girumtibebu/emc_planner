@@ -30,18 +30,18 @@
             <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
             <span v-if="isSelected(option)" class="lucide-check size-4 text-ink-gray-7" />
           </button>
-          <div v-if="!filtered.length && !canCreate" class="px-2 py-1.5 text-sm text-ink-gray-4">No match</div>
+          <div v-if="!filtered.length && !canCreate" class="px-2 py-1.5 text-sm text-ink-gray-5">No match</div>
         </div>
         <button
           v-if="canCreate"
           class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink-gray-8 hover:bg-surface-gray-2"
           @click="create(close)"
         >
-          <span class="lucide-plus size-4 text-ink-gray-5" /> Create “{{ query.trim() }}”
+          <span class="lucide-plus size-4 text-ink-gray-6" /> Create “{{ query.trim() }}”
         </button>
         <button
           v-if="clearable && hasValue"
-          class="mt-1 w-full rounded border-t border-outline-gray-1 px-2 py-1.5 text-left text-sm text-ink-gray-5 hover:bg-surface-gray-2"
+          class="mt-1 w-full rounded border-t border-outline-gray-1 px-2 py-1.5 text-left text-sm text-ink-gray-6 hover:bg-surface-gray-2"
           @click="clear(close)"
         >
           Clear

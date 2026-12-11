@@ -2,7 +2,7 @@
   <div class="h-full overflow-y-auto px-3 pb-6">
     <section v-for="[key, rows] in groups" :key="key" class="mt-3">
       <header class="sticky top-0 z-10 flex h-9 items-center gap-2 bg-surface-base/95 px-2 backdrop-blur">
-        <button class="text-ink-gray-4 hover:text-ink-gray-7" @click="toggle(key)">
+        <button class="text-ink-gray-6 hover:text-ink-gray-7" :aria-label="collapsed.has(key) ? 'Expand group' : 'Collapse group'" :aria-expanded="!collapsed.has(key)" @click="toggle(key)">
           <span :class="collapsed.has(key) ? 'lucide-chevron-right' : 'lucide-chevron-down'" class="size-4" />
         </button>
         <GroupHeader :grouper="g" :group-by="groupBy" :k="key" :count="rows.length" />
@@ -23,7 +23,7 @@
           <div v-if="over === item.name" class="pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded bg-surface-gray-7" :class="dropBelow(item) ? '-bottom-px' : '-top-px'" />
           <span
             :draggable="ctx.can.write"
-            class="flex h-6 w-3.5 shrink-0 items-center justify-center rounded text-ink-gray-4 max-md:hidden"
+            class="flex h-6 w-3.5 shrink-0 items-center justify-center rounded text-ink-gray-5 max-md:hidden"
             :class="ctx.can.write ? 'cursor-grab opacity-0 hover:bg-surface-gray-3 hover:text-ink-gray-7 active:cursor-grabbing group-hover:opacity-100' : 'invisible'"
             title="Drag to reorder; sub-items move with their parent"
             @click.stop
@@ -35,12 +35,13 @@
             class="opacity-0 group-hover:opacity-100 max-md:opacity-100"
             :class="selected.includes(item.name) && 'opacity-100'"
             :model-value="selected.includes(item.name)"
+            :aria-label="`Select ${item.subject}`"
             @click.stop
             @update:model-value="(v) => emit('select', item.name, v)"
           />
-          <span v-if="show('id')" class="w-16 shrink-0 text-xs text-ink-gray-5">{{ itemId(ctx.project, item) }}</span>
+          <span v-if="show('id')" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-ink-gray-6" :style="{ width: idWidth }">{{ itemId(ctx.project, item) }}</span>
           <span v-if="depth.get(item.name)" class="shrink-0" :style="{ width: `${(depth.get(item.name) - 1) * 18}px` }" />
-          <span v-if="item.parent_task" class="lucide-corner-down-right size-3.5 shrink-0 text-ink-gray-4" title="Sub-item" />
+          <span v-if="item.parent_task" class="lucide-corner-down-right size-3.5 shrink-0 text-ink-gray-5" title="Sub-item" />
           <span
             v-if="show('type')"
             :class="typeIndex[item.type]?.ep_icon || 'lucide-square-check'"
@@ -48,7 +49,7 @@
             :style="{ color: typeIndex[item.type]?.ep_color || 'var(--ink-gray-5)' }"
           />
           <!-- on phones the title takes its own line; the id and properties sit under it -->
-          <span class="min-w-0 flex-1 truncate text-sm text-ink-gray-8 max-md:order-first max-md:basis-full">{{ item.subject }}</span>
+          <button type="button" class="min-w-0 flex-1 truncate rounded text-left text-sm text-ink-gray-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-4 max-md:order-first max-md:basis-full" :title="item.subject" @click.stop="emit('open', item)">{{ item.subject }}</button>
           <span v-if="item.is_milestone" class="lucide-diamond size-3.5 text-ink-amber-3" title="Milestone" />
           <template v-if="show('labels')">
             <span
@@ -57,12 +58,12 @@
               class="hidden rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6 lg:inline"
             >{{ label }}</span>
           </template>
-          <span v-if="show('group') && item.ep_action_category" class="hidden items-center gap-1 text-xs text-ink-gray-5 md:inline-flex">
+          <span v-if="show('group') && item.ep_action_category" class="hidden items-center gap-1 text-xs text-ink-gray-6 md:inline-flex">
             <span class="size-2 rounded-full" :style="{ background: groupIndex[item.ep_action_category]?.color || '#9CA3AF' }" />
             {{ groupIndex[item.ep_action_category]?.title }}
           </span>
-          <span v-if="show('estimate') && item.expected_time" class="text-xs text-ink-gray-5">{{ item.expected_time }}h</span>
-          <span v-if="show('start_date') && item.exp_start_date" class="text-xs text-ink-gray-5">{{ formatDate(item.exp_start_date) }} →</span>
+          <span v-if="show('estimate') && item.expected_time" class="text-xs text-ink-gray-6">{{ item.expected_time }}h</span>
+          <span v-if="show('start_date') && item.exp_start_date" class="text-xs text-ink-gray-6">{{ formatDate(item.exp_start_date) }} →</span>
           <ItemProps :item="item" :fields="propFields" @save="(data) => emit('save', item, data)" />
         </div>
         <div class="px-1 pt-0.5">
@@ -77,10 +78,11 @@
         size="sm"
         class="w-72"
         placeholder="+ New category, e.g. Pre-production"
+        aria-label="New category"
         @keydown.enter="addGroup"
       />
     </div>
-    <div v-else-if="!items.length" class="p-10 text-center text-sm text-ink-gray-5">No work items match this view.</div>
+    <div v-else-if="!items.length" class="p-10 text-center text-sm text-ink-gray-6">No work items match this view.</div>
   </div>
 </template>
 
@@ -134,6 +136,8 @@ function drop(target) {
 defineOptions({ inheritAttrs: false })
 
 const show = (field) => props.cardFields.includes(field)
+// one width for every ID in the list, so long ERPNext names (TASK-2022-00006) stay on one line and the lanes line up
+const idWidth = computed(() => `${Math.max(4, ...props.items.map((i) => itemId(ctx.project, i).length)) + 1}ch`)
 const propFields = computed(() => ['state', 'priority', 'assignees', 'due_date'].filter(show))
 
 const g = computed(() => grouper(props.groupBy))

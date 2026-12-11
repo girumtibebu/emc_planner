@@ -1,9 +1,9 @@
 <template>
   <div class="h-full overflow-y-auto">
     <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
-      <span class="lucide-calendar-days size-4 text-ink-gray-5" />
+      <span class="lucide-calendar-days size-4 text-ink-gray-6" />
       <h1 class="text-base font-semibold text-ink-gray-9">Schedule</h1>
-      <span class="ml-2 text-xs text-ink-gray-5">{{ saveStatus }}</span>
+      <span class="ml-2 text-xs text-ink-gray-6">{{ saveStatus }}</span>
       <div class="ml-auto flex items-center gap-2">
         <a v-if="s.on && s.time.length" :href="icsUrl" class="text-sm text-ink-blue-3 hover:underline">.ics</a>
       </div>
@@ -20,11 +20,11 @@
             <Switch v-model="s.on" @update:modelValue="changed" />
             <div>
               <div class="text-sm text-ink-gray-8">Schedule</div>
-              <div class="text-xs text-ink-gray-5">Turn on when the schedule is ready to share with the team.</div>
+              <div class="text-xs text-ink-gray-6">Turn on when the schedule is ready to share with the team.</div>
             </div>
           </div>
           <div v-if="s.on" class="flex items-center gap-3">
-            <span v-if="sentNote" class="text-xs text-ink-gray-5">{{ sentNote }}</span>
+            <span v-if="sentNote" class="text-xs text-ink-gray-6">{{ sentNote }}</span>
             <Button :variant="sendLabel === 'Sent' ? 'subtle' : 'solid'" :label="sendLabel" icon-left="lucide-send" :disabled="sendLabel === 'Sent' || sending" :loading="sending" @click="send" />
           </div>
         </section>
@@ -46,7 +46,7 @@
                 <col style="width: 40px" />
               </colgroup>
               <thead>
-                <tr class="text-left text-sm text-ink-gray-5">
+                <tr class="text-left text-sm text-ink-gray-6">
                   <th class="head px-0 text-center">#</th>
                   <th v-for="c in TIME_COLS" :key="c.key" class="head group/th relative">
                     <span class="block truncate">{{ c.label }}</span>
@@ -57,18 +57,18 @@
               </thead>
               <tbody>
                 <tr v-for="(row, r) in s.time" :key="row._key" class="group">
-                  <td class="row px-0 text-center text-sm text-ink-gray-4">{{ r + 1 }}</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
                   <td class="row"><TextInput v-model="row.event_activity" placeholder="Setup day, dry run…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><DateTimePicker v-model="row.from_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><DateTimePicker v-model="row.to_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row text-center">
-                    <button class="lucide-x size-4 text-ink-gray-4 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.time, row)" />
+                    <button class="lucide-x size-4 text-ink-gray-5 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.time, row)" />
                   </td>
                 </tr>
                 <tr class="group cursor-pointer" @click="addTime">
-                  <td class="row px-0 text-center text-sm text-ink-gray-4">+</td>
-                  <td class="row px-2 text-ink-gray-4" :colspan="TIME_COLS.length + 1">Add row</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-5">+</td>
+                  <td class="row px-2 text-ink-gray-5" :colspan="TIME_COLS.length + 1">Add row</td>
                 </tr>
               </tbody>
             </table>
@@ -86,7 +86,7 @@
                 <col style="width: 40px" />
               </colgroup>
               <thead>
-                <tr class="text-left text-sm text-ink-gray-5">
+                <tr class="text-left text-sm text-ink-gray-6">
                   <th class="head px-0 text-center">#</th>
                   <th v-for="c in EQUIP_COLS" :key="c.key" class="head group/th relative" :class="c.align === 'center' && 'text-center'">
                     <span class="block truncate">{{ c.label }}</span>
@@ -97,18 +97,18 @@
               </thead>
               <tbody>
                 <tr v-for="(row, r) in s.equipment" :key="row._key" class="group">
-                  <td class="row px-0 text-center text-sm text-ink-gray-4">{{ r + 1 }}</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
                   <td class="row"><TextInput v-model="row.equipment_bundle" placeholder="LED screen, podium…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.quantity" type="number" variant="ghost" class="cell-field qty-cell" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.uom" placeholder="Nos" variant="ghost" class="cell-field uom-cell" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row text-center">
-                    <button class="lucide-x size-4 text-ink-gray-4 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.equipment, row)" />
+                    <button class="lucide-x size-4 text-ink-gray-5 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.equipment, row)" />
                   </td>
                 </tr>
                 <tr class="group cursor-pointer" @click="addEquipment">
-                  <td class="row px-0 text-center text-sm text-ink-gray-4">+</td>
-                  <td class="row px-2 text-ink-gray-4" :colspan="EQUIP_COLS.length + 1">Add row</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-5">+</td>
+                  <td class="row px-2 text-ink-gray-5" :colspan="EQUIP_COLS.length + 1">Add row</td>
                 </tr>
               </tbody>
             </table>
@@ -124,7 +124,7 @@
         <!-- What the team gets on Send / Update -->
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold text-ink-gray-8">Notification preview</h2>
-          <pre class="whitespace-pre-wrap font-sans text-xs text-ink-gray-4">{{ s.preview }}</pre>
+          <pre class="whitespace-pre-wrap font-sans text-xs text-ink-gray-5">{{ s.preview }}</pre>
         </section>
       </template>
     </div>
@@ -357,7 +357,7 @@ watch(project, load)
 <style scoped>
 /* the datasheet grid look (ListGrid.vue): soft header, quiet rows, fields that show only on hover or focus */
 .head {
-  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-[13px] font-normal text-ink-gray-6;
+  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-sm font-normal text-ink-gray-6;
 }
 .row {
   @apply h-8 border-b border-r border-outline-gray-2 bg-surface-base align-middle group-hover:bg-surface-gray-1;

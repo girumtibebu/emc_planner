@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <PageFrame subtitle="Versions lock when their document is sent or submitted. Tick versions to compare them.">
     <template #actions>
       <Button variant="solid" :disabled="!ws.plan.can_write" @click="openCreate(null)">
@@ -12,7 +12,7 @@
       <div class="px-4 pb-1 pt-3 text-sm font-semibold text-ink-gray-9">Negotiation</div>
       <table class="w-full text-sm tabular-nums">
         <thead>
-          <tr class="text-ink-gray-5">
+          <tr class="text-ink-gray-6">
             <th class="px-4 py-2 text-left font-normal">Round</th>
             <th class="px-4 py-2 text-right font-normal">Client price</th>
             <th class="px-4 py-2 text-right font-normal">Cost</th>
@@ -24,13 +24,13 @@
             <td class="px-4 py-2"><span class="cp-chip" :class="LOCK_TONE[row.kind]">{{ row.label }}</span></td>
             <td class="px-4 py-2 text-right">
               {{ fmt.number(row.selling) }}
-              <div v-if="index" class="text-xs" :class="row.selling < opening.selling ? 'text-ink-red-6' : 'text-ink-gray-5'">
+              <div v-if="index" class="text-xs" :class="row.selling < opening.selling ? 'text-ink-red-6' : 'text-ink-gray-6'">
                 {{ fmt.signed(row.selling - opening.selling) }}
               </div>
             </td>
             <td class="px-4 py-2 text-right">
               {{ fmt.number(row.cost) }}
-              <div v-if="index" class="text-xs" :class="row.cost < opening.cost ? 'text-ink-green-6' : 'text-ink-gray-5'">
+              <div v-if="index" class="text-xs" :class="row.cost < opening.cost ? 'text-ink-green-6' : 'text-ink-gray-6'">
                 {{ fmt.signed(row.cost - opening.cost) }}
               </div>
             </td>
@@ -43,7 +43,7 @@
     <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
       <table class="w-full text-sm tabular-nums">
         <thead>
-          <tr class="border-b border-outline-gray-1 bg-surface-gray-1 text-ink-gray-5">
+          <tr class="border-b border-outline-gray-1 bg-surface-gray-1 text-ink-gray-6">
             <th class="w-10 px-3 py-2"></th>
             <th class="px-3 py-2 text-left font-normal">Version</th>
             <th class="px-3 py-2 text-left font-normal">State</th>
@@ -65,7 +65,7 @@
                 <span class="ml-1.5 text-ink-gray-8">{{ ver.version_name }}</span>
                 <span v-if="ver.name === focusVersion?.name" class="cp-chip ml-2 bg-surface-gray-2 text-ink-gray-7">open</span>
               </button>
-              <div class="mt-0.5 max-w-[360px] truncate text-xs text-ink-gray-5" :title="fullDate(ver.creation)">
+              <div class="mt-0.5 max-w-[360px] truncate text-xs text-ink-gray-6" :title="fullDate(ver.creation)">
                 <span v-if="ver.reason" class="italic">“{{ ver.reason }}” · </span>{{ timeAgo(ver.creation) }}
               </div>
             </td>
@@ -85,7 +85,7 @@
             <td class="px-3 py-2.5 text-right">{{ fmt.percent(ver.margin_pct) }}</td>
             <td class="px-3 py-2.5 text-right">
               <Dropdown :options="menu(ver)" placement="right">
-                <button class="flex h-7 w-7 items-center justify-center rounded text-ink-gray-5 hover:bg-surface-gray-3">
+                <button class="flex h-7 w-7 items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-3">
                   <Icon name="dots" :size="14" />
                 </button>
               </Dropdown>
@@ -100,7 +100,7 @@
       <div class="px-4 pb-1 pt-3 text-sm font-semibold text-ink-gray-9">Comparison</div>
       <table class="w-full text-sm tabular-nums">
         <thead>
-          <tr class="text-ink-gray-5">
+          <tr class="text-ink-gray-6">
             <th class="px-4 py-2 text-left font-normal"></th>
             <th v-for="ver in compared" :key="ver.name" class="px-4 py-2 text-right font-normal">V{{ ver.version_no }} {{ ver.version_name }}</th>
             <th class="px-4 py-2 text-right font-normal">Change</th>

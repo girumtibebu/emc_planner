@@ -193,7 +193,7 @@ input[type='checkbox']:disabled {
 
 /* No frames: the selected cell and the cell being edited are shown by a soft gray tint only. */
 .sheet-cell.is-active {
-  background-color: rgba(0, 0, 0, 0.035) !important;
+  background-color: var(--surface-gray-1) !important;
   z-index: 3;
 }
 
@@ -205,7 +205,7 @@ input[type='checkbox']:disabled {
 }
 
 .sheet-cell.is-editing {
-  background-color: rgba(0, 0, 0, 0.05) !important;
+  background-color: var(--surface-gray-2) !important;
   z-index: 4;
   overflow: visible;
   font-weight: 400;
@@ -227,10 +227,10 @@ input[type='checkbox']:disabled {
   outline: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
-  caret-color: #171717;
+  caret-color: var(--ink-gray-9);
 }
 .sheet-cell.is-editing input::selection {
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--surface-gray-4);
 }
 
 .col-resize {
@@ -265,25 +265,25 @@ input[type='checkbox']:disabled {
   opacity: 0.4;
 }
 .sheet-cell.drop-before {
-  box-shadow: inset 0 2px 0 #404040;
+  box-shadow: inset 0 2px 0 var(--ink-gray-7);
 }
 .sheet-cell.drop-after {
-  box-shadow: inset 0 -2px 0 #404040;
+  box-shadow: inset 0 -2px 0 var(--ink-gray-7);
 }
 .sheet-cell {
   transition: background-color 0.1s;
 }
 .sheet-head:hover > .col-resize::after,
 .col-resize:hover::after {
-  background: #7c7c7c;
+  background: var(--ink-gray-5);
 }
 
 .sheet-cell.is-row-active {
-  box-shadow: inset 2px 0 0 #7c7c7c;
+  box-shadow: inset 2px 0 0 var(--ink-gray-5);
 }
 
 .sheet-cell.is-row-active.is-active {
-  box-shadow: inset 2px 0 0 #7c7c7c;
+  box-shadow: inset 2px 0 0 var(--ink-gray-5);
 }
 
 /* the first column stays in view on tablets and larger; on a phone the whole grid scrolls sideways */
@@ -292,7 +292,7 @@ input[type='checkbox']:disabled {
     position: sticky;
     left: 0;
     z-index: 2;
-    box-shadow: 1px 0 0 rgba(0, 0, 0, 0.06);
+    box-shadow: 1px 0 0 var(--outline-gray-2);
   }
   .sheet-head.sheet-frozen {
     z-index: 20;
@@ -416,4 +416,43 @@ select.cp-input {
 /* vertical lines between columns in the header too, so header and rows line up */
 .sheet-head {
   @apply border-r border-outline-gray-2;
+}
+
+/* A focus ring keyboard users can see: frappe-ui's light gray is under 3:1 on white. */
+:where(a[href], button, summary, [role='button'], [role='link'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--ink-gray-5);
+  outline-offset: 1px;
+}
+
+/* Tables that scroll sideways keep their first column (and, with cp-freeze-2, the second) in view. */
+.cp-freeze :is(th, td):first-child:not([colspan]) {
+  @apply sticky left-0 z-[1] bg-surface-base;
+}
+.cp-freeze-2 :is(th, td):nth-child(2):not([colspan]) {
+  @apply sticky left-9 z-[1] bg-surface-base;
+  box-shadow: 1px 0 0 var(--outline-gray-2);
+}
+.cp-freeze thead :is(th):first-child,
+.cp-freeze-2 thead th:nth-child(2) {
+  @apply bg-surface-gray-1;
+}
+/* an empty-state message stays in view when the table is scrolled sideways */
+.cp-sticky-note {
+  @apply sticky left-3 inline-block max-w-[calc(100vw-4rem)] whitespace-normal;
+}
+
+/* The Commercial Planner logo is a black tile: invert it on the dark sidebar. */
+[data-theme='dark'] img[src*='commercial_planner.svg'] {
+  filter: invert(1);
+}
+
+/* Short screens (400% zoom, a phone held sideways): the plan header and tabs scroll away with the page. */
+@media (max-height: 520px) {
+  .cp-col {
+    overflow-y: auto;
+  }
+  .cp-main {
+    flex: none;
+    overflow: visible;
+  }
 }

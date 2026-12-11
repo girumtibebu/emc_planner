@@ -1,16 +1,16 @@
 <template>
   <div class="h-full overflow-y-auto">
     <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
-      <span class="lucide-settings size-4 text-ink-gray-5" />
+      <span class="lucide-settings size-4 text-ink-gray-6" />
       <h1 class="text-base font-semibold text-ink-gray-9">Settings</h1>
-      <span class="text-sm text-ink-gray-5">States and views belong to the project type; types and properties are shared by all projects.</span>
+      <span class="text-sm text-ink-gray-6">States and views belong to the project type; types and properties are shared by all projects.</span>
     </header>
     <SaveTemplateDialog v-model="templateOpen" />
     <div class="mx-auto flex max-w-4xl flex-col gap-8 p-6">
       <!-- save as template: the project's setup becomes the start of new projects -->
       <section v-if="ctx.can.manage" class="flex items-center gap-3">
         <Button icon-left="lucide-layout-template" label="Save as template" @click="templateOpen = true" />
-        <span class="text-sm text-ink-gray-5">Make this project's setup a template for new projects.</span>
+        <span class="text-sm text-ink-gray-6">Make this project's setup a template for new projects.</span>
       </section>
       <!-- project key -->
       <section>
@@ -18,7 +18,7 @@
         <div class="flex items-end gap-2">
           <FormControl v-model="key" label="Work item key" class="w-40" placeholder="EVT" />
           <Button label="Save key" @click="saveKey" />
-          <span class="pb-1.5 text-sm text-ink-gray-5">Items show as {{ key || 'KEY' }}-12.</span>
+          <span class="pb-1.5 text-sm text-ink-gray-6">Items show as {{ key || 'KEY' }}-12.</span>
         </div>
       </section>
 
@@ -36,8 +36,8 @@
             </div>
             <div v-for="(s, i) in statesIn(group)" :key="s.name" class="row">
               <div class="flex flex-col">
-                <button class="lucide-chevron-up size-3.5 text-ink-gray-4 hover:text-ink-gray-8 disabled:opacity-30" :disabled="i === 0" title="Move up" @click="moveState(group, i, -1)" />
-                <button class="lucide-chevron-down size-3.5 text-ink-gray-4 hover:text-ink-gray-8 disabled:opacity-30" :disabled="i === statesIn(group).length - 1" title="Move down" @click="moveState(group, i, 1)" />
+                <button class="lucide-chevron-up size-3.5 text-ink-gray-5 hover:text-ink-gray-8 disabled:opacity-30" :disabled="i === 0" title="Move up" @click="moveState(group, i, -1)" />
+                <button class="lucide-chevron-down size-3.5 text-ink-gray-5 hover:text-ink-gray-8 disabled:opacity-30" :disabled="i === statesIn(group).length - 1" title="Move down" @click="moveState(group, i, 1)" />
               </div>
               <StateIcon :state="s" />
               <input v-model="s.title" class="h-7 flex-1 rounded border-0 bg-transparent px-1 text-sm focus:bg-surface-gray-2 focus:ring-0" @change="saveState(s, 'title', s.title)" />
@@ -57,7 +57,7 @@
       <!-- groups of this project -->
       <section>
         <h2 class="title">Categories in this project</h2>
-        <p class="mb-2 text-sm text-ink-gray-5">
+        <p class="mb-2 text-sm text-ink-gray-6">
           Categories sort work items by area (Pre-production, Logistics, Creative…). Each item is in one. Work items can be grouped by category from the Display menu.
         </p>
         <div v-for="grp in ctx.groups" :key="grp.name" class="row mb-1 flex-wrap">
@@ -101,7 +101,7 @@
           </Picker>
           <span class="flex-1 text-sm">{{ t.name }}</span>
           <ColorPicker :model-value="t.ep_color" :label="t.name" :icon="t.ep_icon || 'lucide-square-check'" clearable @change="(c) => saveType(t, 'ep_color', c)" />
-          <span class="text-xs text-ink-gray-5">{{ propsOf(t.name).length }} properties</span>
+          <span class="text-xs text-ink-gray-6">{{ propsOf(t.name).length }} properties</span>
         </div>
         <div class="mt-2 flex items-center gap-2">
           <TextInput v-model="newType" placeholder="New type, e.g. Site Visit" class="w-64" @keydown.enter="addType" />
@@ -112,12 +112,12 @@
       <!-- properties -->
       <section>
         <h2 class="title">Properties per type</h2>
-        <p class="mb-2 text-sm text-ink-gray-5">Each property becomes a real field on Task, so it can be filtered, grouped and reported in desk too.</p>
+        <p class="mb-2 text-sm text-ink-gray-6">Each property becomes a real field on Task, so it can be filtered, grouped and reported in desk too.</p>
         <div v-for="p in properties" :key="p.name" class="row mb-1 text-sm">
           <span class="w-36 text-ink-gray-6">{{ p.task_type }}</span>
           <span class="flex-1">{{ p.label }}<span v-if="p.is_required" class="text-ink-red-4">*</span></span>
           <Badge :label="p.property_type" size="sm" />
-          <span class="w-40 truncate text-xs text-ink-gray-4">{{ p.fieldname }}</span>
+          <span class="w-40 truncate text-xs text-ink-gray-5">{{ p.fieldname }}</span>
           <Button size="sm" variant="ghost" icon="lucide-trash-2" @click="removeDoc('EMC Planner Property', p.name)" />
         </div>
         <div class="mt-2 grid grid-cols-6 items-end gap-2">

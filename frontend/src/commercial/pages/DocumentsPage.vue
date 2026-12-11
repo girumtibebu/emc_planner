@@ -5,7 +5,7 @@
       <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 class="text-lg font-semibold text-ink-gray-9">Documents</h2>
-          <p class="text-sm text-ink-gray-5">Everything this plan follows, from quotation to payment.</p>
+          <p class="text-sm text-ink-gray-6">Everything this plan follows, from quotation to payment.</p>
         </div>
         <div class="flex items-center gap-2 text-sm text-ink-gray-6">
           <span class="rounded-full bg-surface-gray-2 px-2.5 py-1">{{ documents.length }} linked</span>
@@ -14,16 +14,16 @@
       </header>
 
       <div v-if="!documents.length" class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-outline-gray-3 px-6 py-12 text-center">
-        <span class="lucide-files size-8 text-ink-gray-4" />
+        <span class="lucide-files size-8 text-ink-gray-5" />
         <p class="text-sm font-medium text-ink-gray-8">Nothing is linked yet</p>
-        <p class="max-w-sm text-sm text-ink-gray-5">Quotations, orders, purchases and payments appear here as they are made.</p>
+        <p class="max-w-sm text-sm text-ink-gray-6">Quotations, orders, purchases and payments appear here as they are made.</p>
       </div>
 
       <!-- one group per document type: its documents as cards -->
       <section v-for="group in groups" :key="group.type" class="flex flex-col gap-2">
         <div class="flex items-center gap-2 px-1">
-          <span class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ group.type }}</span>
-          <span class="text-xs text-ink-gray-4">{{ group.items.length }}</span>
+          <span class="text-xs font-medium uppercase tracking-wide text-ink-gray-6">{{ group.type }}</span>
+          <span class="text-xs text-ink-gray-5">{{ group.items.length }}</span>
         </div>
         <div class="grid gap-2 md:grid-cols-2">
           <article
@@ -47,7 +47,7 @@
               :href="deskPath(doc.doctype, doc.name)"
               target="_blank"
               rel="noopener"
-              class="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-gray-5 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-9"
+              class="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-gray-6 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-9"
               :title="`Open ${doc.name} in the desk`"
               :aria-label="`Open ${doc.name} in the desk`"
             >

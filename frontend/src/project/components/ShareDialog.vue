@@ -5,7 +5,7 @@
       <div class="flex flex-col gap-5">
         <section class="flex flex-col gap-2">
           <div class="text-sm font-medium text-ink-gray-8">Private</div>
-          <p class="text-sm text-ink-gray-5">Opens for people who have access to this project.</p>
+          <p class="text-sm text-ink-gray-6">Opens for people who have access to this project.</p>
           <div class="flex gap-2">
             <TextInput :model-value="teamUrl" readonly size="sm" class="flex-1" />
             <Button label="Copy" @click="copy(teamUrl)" />
@@ -28,15 +28,15 @@
 
         <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Public</div>
-          <p class="text-sm text-ink-gray-5">Anyone with the link can read these pages, without signing in, until it expires.</p>
+          <p class="text-sm text-ink-gray-6">Anyone with the link can read these pages, without signing in, until it expires.</p>
           <div class="flex items-end gap-2">
             <TextInput v-model="days" type="number" size="sm" placeholder="Days" class="w-28" />
-            <span class="pb-1.5 text-sm text-ink-gray-5">days</span>
+            <span class="pb-1.5 text-sm text-ink-gray-6">days</span>
             <Button variant="solid" label="Create link" :loading="busy" @click="createPublic" />
           </div>
           <div v-for="link in links" :key="link.name" class="flex items-center gap-2 text-sm">
             <span class="min-w-0 flex-1 truncate text-ink-gray-7">{{ link.url }}</span>
-            <span class="shrink-0 text-ink-gray-5">{{ link.revoked ? 'Revoked' : link.expires_on ? `until ${link.expires_on}` : '' }}</span>
+            <span class="shrink-0 text-ink-gray-6">{{ link.revoked ? 'Revoked' : link.expires_on ? `until ${link.expires_on}` : '' }}</span>
             <Button v-if="!link.revoked" size="sm" variant="ghost" label="Copy" @click="copy(absolute(link.url))" />
             <Button v-if="!link.revoked" size="sm" variant="ghost" label="Revoke" @click="revoke(link)" />
           </div>
@@ -44,7 +44,7 @@
 
         <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Export</div>
-          <p class="text-sm text-ink-gray-5">A PDF of the pages chosen above. It has no expiry.</p>
+          <p class="text-sm text-ink-gray-6">A PDF of the pages chosen above. It has no expiry.</p>
           <div>
             <Button icon-left="lucide-file-down" label="Export PDF" @click="exportPdf" />
           </div>

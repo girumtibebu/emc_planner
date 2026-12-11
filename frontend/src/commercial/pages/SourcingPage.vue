@@ -10,10 +10,10 @@
     <!-- where each line stands -->
     <div v-if="src" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-outline-gray-2 bg-surface-base px-4 py-2.5 text-sm">
       <template v-for="(step, i) in steps" :key="step.label">
-        <span v-if="i" class="lucide-chevron-right size-3 text-ink-gray-4" />
+        <span v-if="i" class="lucide-chevron-right size-3 text-ink-gray-5" />
         <span class="text-ink-gray-6">
           {{ step.label }}
-          <span class="ml-0.5 font-semibold tabular-nums" :class="step.count ? step.tone : 'text-ink-gray-4'">{{ step.count }}</span>
+          <span class="ml-0.5 font-semibold tabular-nums" :class="step.count ? step.tone : 'text-ink-gray-5'">{{ step.count }}</span>
         </span>
       </template>
     </div>
@@ -31,7 +31,7 @@
 
     <!-- one table: each line, and each supplier's bid on it -->
     <div v-if="src" class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
-      <table class="w-full min-w-[760px] border-collapse text-sm tabular-nums">
+      <table class="cp-freeze cp-freeze-2 w-full min-w-[760px] border-collapse text-sm tabular-nums">
         <thead>
           <tr class="bg-surface-gray-1 text-ink-gray-6">
             <th class="w-9 px-3 py-2 text-center"><input type="checkbox" :checked="allSelected" :disabled="!requestable.length" @change="toggleAll" /></th>
@@ -39,7 +39,7 @@
             <th class="px-3 py-2 text-left font-normal">Stage</th>
             <th v-for="b in src.bidders" :key="b.supplier" class="min-w-[170px] border-l border-outline-gray-1 px-3 py-2 text-left align-top font-normal">
               <div class="font-medium text-ink-gray-9">{{ b.supplier }}</div>
-              <div class="mt-0.5 text-[11px] text-ink-gray-5">{{ bidderNote(b) }}</div>
+              <div class="mt-0.5 text-2xs text-ink-gray-6">{{ bidderNote(b) }}</div>
               <div class="mt-1 flex flex-wrap gap-1">
                 <DocLink v-for="doc in b.rfq_docs" :key="doc.name" doctype="Request for Quotation" :name="doc.name" label="RFQ" />
               </div>
@@ -70,7 +70,7 @@
               </td>
               <td class="px-3 py-2" :style="{ paddingLeft: 12 + row.depth * 18 + 'px' }">
                 <div class="text-ink-gray-9">{{ row.description }}</div>
-                <div class="text-xs text-ink-gray-5">{{ row.qty }} × plan {{ fmt.number(row.unit_cost) }}</div>
+                <div class="text-xs text-ink-gray-6">{{ row.qty }} × plan {{ fmt.number(row.unit_cost) }}</div>
               </td>
               <td class="px-3 py-2">
                 <span class="cp-chip" :class="STAGES[stageOf(row)].tone">{{ STAGES[stageOf(row)].label }}</span>
@@ -85,20 +85,20 @@
                   @click="pick(row, b)"
                 >
                   <div class="flex items-center justify-end gap-1.5">
-                    <span v-if="isLowest(row, b)" class="text-[10px] font-medium uppercase text-ink-green-6">lowest</span>
+                    <span v-if="isLowest(row, b)" class="text-2xs font-medium uppercase text-ink-green-6">lowest</span>
                     <span class="font-medium">{{ fmt.number(bid(row, b).rate) }}</span>
                   </div>
-                  <div class="text-[11px]" :class="isPicked(row, b) ? 'font-medium text-ink-green-7' : 'text-ink-gray-5'">{{ cellNote(row, b) }}</div>
+                  <div class="text-2xs" :class="isPicked(row, b) ? 'font-medium text-ink-green-7' : 'text-ink-gray-6'">{{ cellNote(row, b) }}</div>
                 </button>
                 <div v-if="bid(row, b)?.supplier_quotation" class="mt-0.5 text-right">
                   <DocLink doctype="Supplier Quotation" :name="bid(row, b).supplier_quotation" label="Bid" />
                 </div>
-                <span v-else-if="invited(row, b)" class="block px-2 text-right text-xs text-ink-gray-4">awaiting</span>
+                <span v-else-if="invited(row, b)" class="block px-2 text-right text-xs text-ink-gray-5">awaiting</span>
               </td>
             </tr>
           </template>
           <tr v-if="!shown.length">
-            <td :colspan="4 + src.bidders.length" class="px-3 py-8 text-center text-ink-gray-5">
+            <td :colspan="4 + src.bidders.length" class="px-3 py-8 text-center text-ink-gray-6">
               No lines to quote. In the cost plan, set a line's <b>Cost from</b> to <b>Quote (RFQ)</b> and it appears here.
             </td>
           </tr>
@@ -110,15 +110,15 @@
             <td v-for="b in src.bidders" :key="b.supplier" class="border-l border-outline-gray-1 px-3 py-2 align-top">
               <div v-for="po in vendorOrders(b)" :key="po.name" class="flex items-center gap-2 py-0.5">
                 <DocLink doctype="Purchase Order" :name="po.name" label="PO" />
-                <span class="text-xs text-ink-gray-5">{{ po.docstatus === 0 ? 'Draft' : po.status }} · {{ fmt.number(po.grand_total) }}</span>
+                <span class="text-xs text-ink-gray-6">{{ po.docstatus === 0 ? 'Draft' : po.status }} · {{ fmt.number(po.grand_total) }}</span>
               </div>
               <Button v-if="toOrder(b).length && orderable" size="sm" class="mt-1" :disabled="busy" title="Draft a PO for this supplier's chosen lines" @click="act(() => api.createPurchaseOrders(version, false, b.supplier), poToast)">Place PO</Button>
-              <span v-else-if="!vendorOrders(b).length" class="text-xs text-ink-gray-4">None yet</span>
+              <span v-else-if="!vendorOrders(b).length" class="text-xs text-ink-gray-5">None yet</span>
             </td>
           </tr>
         </tfoot>
       </table>
-      <p class="border-t border-outline-gray-1 px-4 py-2 text-xs text-ink-gray-5">
+      <p class="border-t border-outline-gray-1 px-4 py-2 text-xs text-ink-gray-6">
         Click a rate to choose that supplier for the line. A chosen line is locked once its PO is live: cancel the PO in Desk to change it.
       </p>
     </div>
@@ -148,7 +148,7 @@
             <span class="text-ink-gray-6">Message to suppliers</span>
             <textarea v-model="message" rows="2" class="cp-input" placeholder="Event date, venue, delivery terms…" />
           </label>
-          <p class="text-xs text-ink-gray-5">Each supplier gets one RFQ for these items and quantities. Their bids appear as columns here.</p>
+          <p class="text-xs text-ink-gray-6">Each supplier gets one RFQ for these items and quantities. Their bids appear as columns here.</p>
           <div class="flex justify-end gap-2">
             <Button label="Cancel" @click="rfqOpen = false" />
             <Button variant="solid" :disabled="!suppliers.length || busy" :label="`Request quotes from ${suppliers.length} supplier(s)`" @click="sendRfq" />

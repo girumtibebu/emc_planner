@@ -4,7 +4,7 @@
     <Row v-if="show('state')" label="State" :vertical="vertical">
       <Picker :model-value="item.ep_state || `status:${item.status}`" :options="stateOptions" label="State" @change="(v) => save({ ep_state: v })">
         <template #default="{ toggle }">
-          <button class="chip" :disabled="!canWrite" @click.stop="toggle">
+          <button class="chip" :disabled="!canWrite" :aria-label="`State: ${state.title}`" @click.stop="toggle">
             <StateIcon :state="state" />
             <span v-if="vertical || labels">{{ state.title }}</span>
           </button>
@@ -16,7 +16,7 @@
     <Row v-if="show('priority')" label="Priority" :vertical="vertical">
       <Picker :model-value="item.priority" :options="priorityOptions" label="Priority" @change="(v) => save({ priority: v })">
         <template #default="{ toggle }">
-          <button class="chip" :disabled="!canWrite" @click.stop="toggle">
+          <button class="chip" :disabled="!canWrite" :aria-label="`Priority: ${item.priority || 'none'}`" @click.stop="toggle">
             <span :class="[PRIORITY_ICON[item.priority] || 'lucide-minus', PRIORITY_COLOR[item.priority]]" class="size-4" />
             <span v-if="vertical || labels">{{ item.priority || 'No priority' }}</span>
           </button>
@@ -27,9 +27,9 @@
     <Row v-if="show('assignees')" label="Assignees" :vertical="vertical">
       <Picker :model-value="item.assignees" :options="memberOptions" multiple label="Members" @change="(v) => save({ assignees: v })">
         <template #default="{ toggle }">
-          <button class="chip" :disabled="!canWrite" @click.stop="toggle">
+          <button class="chip" :disabled="!canWrite" :aria-label="item.assignees.length ? `Assigned to ${item.assignees.join(', ')}` : 'Assign'" @click.stop="toggle">
             <Avatars :users="item.assignees" placeholder />
-            <span v-if="vertical && !item.assignees.length" class="text-ink-gray-4">Unassigned</span>
+            <span v-if="vertical && !item.assignees.length" class="text-ink-gray-5">Unassigned</span>
           </button>
         </template>
         <template #option="{ option }"><Avatar :label="option.label" :image="option.image" size="xs" /></template>
@@ -37,12 +37,12 @@
     </Row>
 
     <Row v-if="show('due_date')" label="Due date" :vertical="vertical">
-      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" placeholder="Due date" @change="(v) => save({ exp_end_date: v })" />
+      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" label="Due date" :placeholder="vertical ? 'Due date' : ''" @change="(v) => save({ exp_end_date: v })" />
     </Row>
 
     <template v-if="vertical">
       <Row label="Start date" vertical>
-        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
+        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" label="Start date" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
       </Row>
       <Row label="Type" vertical>
         <Picker :model-value="item.type" :options="typeOptions" clearable label="Type" @change="(v) => save({ type: v })">
@@ -123,7 +123,7 @@ const Row = defineComponent({
     return () =>
       p.vertical
         ? h('div', { class: 'flex min-h-8 items-center gap-2' }, [
-            h('div', { class: 'w-24 shrink-0 text-sm text-ink-gray-5' }, p.label),
+            h('div', { class: 'w-24 shrink-0 text-sm text-ink-gray-6' }, p.label),
             h('div', { class: 'min-w-0 flex-1' }, slots.default?.()),
           ])
         : slots.default?.()

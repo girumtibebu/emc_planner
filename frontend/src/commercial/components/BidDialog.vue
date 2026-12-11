@@ -20,7 +20,7 @@
               <tr v-for="item in rows" :key="item.rfq_item">
                 <td class="px-3 py-2">
                   <div class="text-ink-gray-9">{{ item.description }}</div>
-                  <div v-if="item.item_code && item.item_code !== item.description" class="text-xs text-ink-gray-5">{{ item.item_code }}</div>
+                  <div v-if="item.item_code && item.item_code !== item.description" class="text-xs text-ink-gray-6">{{ item.item_code }}</div>
                 </td>
                 <td class="px-3 py-2 text-right text-ink-gray-7">{{ item.qty }} {{ item.uom }}</td>
                 <td class="px-3 py-1.5">
@@ -31,7 +31,7 @@
                     step="any"
                     placeholder="—"
                     :aria-label="`Rate for ${item.description}`"
-                    class="h-8 w-full rounded-md border border-outline-gray-2 bg-surface-base px-2 text-right text-sm text-ink-gray-9 placeholder:text-ink-gray-4 focus:border-outline-gray-4 focus:outline-none"
+                    class="h-8 w-full rounded-md border border-outline-gray-2 bg-surface-base px-2 text-right text-sm text-ink-gray-9 placeholder:text-ink-gray-5 focus:border-outline-gray-4 focus:outline-none"
                   />
                 </td>
                 <td class="px-3 py-2 text-right text-ink-gray-8">{{ item.rate > 0 ? fmt.number(item.rate * item.qty) : '—' }}</td>

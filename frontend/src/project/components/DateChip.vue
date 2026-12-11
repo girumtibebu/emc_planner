@@ -1,7 +1,8 @@
 <template>
   <div
+    ref="root"
     class="inline-flex h-7 items-center gap-1.5 rounded px-1.5 text-sm hover:bg-surface-gray-2"
-    :class="[overdue ? 'text-ink-red-4' : value ? 'text-ink-gray-7' : 'text-ink-gray-4', disabled && 'pointer-events-none']"
+    :class="[overdue ? 'text-ink-red-4' : value ? 'text-ink-gray-7' : 'text-ink-gray-5', disabled && 'pointer-events-none']"
     @click.stop
   >
     <span :class="icon" class="size-4 shrink-0" />
@@ -19,16 +20,22 @@
 
 <script setup>
 import { DatePicker } from 'frappe-ui'
+import { onMounted, ref } from 'vue'
 import { dayKey, withDay } from '../utils'
 
 const props = defineProps({
   value: { type: String, default: null },
   icon: { type: String, default: 'lucide-calendar' },
+  label: { type: String, default: 'Date' }, // the input's accessible name
   placeholder: { type: String, default: 'Date' },
   overdue: Boolean,
   disabled: Boolean,
 })
 const emit = defineEmits(['change'])
+
+// frappe-ui's DatePicker puts extra attributes on its wrapper, not on the input
+const root = ref(null)
+onMounted(() => root.value?.querySelector('input')?.setAttribute('aria-label', props.label))
 
 function onChange(day) {
   emit('change', day ? withDay(day, props.value) : null)

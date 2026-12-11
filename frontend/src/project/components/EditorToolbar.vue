@@ -2,26 +2,26 @@
   <!-- Plane-style menu bar for a page: full width, text style and colour menus, then formatting buttons -->
   <div class="flex h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-outline-gray-1 bg-surface-base px-3">
     <Dropdown :options="textOptions">
-      <button class="tb-menu" title="Text style">{{ textLabel }} <span class="lucide-chevron-down size-3.5 text-ink-gray-5" /></button>
+      <button class="tb-menu" title="Text style">{{ textLabel }} <span class="lucide-chevron-down size-3.5 text-ink-gray-6" /></button>
     </Dropdown>
 
     <Popover align="start">
       <template #trigger>
         <button class="tb-menu" title="Colour">
           <span class="size-3.5 rounded-full ring-1 ring-black/10" :class="colorDot" />
-          Color <span class="lucide-chevron-down size-3.5 text-ink-gray-5" />
+          Color <span class="lucide-chevron-down size-3.5 text-ink-gray-6" />
         </button>
       </template>
       <template #default="{ close }">
         <div class="w-56 p-2.5">
-          <div class="mb-1.5 text-xs text-ink-gray-5">Text</div>
+          <div class="mb-1.5 text-xs text-ink-gray-6">Text</div>
           <div class="grid grid-cols-6 gap-1.5">
             <button class="swatch border border-outline-gray-2 bg-surface-base text-ink-gray-8" title="Default" @click="run((c) => c.unsetColor(), close)">A</button>
             <button v-for="c in COLORS" :key="c" class="swatch" :class="TEXT[c]" :title="c" @click="run((x) => x.setColorByName(c), close)">A</button>
           </div>
-          <div class="mb-1.5 mt-3 text-xs text-ink-gray-5">Background</div>
+          <div class="mb-1.5 mt-3 text-xs text-ink-gray-6">Background</div>
           <div class="grid grid-cols-6 gap-1.5">
-            <button class="swatch border border-outline-gray-2" title="None" @click="run((c) => c.unsetHighlight(), close)"><span class="lucide-ban size-3.5 text-ink-gray-4" /></button>
+            <button class="swatch border border-outline-gray-2" title="None" @click="run((c) => c.unsetHighlight(), close)"><span class="lucide-ban size-3.5 text-ink-gray-5" /></button>
             <button v-for="c in COLORS" :key="c" class="swatch" :class="BG[c]" :title="c" @click="run((x) => x.setHighlightByName(c), close)" />
           </div>
         </div>
@@ -88,7 +88,7 @@ const TEXT = {
   blue: 'text-blue-600',
   purple: 'text-purple-600',
   pink: 'text-pink-600',
-  gray: 'text-gray-600',
+  gray: 'text-ink-gray-6',
 }
 const BG = {
   red: 'bg-red-100',
@@ -100,7 +100,7 @@ const BG = {
   blue: 'bg-blue-100',
   purple: 'bg-purple-100',
   pink: 'bg-pink-100',
-  gray: 'bg-gray-100',
+  gray: 'bg-surface-gray-2',
 }
 const colorDot = computed(() => {
   tick.value

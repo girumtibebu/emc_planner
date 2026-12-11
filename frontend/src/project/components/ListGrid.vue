@@ -5,11 +5,11 @@
     <!-- working table -->
     <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 class="text-base font-semibold text-ink-gray-9">{{ req.enabled ? 'Working list' : 'Items' }}</h3>
-      <span class="text-sm text-ink-gray-5">
+      <span class="text-sm text-ink-gray-6">
         {{ lines.length }} line{{ lines.length === 1 ? '' : 's' }}<template v-if="req.enabled && external"> · {{ lines.length - external }} internal, {{ external }} vendor or purchase</template>
       </span>
       <span v-if="req.unsent" class="flex items-center gap-1.5 text-sm text-ink-amber-7"><span class="size-1.5 rounded-full bg-surface-amber-5" /> Changes not sent</span>
-      <span v-else-if="req.enabled && !req.sent" class="text-sm text-ink-gray-5">{{ req.request ? 'Not sent yet. Other lists of this project are with the warehouse.' : 'Not sent yet' }}</span>
+      <span v-else-if="req.enabled && !req.sent" class="text-sm text-ink-gray-6">{{ req.request ? 'Not sent yet. Other lists of this project are with the warehouse.' : 'Not sent yet' }}</span>
       <div class="ml-auto flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
       <Button v-if="canWrite && listCompany" variant="subtle" label="Load items" icon-left="lucide-package-plus" @click="salesOpen = true" />
       <Button
@@ -34,7 +34,7 @@
           <col style="width: 40px" />
         </colgroup>
         <thead>
-          <tr class="text-left text-sm text-ink-gray-5">
+          <tr class="text-left text-sm text-ink-gray-6">
             <th class="head sticky left-0 max-md:static z-40 px-0 text-center">#</th>
             <th v-for="(c, ci) in cols" :key="c.key" class="head group/th relative" :class="[ci === 0 && 'sticky left-10 max-md:static z-40', c.align === 'right' && 'text-right', c.align === 'center' && 'text-center']">
               <span class="block truncate">{{ c.label }}</span>
@@ -45,7 +45,7 @@
         </thead>
         <tbody>
           <tr v-for="(line, r) in lines" :key="line.name" class="group">
-            <td class="row sticky left-0 max-md:static z-10 px-0 text-center text-sm text-ink-gray-4">
+            <td class="row sticky left-0 max-md:static z-10 px-0 text-center text-sm text-ink-gray-5">
               <span v-if="isUnsent(line)" class="inline-block size-1.5 rounded-full bg-surface-amber-5" title="Changed since the list was sent" />
               <template v-else>{{ r + 1 }}</template>
             </td>
@@ -72,13 +72,13 @@
               <ExtraCell :column="c" :value="extra(line)[c.key]" :disabled="!canWrite" :data-r="r" :data-c="5 + ci" @change="(v) => saveExtra(line, c.key, v)" />
             </td>
             <td class="row px-0 text-center align-middle">
-              <button v-if="canWrite" class="inline-flex items-center justify-center rounded p-1 align-middle text-ink-gray-4 opacity-0 hover:bg-surface-gray-3 hover:text-ink-red-4 focus:opacity-100 group-hover:opacity-100" :aria-label="`Remove ${line.item}`" @click="remove(line)">
+              <button v-if="canWrite" class="inline-flex items-center justify-center rounded p-1 align-middle text-ink-gray-5 opacity-0 hover:bg-surface-gray-3 hover:text-ink-red-4 focus:opacity-100 group-hover:opacity-100" :aria-label="`Remove ${line.item}`" @click="remove(line)">
                 <span class="lucide-trash-2 block size-3.5" />
               </button>
             </td>
           </tr>
           <tr v-if="canWrite" class="group">
-            <td class="row sticky left-0 max-md:static z-10 px-0 text-center align-middle text-ink-gray-4"><span class="lucide-plus mx-auto block size-4" /></td>
+            <td class="row sticky left-0 max-md:static z-10 px-0 text-center align-middle text-ink-gray-5"><span class="lucide-plus mx-auto block size-4" /></td>
             <td class="row sticky left-10 max-md:static z-10">
               <ItemPicker ref="addInput" v-model="draft" :options="itemOptions" placeholder="Add item, then Enter" @commit="add" />
               
@@ -87,7 +87,7 @@
             <td class="row" />
           </tr>
           <tr v-else-if="!lines.length">
-            <td :colspan="cols.length + 2" class="py-8 text-center text-sm text-ink-gray-5">No items yet.</td>
+            <td :colspan="cols.length + 2" class="py-8 text-center text-sm text-ink-gray-6">No items yet.</td>
           </tr>
         </tbody>
       </table>
@@ -98,7 +98,7 @@
       <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 class="text-base font-semibold text-ink-gray-9">With the warehouse</h3>
         <Badge :label="badge.label" :theme="badge.theme" />
-        <span class="text-sm text-ink-gray-5">{{ sentText }}</span>
+        <span class="text-sm text-ink-gray-6">{{ sentText }}</span>
         <Dropdown v-if="canWrite" class="ml-auto" :options="[{ label: 'Withdraw from warehouse', icon: 'lucide-undo-2', onClick: withdraw }]" placement="right">
           <Button variant="ghost" icon="lucide-ellipsis" />
         </Dropdown>
@@ -115,7 +115,7 @@
             <col style="width: 40px" />
           </colgroup>
           <thead>
-            <tr class="text-left text-sm text-ink-gray-5">
+            <tr class="text-left text-sm text-ink-gray-6">
               <th class="head px-0 text-center">#</th>
               <th v-for="c in sentCols" :key="c.key" class="head" :class="[c.align === 'right' && 'text-right', c.align === 'center' && 'text-center']"><span class="block truncate">{{ c.label }}</span></th>
               <th class="head" />
@@ -123,7 +123,7 @@
           </thead>
           <tbody>
             <tr v-for="(line, r) in req.lines" :key="line.source" class="text-ink-gray-7">
-              <td class="row px-0 text-center text-sm text-ink-gray-4">{{ r + 1 }}</td>
+              <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
               <td class="row truncate px-2.5 text-ink-gray-8">
                 {{ line.item }}
                 <span v-if="line.changed" class="ml-1 text-xs text-ink-amber-7" title="Changed since the warehouse last accepted this list">changed</span>
@@ -481,7 +481,7 @@ const ExtraCell = defineComponent({
 <style scoped>
 /* the Commercial Planner grid look: 32px rows, light borders, a soft gray header band, bare cells */
 .head {
-  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-[13px] font-normal text-ink-gray-6;
+  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-sm font-normal text-ink-gray-6;
 }
 .row {
   @apply h-8 border-b border-r border-outline-gray-2 bg-surface-base px-0 group-hover:bg-surface-gray-1;

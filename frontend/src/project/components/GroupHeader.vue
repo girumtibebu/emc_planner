@@ -19,9 +19,9 @@
       @blur="rename"
     />
     <button v-else class="truncate text-sm font-medium text-ink-gray-8" title="Rename" @dblclick="startRename">{{ cat.title }}</button>
-    <span class="text-sm text-ink-gray-4">{{ count }}</span>
+    <span class="text-sm text-ink-gray-5">{{ count }}</span>
     <Dropdown :options="menu">
-      <button class="rounded p-0.5 text-ink-gray-4 opacity-0 hover:bg-surface-gray-2 hover:text-ink-gray-8 group-hover/cat:opacity-100" title="Category options">
+      <button class="rounded p-0.5 text-ink-gray-5 opacity-0 hover:bg-surface-gray-2 hover:text-ink-gray-8 group-hover/cat:opacity-100" title="Category options">
         <span class="lucide-ellipsis block size-4" />
       </button>
     </Dropdown>

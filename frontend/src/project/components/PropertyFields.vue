@@ -1,7 +1,7 @@
 <template>
   <!-- The work item type's own properties (Planner Property → Task Custom Field) -->
   <div v-for="prop in props_" :key="prop.name" class="flex min-h-8 items-center gap-2">
-    <div class="w-24 shrink-0 truncate text-sm text-ink-gray-5" :title="prop.label">
+    <div class="w-24 shrink-0 truncate text-sm text-ink-gray-6" :title="prop.label">
       {{ prop.label }}<span v-if="prop.is_required" class="text-ink-red-4">*</span>
     </div>
     <div class="min-w-0 flex-1">

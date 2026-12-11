@@ -4,7 +4,7 @@
     <Avatar v-else-if="g.user && k" :label="memberName(k)" :image="memberIndex[k]?.user_image" size="xs" />
     <span v-else-if="g.iconClass" :class="g.iconClass(k)" class="size-4" :style="{ color: g.color?.(k) }" />
     <span class="truncate text-sm font-medium text-ink-gray-8">{{ g.label(k) }}</span>
-    <span class="text-sm text-ink-gray-4">{{ count }}</span>
+    <span class="text-sm text-ink-gray-5">{{ count }}</span>
   </span>
 </template>
 

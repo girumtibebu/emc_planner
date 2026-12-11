@@ -11,14 +11,14 @@
         <span class="max-w-[150px] truncate text-ink-gray-7">{{ focusVersion.version_name }}</span>
         <span class="cp-chip" :class="focusVersion.status === 'Working' ? 'bg-surface-green-2 text-ink-green-8' : 'bg-surface-gray-3 text-ink-gray-7'">{{ focusVersion.status === 'Working' ? 'Editable' : 'Locked' }}</span>
       </template>
-      <Icon name="chevdown" :size="12" class="text-ink-gray-5" />
+      <Icon name="chevdown" :size="12" class="text-ink-gray-6" />
     </button>
 
     <div
       v-if="open"
       class="fixed inset-x-3 top-14 z-50 rounded-xl border border-outline-gray-2 bg-surface-base p-1.5 shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-10 md:w-[340px]"
     >
-      <div class="px-2 pb-1 pt-1 text-[13px] text-ink-gray-5">Versions</div>
+      <div class="px-2 pb-1 pt-1 text-sm text-ink-gray-6">Versions</div>
       <div class="max-h-[340px] overflow-y-auto">
         <div
           v-for="ver in ordered"
@@ -41,7 +41,7 @@
 
               <Badge :label="ver.status" :theme="statusTheme(ver.status)" size="sm" />
             </div>
-            <div class="mt-0.5 text-[11px] text-ink-gray-5">{{ ver.lock_reason || 'Editable' }} · {{ fmt.compact(ver.total_cost) }} cost</div>
+            <div class="mt-0.5 text-2xs text-ink-gray-6">{{ ver.lock_reason || 'Editable' }} · {{ fmt.compact(ver.total_cost) }} cost</div>
           </button>
         </div>
       </div>

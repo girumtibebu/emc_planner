@@ -37,6 +37,7 @@ website_route_rules = [
     {"from_route": "/emc-planner", "to_route": "emc_planner"},
     {"from_route": "/project-planner", "to_route": "emc_planner"},
     {"from_route": "/project-planner/<path:app_path>", "to_route": "emc_planner"},
+    {"from_route": "/commercial-planning", "to_route": "emc_planner"},
     {"from_route": "/commercial-planning/<path:app_path>", "to_route": "emc_planner"},
 ]
 

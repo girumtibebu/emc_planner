@@ -10,7 +10,7 @@
       @blur="onBlur"
     />
     <!-- tells you this field picks from a list -->
-    <span class="pointer-events-none absolute right-0 size-3.5 text-ink-gray-5" :class="open ? 'lucide-chevron-up' : 'lucide-chevron-down'" />
+    <span class="pointer-events-none absolute right-0 size-3.5 text-ink-gray-6" :class="open ? 'lucide-chevron-up' : 'lucide-chevron-down'" />
     <Teleport to="body">
       <!-- pointerdown.stop: a Dialog must not treat a pick in this list as a click outside it -->
       <div
@@ -31,20 +31,20 @@
           >
             <template v-if="option.kind === 'text'">
               <div class="flex items-center gap-2 text-ink-gray-8">
-                <span class="lucide-type size-3.5 text-ink-gray-5" />
+                <span class="lucide-type size-3.5 text-ink-gray-6" />
                 <span>Use “<span class="font-medium text-ink-gray-9">{{ option.value }}</span>” as text</span>
               </div>
-              <div class="pl-[22px] text-xs text-ink-gray-5">No item link · the Default Service Item is used on RFQs and orders</div>
+              <div class="pl-[22px] text-xs text-ink-gray-6">No item link · the Default Service Item is used on RFQs and orders</div>
             </template>
             <template v-else>
               <div class="flex items-center gap-2">
                 <div class="min-w-0 flex-1 font-medium text-ink-gray-9"><template v-for="(part, i) in marked(option.value)" :key="i"><b v-if="part.hit" class="text-ink-gray-9 underline decoration-ink-gray-4 underline-offset-2">{{ part.text }}</b><template v-else>{{ part.text }}</template></template></div>
                 <span v-if="isCurrent(option)" class="lucide-check size-3.5 shrink-0 text-ink-gray-7" />
               </div>
-              <div v-if="option.description" class="truncate text-xs text-ink-gray-5">{{ option.description }}</div>
+              <div v-if="option.description" class="truncate text-xs text-ink-gray-6">{{ option.description }}</div>
             </template>
           </li>
-          <li v-if="!choices.length" class="px-3 py-2 text-ink-gray-5">{{ loading ? 'Loading…' : 'No results found' }}</li>
+          <li v-if="!choices.length" class="px-3 py-2 text-ink-gray-6">{{ loading ? 'Loading…' : 'No results found' }}</li>
         </ul>
         <div class="border-t border-outline-gray-1 p-1">
           <button class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-ink-gray-7 hover:bg-surface-gray-2" @click="openDesk('new')">

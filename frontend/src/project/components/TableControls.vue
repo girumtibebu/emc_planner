@@ -10,7 +10,7 @@
         </template>
         <template #default="{ close }">
           <div class="w-64 p-1.5" @mousedown.prevent>
-            <div class="px-2 pb-1.5 pt-1 text-xs text-ink-gray-5">Background colors</div>
+            <div class="px-2 pb-1.5 pt-1 text-xs text-ink-gray-6">Background colors</div>
             <div class="flex flex-wrap gap-1.5 px-2 pb-2">
               <button
                 v-for="c in CELL_COLORS"
@@ -21,7 +21,7 @@
                 @click="act(close, () => colorLine(editor, menuCell, kind, c.value))"
               />
               <button class="flex size-6 items-center justify-center rounded-md ring-1 ring-outline-gray-3 hover:bg-surface-gray-2" title="No colour" @click="act(close, () => colorLine(editor, menuCell, kind, null))">
-                <span class="lucide-ban size-3.5 text-ink-gray-5" />
+                <span class="lucide-ban size-3.5 text-ink-gray-6" />
               </button>
             </div>
             <div class="my-1 h-px bg-outline-gray-1" />

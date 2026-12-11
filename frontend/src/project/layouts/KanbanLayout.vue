@@ -3,7 +3,7 @@
     <!-- one board per swimlane (or one board) -->
     <section v-for="lane in lanes" :key="lane.key" class="mb-4">
       <header v-if="swimlanes !== 'none'" class="sticky left-0 mb-2 flex items-center gap-2">
-        <button class="text-ink-gray-5" @click="toggleLane(lane.key)">
+        <button class="text-ink-gray-6" @click="toggleLane(lane.key)">
           <span :class="collapsedLanes.has(lane.key) ? 'lucide-chevron-right' : 'lucide-chevron-down'" class="size-4" />
         </button>
         <GroupLabel :grouper="laneGrouper" :k="lane.key" :count="lane.count" />
@@ -20,7 +20,7 @@
             @dragover.prevent
             @drop.prevent="drop(col, lane.key, null)"
           >
-            <span class="text-xs text-ink-gray-5">{{ cards(lane, col).length }}</span>
+            <span class="text-xs text-ink-gray-6">{{ cards(lane, col).length }}</span>
             <span class="text-sm font-medium text-ink-gray-7 [writing-mode:vertical-rl]">{{ g.label(col) }}</span>
           </button>
 
@@ -102,7 +102,10 @@ const lanes = computed(() => {
     .map(([key, list]) => ({ key, items: list, count: list.length }))
 })
 
-const allColumns = computed(() => [...groupItems(props.items, g.value.keyOf, g.value.keys()).keys()])
+const allColumns = computed(() => {
+  const keys = [...groupItems(props.items, g.value.keyOf, g.value.keys()).keys()]
+  return keys.includes('') ? ['', ...keys.filter((k) => k !== '')] : keys
+})
 const columns = computed(() =>
   props.display.hide_empty ? allColumns.value.filter((col) => props.items.some((i) => [].concat(g.value.keyOf(i)).includes(col))) : allColumns.value,
 )

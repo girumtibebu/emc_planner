@@ -1,6 +1,6 @@
 <template>
   <AppShell>
-    <div v-if="loading" class="flex flex-1 items-center justify-center text-ink-gray-5">Loading…</div>
+    <div v-if="loading" class="flex flex-1 items-center justify-center text-ink-gray-6">Loading…</div>
     <div v-else-if="error" class="m-6 rounded-lg border border-outline-red-3 bg-surface-red-2 p-4 text-ink-red-8">{{ error }}</div>
     <RouterView v-else />
   </AppShell>

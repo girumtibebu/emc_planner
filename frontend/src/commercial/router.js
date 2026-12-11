@@ -1,5 +1,3 @@
-import { h } from 'vue'
-
 // Commercial Planner routes. The merged router (src/router.js) mounts them under /commercial-planning.
 const C = '/commercial-planning'
 
@@ -21,6 +19,8 @@ export const PAGES = [
 ]
 
 export const routes = [
+  // the bare URL has no plan: the Desk lists the plans
+  { path: C, component: { render: () => null }, beforeEnter: () => { window.location.replace('/app/commercial-planner'); return false } },
   { path: `${C}/plan/:plan`, redirect: (to) => `${C}/plan/${to.params.plan}/plan` },
   { path: `${C}/plan/:plan/plan`, name: 'plan', component: PlanPage },
   { path: `${C}/plan/:plan/sourcing`, name: 'sourcing', component: SourcingPage },
@@ -32,4 +32,3 @@ export const routes = [
   { path: `${C}/plan/:plan/details`, name: 'details', component: DetailsPage },
 ]
 
-export const notFound = { render: () => h('p', { class: 'm-6 text-sm text-ink-gray-6' }, 'Page not found.') }

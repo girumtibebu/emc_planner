@@ -13,7 +13,7 @@
       <FormControl v-if="mode === 'new'" v-model="title" label="Title" placeholder="e.g. Corporate launch, full production" />
       <FormControl v-else v-model="replace" type="select" label="Template to replace" :options="templates.map((t) => ({ label: t.template_name, value: t.name }))" />
       <FormControl v-model="description" type="textarea" label="Description" placeholder="When to use it. Shown on the template card." />
-      <p class="text-xs text-ink-gray-5">
+      <p class="text-xs text-ink-gray-6">
         Keeps categories, work items as a checklist (no dates or people), pages, list lines (warehouse columns empty), views and the sidebar order.
         <template v-if="mode === 'replace'"><br /><b class="text-ink-gray-7">The template's old content is replaced.</b> Projects already made from it don't change.</template>
       </p>

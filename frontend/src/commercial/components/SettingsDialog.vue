@@ -1,7 +1,7 @@
 <template>
   <Dialog v-model="open" :options="{ title: 'Settings', size: '4xl' }">
     <template #body-content>
-      <div v-if="!doc" class="py-10 text-center text-sm text-ink-gray-5">{{ loadError || 'Loading…' }}</div>
+      <div v-if="!doc" class="py-10 text-center text-sm text-ink-gray-6">{{ loadError || 'Loading…' }}</div>
       <div v-else class="flex min-h-[420px] flex-col gap-4 text-sm sm:flex-row sm:gap-5">
         <nav class="flex shrink-0 gap-1 overflow-x-auto sm:w-44 sm:flex-col sm:gap-0.5" aria-label="Settings sections">
           <button
@@ -63,12 +63,12 @@
                   <td class="px-2 py-1.5"><LinkField v-model="row.supplier" doctype="Supplier" :disabled="!canWrite" /></td>
                   <td class="px-2 py-1.5"><LinkField v-model="row.cost_center" doctype="Cost Center" :disabled="!canWrite" /></td>
                   <td class="py-1.5 text-right">
-                    <button v-if="canWrite" class="rounded p-1 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-red-6" title="Remove division" @click="doc.divisions.splice(index, 1)">
+                    <button v-if="canWrite" class="rounded p-1 text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-red-6" title="Remove division" @click="doc.divisions.splice(index, 1)">
                       <span class="lucide-trash-2 size-3.5" />
                     </button>
                   </td>
                 </tr>
-                <tr v-if="!doc.divisions.length"><td colspan="4" class="py-4 text-center text-ink-gray-5">No divisions yet.</td></tr>
+                <tr v-if="!doc.divisions.length"><td colspan="4" class="py-4 text-center text-ink-gray-6">No divisions yet.</td></tr>
               </tbody>
             </table>
             <div v-if="canWrite"><Button size="sm" @click="doc.divisions.push({ division_name: '', supplier: '', cost_center: '' })">
@@ -98,11 +98,11 @@
             <label class="grid gap-1">
               <span class="text-ink-gray-6">Draft workflow states</span>
               <textarea v-model="doc.draft_workflow_states" rows="5" class="cp-input" :disabled="!canWrite" />
-              <span class="text-xs text-ink-gray-5">One per line. While a Quotation or Sales Order is in one of these states its plan is editable; any other unsubmitted state locks it.</span>
+              <span class="text-xs text-ink-gray-6">One per line. While a Quotation or Sales Order is in one of these states its plan is editable; any other unsubmitted state locks it.</span>
             </label>
           </template>
 
-          <p class="text-xs text-ink-gray-5">
+          <p class="text-xs text-ink-gray-6">
             Planner columns are set in
             <a class="underline" :href="deskPath('Commercial Planner Settings', 'Commercial Planner Settings')" target="_blank">Desk</a>.
           </p>
@@ -184,7 +184,7 @@ async function save() {
 }
 
 /** A field with its hint under it. */
-const Field = (props, { slots }) => h('div', { class: 'grid gap-1' }, [slots.default?.(), h('span', { class: 'text-xs text-ink-gray-5' }, props.hint)])
+const Field = (props, { slots }) => h('div', { class: 'grid gap-1' }, [slots.default?.(), h('span', { class: 'text-xs text-ink-gray-6' }, props.hint)])
 Field.props = ['hint']
 
 const NumberField = (props, { emit }) =>

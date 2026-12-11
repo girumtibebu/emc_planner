@@ -2,7 +2,7 @@
   <!-- Who changed what on a page, newest first -->
   <aside class="flex h-full w-80 shrink-0 flex-col border-l border-outline-gray-1 bg-surface-base">
     <header class="flex h-11 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-3">
-      <span class="lucide-history size-4 text-ink-gray-5" />
+      <span class="lucide-history size-4 text-ink-gray-6" />
       <span class="text-sm font-medium text-ink-gray-8">History</span>
       <Button class="ml-auto" size="sm" variant="ghost" icon="lucide-x" @click="emit('close')" />
     </header>
@@ -17,11 +17,11 @@
             <span class="font-medium text-ink-gray-9">{{ memberName(e.user) }}</span>
             <!-- server text: fixed wording with escaped values in <b> -->
             <span v-html="` ${e.text}`" />
-            <span v-if="e.count > 1" class="text-ink-gray-5"> ({{ e.count }} saves)</span>
+            <span v-if="e.count > 1" class="text-ink-gray-6"> ({{ e.count }} saves)</span>
           </div>
-          <div class="mt-0.5 text-xs text-ink-gray-4" :title="e.at">{{ timeAgo(e.at) }}</div>
+          <div class="mt-0.5 text-xs text-ink-gray-5" :title="e.at">{{ timeAgo(e.at) }}</div>
         </li>
-        <li v-if="!events.length" class="text-sm text-ink-gray-5">No changes yet.</li>
+        <li v-if="!events.length" class="text-sm text-ink-gray-6">No changes yet.</li>
       </ol>
     </div>
   </aside>

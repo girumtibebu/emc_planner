@@ -4,7 +4,7 @@
       <TabButtons :model-value="zoom" :buttons="ZOOMS" @update:model-value="(z) => emit('display', { zoom: z })" />
       <Button size="sm" label="Today" @click="scrollToToday" />
       <Button size="sm" :icon="allCollapsed ? 'lucide-chevrons-up-down' : 'lucide-chevrons-down-up'" :title="allCollapsed ? 'Expand all' : 'Collapse all'" @click="toggleAll" />
-      <span class="ml-auto hidden text-xs text-ink-gray-5 xl:inline">
+      <span class="ml-auto hidden text-xs text-ink-gray-6 xl:inline">
         Drag a bar to move · its ends to resize · its dot onto another bar to link · drag in an empty row to schedule or create
       </span>
     </div>
@@ -12,7 +12,7 @@
     <div class="flex min-h-0 flex-1">
       <!-- left: lanes and work items -->
       <div class="w-80 shrink-0 overflow-hidden border-r border-outline-gray-1">
-        <div class="h-12 border-b border-outline-gray-1 px-3 pt-4 text-xs text-ink-gray-5">{{ groupLabel }}</div>
+        <div class="h-12 border-b border-outline-gray-1 px-3 pt-4 text-xs text-ink-gray-6">{{ groupLabel }}</div>
         <div ref="leftScroll" class="h-[calc(100%-3rem)] overflow-hidden">
           <template v-for="row in rows" :key="row.key">
             <div
@@ -21,7 +21,7 @@
               :style="{ height: `${ROW}px` }"
               @click="toggle(row.group)"
             >
-              <span :class="collapsed.has(row.group) ? 'lucide-chevron-right' : 'lucide-chevron-down'" class="size-4 text-ink-gray-5" />
+              <span :class="collapsed.has(row.group) ? 'lucide-chevron-right' : 'lucide-chevron-down'" class="size-4 text-ink-gray-6" />
               <GroupLabel :grouper="g" :k="row.group" :count="row.count" />
             </div>
             <div
@@ -31,12 +31,12 @@
               @click="emit('open', row.item)"
             >
               <StateIcon :state="stateOf(row.item)" />
-              <span class="w-14 shrink-0 text-xs text-ink-gray-5">{{ itemId(ctx.project, row.item) }}</span>
+              <span class="w-14 shrink-0 text-xs text-ink-gray-6">{{ itemId(ctx.project, row.item) }}</span>
               <span class="truncate text-sm text-ink-gray-8">{{ row.item.subject }}</span>
             </div>
             <button
               v-else
-              class="flex w-full items-center gap-2 border-b border-outline-gray-1 px-3 text-left text-xs text-ink-gray-4 hover:text-ink-gray-7"
+              class="flex w-full items-center gap-2 border-b border-outline-gray-1 px-3 text-left text-xs text-ink-gray-5 hover:text-ink-gray-7"
               :style="{ height: `${ROW}px` }"
               @click="emit('create', g.patch(row.group, {}, null) || {})"
             >
@@ -64,8 +64,8 @@
                 v-for="(d, i) in days"
                 v-show="dayWidth >= 20 || d.getDay() === 1"
                 :key="i"
-                class="absolute top-0 h-6 text-center text-[11px] leading-6"
-                :class="dayKey(d) === today ? 'font-semibold text-ink-blue-5' : 'text-ink-gray-5'"
+                class="absolute top-0 h-6 text-center text-2xs leading-6"
+                :class="dayKey(d) === today ? 'font-semibold text-ink-blue-5' : 'text-ink-gray-6'"
                 :style="{ left: `${i * dayWidth}px`, width: `${Math.max(dayWidth, 20)}px` }"
               >{{ dayWidth >= 40 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) + ' ' : '' }}{{ d.getDate() }}</div>
             </div>
@@ -397,5 +397,13 @@ function syncScroll() {
 function scrollToToday() {
   scroller.value?.scrollTo({ left: Math.max(0, (todayIndex.value - 7) * dayWidth.value), behavior: 'smooth' })
 }
-onMounted(() => nextTick(scrollToToday))
+// first open: today if there is work within a month of it, else the first dated item
+function scrollToWork() {
+  const near = (d) => d && Math.abs(diffDays(new Date(), d)) <= 30
+  const dated = props.items.flatMap((i) => [toDate(i.exp_start_date), toDate(i.exp_end_date)]).filter(Boolean)
+  if (!dated.length || dated.some(near)) return scrollToToday()
+  const first = Math.min(...dated.map((d) => d.getTime()))
+  scroller.value?.scrollTo({ left: Math.max(0, (diffDays(range0.value.start, new Date(first)) - 3) * dayWidth.value) })
+}
+onMounted(() => nextTick(scrollToWork))
 </script>

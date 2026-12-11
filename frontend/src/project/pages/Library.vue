@@ -33,7 +33,7 @@
           @pick="openList"
           @remove="removeList"
         />
-        <p v-if="!lib.list_types.length" class="p-6 text-sm text-ink-gray-5">No list types yet.</p>
+        <p v-if="!lib.list_types.length" class="p-6 text-sm text-ink-gray-6">No list types yet.</p>
       </template>
       <TemplateChooser
         v-else

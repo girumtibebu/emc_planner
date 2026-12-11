@@ -15,7 +15,7 @@
               <option value="" disabled>Choose…</option>
               <option v-for="o in pricing.options" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
-            <span class="text-xs text-ink-gray-5">{{ pricingHint }}</span>
+            <span class="text-xs text-ink-gray-6">{{ pricingHint }}</span>
           </label>
           <LinkField v-model="form.cost_type" label="Cost type" doctype="Commercial Cost Type" :disabled="!editable" />
           <LinkField v-if="row.row_type !== 'Category'" v-model="form.item_code" label="ERPNext item" doctype="Item" :disabled="!editable" />
@@ -24,7 +24,7 @@
             <div class="cp-input flex cursor-default items-center !bg-surface-gray-1 text-ink-gray-7" :title="supplierHint">
               <span class="truncate">{{ values.supplier || '—' }}</span>
             </div>
-            <span class="text-xs text-ink-gray-5">{{ supplierHint }}</span>
+            <span class="text-xs text-ink-gray-6">{{ supplierHint }}</span>
           </div>
         </div>
 

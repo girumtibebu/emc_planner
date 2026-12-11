@@ -42,7 +42,8 @@
    "label": "Project",
    "options": "Project",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "search_index": 1
   },
   {
    "fieldname": "list_type",
@@ -138,7 +139,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-21 21:00:00.000000",
+ "modified": "2026-12-11 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner Datasheet",

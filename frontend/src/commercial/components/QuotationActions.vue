@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center gap-2">
-    <span class="hidden text-xs text-ink-gray-5 md:inline">{{ saving ? 'Saving…' : savedLabel }}</span>
+    <span class="hidden text-xs text-ink-gray-6 md:inline">{{ saving ? 'Saving…' : savedLabel }}</span>
     <Button size="sm" :loading="flushing" :disabled="!focusVersion?.can_edit" title="Save (Ctrl+S). Edits are also saved as you type." @click="save">
       <template #prefix><span class="lucide-save size-3.5" /></template>
       Save

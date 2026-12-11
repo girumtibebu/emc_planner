@@ -8,7 +8,7 @@
     </template>
     <template #default>
       <div class="w-[min(30rem,88vw)] p-3">
-        <div v-if="!rows.length" class="mb-2 text-sm text-ink-gray-5">No filters. All work items of the project are shown.</div>
+        <div v-if="!rows.length" class="mb-2 text-sm text-ink-gray-6">No filters. All work items of the project are shown.</div>
         <div v-for="(row, i) in rows" :key="i" class="mb-2 flex items-center gap-2">
           <Select
             :model-value="row.attribute"
@@ -69,10 +69,10 @@
     title="Remove filter"
     @click="removePill(i)"
   >
-    <span class="text-ink-gray-5">{{ pill.label }}</span>
+    <span class="text-ink-gray-6">{{ pill.label }}</span>
     <span>{{ pill.operator }}</span>
     <span class="font-medium">{{ pill.value }}</span>
-    <span class="lucide-x size-3 text-ink-gray-5" />
+    <span class="lucide-x size-3 text-ink-gray-6" />
   </button>
   </div>
 </template>

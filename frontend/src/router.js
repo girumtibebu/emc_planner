@@ -8,8 +8,7 @@ const routes = [
   { path: '/emc-planner', name: 'dashboard', component: Dashboard },
   ...commercialRoutes,
   ...projectRoutes,
-  // unknown URLs go to the dashboard, which lists both planners
-  { path: '/:pathMatch(.*)*', redirect: '/emc-planner' },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./pages/NotFound.vue') },
 ]
 
 const router = createRouter({ history: createWebHistory(), routes })

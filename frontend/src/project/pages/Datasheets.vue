@@ -1,12 +1,12 @@
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-4">
-      <span class="lucide-table-2 size-4 text-ink-gray-5" />
+      <span class="lucide-table-2 size-4 text-ink-gray-6" />
       <h1 class="truncate text-base font-semibold text-ink-gray-9">{{ sheet ? sheet.title : 'Datasheets' }}</h1>
       <span v-if="sheet?.list_type" class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2 py-0.5 text-xs text-ink-gray-6">
         <span class="lucide-package size-3.5" /> {{ sheet.list_type }}
       </span>
-      <router-link v-if="sheet" :to="link()" class="ml-auto text-sm text-ink-gray-5 hover:text-ink-gray-8">All datasheets</router-link>
+      <router-link v-if="sheet" :to="link()" class="ml-auto text-sm text-ink-gray-6 hover:text-ink-gray-8">All datasheets</router-link>
     </header>
 
     <!-- one datasheet, laid out like a page: the table on top, the document with the full editor below -->
@@ -33,7 +33,7 @@
           <div class="mx-auto max-w-6xl px-6">
             <article class="wiki mx-auto min-w-0 py-12">
               <h2 class="mt-3 text-4xl font-bold leading-tight tracking-tight text-ink-gray-9">{{ sheet.title }}</h2>
-              <div class="mb-8 mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray-5">
+              <div class="mb-8 mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray-6">
                 <span v-if="sheet.list_type" class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2.5 py-0.5 text-xs">
                   <span class="lucide-package size-3.5" /> {{ sheet.list_type }}
                 </span>
@@ -45,7 +45,7 @@
                 <!-- an empty datasheet offers to create its table -->
                 <div v-else class="mb-8 flex max-w-md flex-col gap-2 rounded-lg border border-dashed border-outline-gray-2 p-4">
                   <span class="text-sm font-medium text-ink-gray-8">No table yet</span>
-                  <span class="text-sm text-ink-gray-5">Choose the columns for this datasheet, such as Tech BOM, and its table appears here.</span>
+                  <span class="text-sm text-ink-gray-6">Choose the columns for this datasheet, such as Tech BOM, and its table appears here.</span>
                   <div v-if="canWrite" class="flex items-center gap-2">
                     <Select v-model="tableType" :options="listTypeOptions" size="sm" placeholder="Choose columns" class="flex-1" />
                     <Button variant="solid" size="sm" label="Create table" :disabled="!tableType" @click="createTable" />
@@ -53,7 +53,7 @@
                 </div>
               </template>
               <div v-else class="mb-8">
-                <p v-if="!taskRows.length" class="text-sm text-ink-gray-5">Nothing matches this datasheet yet.</p>
+                <p v-if="!taskRows.length" class="text-sm text-ink-gray-6">Nothing matches this datasheet yet.</p>
                 <table v-else class="w-full border-collapse text-sm">
                   <thead>
                     <tr>

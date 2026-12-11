@@ -4,18 +4,18 @@
       <!-- header -->
       <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-4">
         <ItemIcon v-if="view?.icon" :icon="view.icon" class="size-4" />
-        <span v-else :class="LAYOUT_ICON[config.layout]" class="size-4 text-ink-gray-5" />
+        <span v-else :class="LAYOUT_ICON[config.layout]" class="size-4 text-ink-gray-6" />
         <h1 class="truncate text-base font-semibold text-ink-gray-9">{{ view?.title || typeName || 'Work items' }}</h1>
         <Badge v-if="view?.is_locked" label="Locked" theme="gray" size="sm" />
         <Badge v-if="dirty" label="Unsaved" theme="orange" size="sm" />
-        <Button v-if="dirty && (!view || !canUpdateView)" size="sm" variant="solid" label="Save as view" @click="openSaveAs" />
         <div class="ml-4 hidden md:block">
           <TabButtons v-model="config.layout" :buttons="LAYOUTS" />
         </div>
+        <Button v-if="dirty && (!view || !canUpdateView)" size="sm" variant="solid" label="Save as view" @click="openSaveAs" />
         <div class="ml-auto flex items-center gap-2">
           <div class="hidden md:block"><PresenceBar :scope="presenceScope" /></div>
-          <TextInput v-model="search" size="sm" placeholder="Search title or ID" class="hidden w-48 lg:block">
-            <template #prefix><span class="lucide-search size-3.5 text-ink-gray-4" /></template>
+          <TextInput v-model="search" size="sm" placeholder="Search title or ID" aria-label="Search work items" class="hidden w-48 lg:block">
+            <template #prefix><span class="lucide-search size-3.5 text-ink-gray-5" /></template>
           </TextInput>
           <FilterMenu v-model="config.filters" :type-name="singleType" />
           <Popover align="end">
@@ -61,7 +61,7 @@
                       v-for="f in cardFieldOptions"
                       :key="f.value"
                       class="rounded-full border px-2 py-0.5 text-xs"
-                      :class="cardFields.includes(f.value) ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-5'"
+                      :class="cardFields.includes(f.value) ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-6'"
                       @click="toggleCardField(f.value)"
                     >{{ f.label }}</button>
                   </div>
@@ -70,7 +70,7 @@
             </template>
           </Popover>
           <Dropdown :options="viewMenu">
-            <Button size="sm" icon="lucide-bookmark" :variant="dirty ? 'subtle' : 'ghost'" />
+            <Button size="sm" icon="lucide-bookmark" :variant="dirty ? 'subtle' : 'ghost'" aria-label="Views" title="Views" />
           </Dropdown>
           <Button v-if="ctx.can.write" variant="solid" size="sm" icon-left="lucide-plus" label="New" @click="openCreate()" />
         </div>

@@ -27,7 +27,7 @@
                   <Dropdown :options="groupMenu(group)" placement="right">
                     <Button variant="ghost" size="sm" icon="lucide-ellipsis" />
                   </Dropdown>
-                  <span class="lucide-grip-vertical size-3.5 cursor-grab text-ink-gray-4" draggable="true" title="Drag to reorder the group" @dragstart="groupDragStart(group, $event)" @dragend="groupDragEnd" />
+                  <span class="lucide-grip-vertical size-3.5 cursor-grab text-ink-gray-5" draggable="true" title="Drag to reorder the group" @dragstart="groupDragStart(group, $event)" @dragend="groupDragEnd" />
                 </template>
               </div>
               <div
@@ -54,7 +54,7 @@
                   @dragend="dragging = over = null"
                 />
               </div>
-              <div v-if="!group.rows.length && !collapsed" class="px-2 py-1 text-sm text-ink-gray-4">{{ group.empty }}</div>
+              <div v-if="!group.rows.length && !collapsed" class="px-2 py-1 text-sm text-ink-gray-5">{{ group.empty }}</div>
               <SidebarRow
                 v-if="group.newDatasheet && ctx.can.write"
                 :row="{ name: 'new-datasheet', label: 'Add datasheet', icon: 'lucide-plus', to: { ...link('datasheets'), query: { new: 1 } }, active: route.name === 'datasheets' && !!route.query.new }"
@@ -82,10 +82,10 @@
               />
             </div>
           </template>
-          <button v-if="editGroups" class="mt-3 flex h-7 w-full items-center gap-2 rounded px-2 text-sm text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-8" @click="addGroup">
+          <button v-if="editGroups" class="mt-3 flex h-7 w-full items-center gap-2 rounded px-2 text-sm text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-8" @click="addGroup">
             <span class="lucide-plus size-4" /> <span v-if="!collapsed">New group</span>
           </button>
-          <button v-if="editGroups" class="flex h-7 w-full items-center gap-2 rounded px-2 text-sm text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-8" @click="resetGroups">
+          <button v-if="editGroups" class="flex h-7 w-full items-center gap-2 rounded px-2 text-sm text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-8" @click="resetGroups">
             <span class="lucide-rotate-ccw size-4" /> <span v-if="!collapsed">{{ ctx.project?.template_title ? 'Reset to template' : 'Reset groups' }}</span>
           </button>
 
@@ -134,6 +134,7 @@
 </template>
 
 <script setup>
+import { tabletRail } from '../../shell/appearance'
 const IconField = defineAsyncComponent(() => import('./IconField.vue'))
 import { TextInput } from 'frappe-ui'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
@@ -160,7 +161,7 @@ const mobileTabs = computed(() => [
   { name: 'items', label: 'Work items', icon: 'lucide-list-checks', to: link('items') },
   { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule') },
 ])
-const collapsed = ref(window.innerWidth >= 768 && window.innerWidth < 1100)
+const collapsed = tabletRail()
 const LOGO = '/assets/frappe/images/frappe-framework-logo.svg'
 const LAYOUT_ICON = { List: 'lucide-list', Table: 'lucide-table', Kanban: 'lucide-square-kanban', Gantt: 'lucide-chart-gantt', Calendar: 'lucide-calendar' }
 const PAGE_ICON = {

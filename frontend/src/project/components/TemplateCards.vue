@@ -11,14 +11,14 @@
       </div>
       <button v-else class="card w-full" :class="modelValue === t.name && 'card-on'" @click="emit('update:modelValue', t.name)">
         <span class="flex w-full min-w-0 items-center gap-2 pr-5 font-medium text-ink-gray-9">
-          <span :class="t.name ? 'lucide-layout-template' : 'lucide-file'" class="size-4 shrink-0 text-ink-gray-5" />
+          <span :class="t.name ? 'lucide-layout-template' : 'lucide-file'" class="size-4 shrink-0 text-ink-gray-6" />
           <span class="min-w-0 truncate" :title="t.template_name">{{ t.template_name }}</span>
         </span>
-        <span class="line-clamp-2 w-full text-xs text-ink-gray-5">{{ t.description || (t.name ? 'Saved board' : 'Start empty and add parts from the sidebar.') }}</span>
+        <span class="line-clamp-2 w-full text-xs text-ink-gray-6">{{ t.description || (t.name ? 'Saved board' : 'Start empty and add parts from the sidebar.') }}</span>
       </button>
       <button
         v-if="t.name && confirming !== t.name"
-        class="absolute right-1.5 top-1.5 rounded p-1 text-ink-gray-4 opacity-0 hover:bg-surface-gray-3 hover:text-ink-red-4 focus:opacity-100 group-hover:opacity-100"
+        class="absolute right-1.5 top-1.5 rounded p-1 text-ink-gray-5 opacity-0 hover:bg-surface-gray-3 hover:text-ink-red-4 focus:opacity-100 group-hover:opacity-100"
         :aria-label="`Delete template ${t.template_name}`"
         title="Delete template"
         @click="confirming = t.name"

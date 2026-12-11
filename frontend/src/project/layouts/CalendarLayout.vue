@@ -7,14 +7,14 @@
       <Button size="sm" label="Today" @click="cursor = new Date()" />
       <Button size="sm" icon="lucide-chevron-right" @click="shift(1)" />
       <span class="ml-2 text-base font-medium text-ink-gray-8">{{ title }}</span>
-      <span class="ml-auto hidden text-xs text-ink-gray-5 lg:inline">
+      <span class="ml-auto hidden text-xs text-ink-gray-6 lg:inline">
         Drag to move · drag an edge to change length · drag on empty space to create
       </span>
     </div>
 
     <!-- MONTH -->
     <template v-if="mode === 'month'">
-      <div class="grid shrink-0 grid-cols-7 border-b border-outline-gray-1 text-xs text-ink-gray-5">
+      <div class="grid shrink-0 grid-cols-7 border-b border-outline-gray-1 text-xs text-ink-gray-6">
         <div v-for="d in WEEKDAYS" :key="d" class="px-2 py-1">{{ d }}</div>
       </div>
       <div ref="monthEl" class="min-h-0 flex-1 overflow-y-auto">
@@ -30,13 +30,13 @@
             <div class="flex items-center justify-between px-1.5 pt-1">
               <button
                 class="rounded-full px-1.5 text-xs"
-                :class="day.key === today ? 'bg-surface-gray-7 text-ink-white' : day.inMonth ? 'text-ink-gray-7' : 'text-ink-gray-4'"
+                :class="day.key === today ? 'bg-surface-gray-7 text-ink-white' : day.inMonth ? 'text-ink-gray-7' : 'text-ink-gray-5'"
                 @pointerdown.stop
                 @click="openDay(day.date)"
               >{{ day.date.getDate() }}</button>
               <button
                 v-if="week.hidden[c]"
-                class="text-[11px] text-ink-gray-5 hover:underline"
+                class="text-2xs text-ink-gray-6 hover:underline"
                 @pointerdown.stop
                 @click="openDay(day.date)"
               >+{{ week.hidden[c] }} more</button>
@@ -77,7 +77,7 @@
       </div>
       <!-- all-day lane -->
       <div class="flex shrink-0 border-b border-outline-gray-1">
-        <div class="w-14 shrink-0 py-1 pr-1 text-right text-[11px] text-ink-gray-4">all-day</div>
+        <div class="w-14 shrink-0 py-1 pr-1 text-right text-2xs text-ink-gray-5">all-day</div>
         <div ref="allDayEl" class="relative flex-1" :style="{ height: `${Math.max(1, allDay.lanes) * (LANE + 2) + 6}px` }">
           <div class="absolute inset-0 grid" :style="{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }">
             <div
@@ -106,7 +106,7 @@
       <div ref="gridScroll" class="min-h-0 flex-1 overflow-y-auto">
         <div class="relative flex" :style="{ height: `${24 * HOUR}px` }">
           <div class="w-14 shrink-0">
-            <div v-for="h in 24" :key="h" class="relative text-right text-[11px] text-ink-gray-4" :style="{ height: `${HOUR}px` }">
+            <div v-for="h in 24" :key="h" class="relative text-right text-2xs text-ink-gray-5" :style="{ height: `${HOUR}px` }">
               <span v-if="h > 1" class="absolute -top-2 right-1">{{ minLabel((h - 1) * 60) }}</span>
             </div>
           </div>
@@ -121,7 +121,7 @@
               <div v-if="dayKey(d) === today" class="absolute left-0 right-0 z-20 h-px bg-surface-red-5" :style="{ top: `${(nowMinutes * HOUR) / 60}px` }" />
               <div
                 v-if="timeSel && timeSel.col === c"
-                class="absolute left-1 right-1 z-10 rounded bg-surface-blue-2 px-1 text-[11px] text-ink-blue-6 opacity-80"
+                class="absolute left-1 right-1 z-10 rounded bg-surface-blue-2 px-1 text-2xs text-ink-blue-6 opacity-80"
                 :style="{ top: `${(Math.min(timeSel.a, timeSel.b) * HOUR) / 60}px`, height: `${(Math.abs(timeSel.b - timeSel.a) * HOUR) / 60}px` }"
               >{{ minLabel(Math.min(timeSel.a, timeSel.b)) }}–{{ minLabel(Math.max(timeSel.a, timeSel.b)) }}</div>
               <div
@@ -134,7 +134,7 @@
                 @click.stop="clickItem(ev.item)"
               >
                 <ItemCard :item="ev.item" :fields="cardFields" compact />
-                <div v-if="ev.height > 34" class="text-[11px] opacity-70">{{ minLabel(ev.start) }}–{{ minLabel(ev.end) }}</div>
+                <div v-if="ev.height > 34" class="text-2xs opacity-70">{{ minLabel(ev.start) }}–{{ minLabel(ev.end) }}</div>
                 <span v-if="ctx.can.write" class="absolute bottom-0 left-0 h-1.5 w-full cursor-ns-resize" @pointerdown.stop="startResize($event, ev.item, 'time')" />
               </div>
             </div>
@@ -174,7 +174,15 @@ const today = dayKey(new Date())
 
 const mode = computed(() => props.display.cal_mode || 'month')
 const setMode = (m) => emit('display', { cal_mode: m })
-const cursor = ref(new Date())
+// first open: this month if it has work, else the month of the item nearest to today
+function startDate() {
+  const now = new Date()
+  const dated = props.items.map((i) => toDate(i.exp_start_date) || toDate(i.exp_end_date)).filter(Boolean)
+  const sameMonth = (d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+  if (!dated.length || dated.some(sameMonth)) return now
+  return dated.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a))
+}
+const cursor = ref(startDate())
 
 const pad = (n) => String(n).padStart(2, '0')
 const minutesOf = (d) => d.getHours() * 60 + d.getMinutes()

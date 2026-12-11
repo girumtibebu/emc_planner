@@ -486,6 +486,7 @@ def to_html(text):
 
 @frappe.whitelist()
 def page_templates():
+	frappe.has_permission("Project", "read", throw=True)
 	return frappe.get_all(
 		"EMC Page Template",
 		filters={"is_active": 1},

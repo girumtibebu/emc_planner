@@ -25,7 +25,7 @@
           <input v-model="apply" type="checkbox" class="mt-0.5" />
           <span>
             <span class="text-ink-gray-8">Bring in the changes from the document</span>
-            <span class="block text-xs text-ink-gray-5">
+            <span class="block text-xs text-ink-gray-6">
               New items, quantity, unit and selling price are updated from {{ sourceName || 'the document' }}. Lines you edited keep your values.
             </span>
           </span>

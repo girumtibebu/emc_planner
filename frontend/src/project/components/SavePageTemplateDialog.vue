@@ -11,7 +11,7 @@
           <div v-if="tags.length" class="flex flex-wrap gap-1.5">
             <span v-for="t in tags" :key="t" class="inline-flex h-6 items-center gap-1 rounded-full border border-outline-gray-2 bg-surface-base ps-2 pe-1 text-xs text-ink-gray-8">
               {{ t }}
-              <button type="button" class="rounded-full p-0.5 text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-8" :title="`Remove ${t}`" @click="removeTag(t)">
+              <button type="button" class="rounded-full p-0.5 text-ink-gray-6 hover:bg-surface-gray-3 hover:text-ink-gray-8" :title="`Remove ${t}`" @click="removeTag(t)">
                 <span class="lucide-x block size-3" />
               </button>
             </span>
@@ -27,7 +27,7 @@
             >+ {{ t }}</button>
           </div>
         </div>
-        <p class="text-sm text-ink-gray-5">The page's text becomes the template. New pages made from it start with that text.</p>
+        <p class="text-sm text-ink-gray-6">The page's text becomes the template. New pages made from it start with that text.</p>
       </div>
     </template>
     <template #actions>

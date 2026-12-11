@@ -6,7 +6,7 @@
         <Breadcrumbs :items="crumbs" />
         <div class="ml-auto flex items-center gap-3">
           <PresenceBar :scope="'page:' + page.name" />
-          <span class="hidden text-xs text-ink-gray-4 md:inline">
+          <span class="hidden text-xs text-ink-gray-5 md:inline">
             <template v-if="saving">Saving…</template>
             <template v-else>Edited {{ timeAgo(page.modified) }} by {{ memberName(page.modified_by) }}</template>
           </span>
@@ -58,7 +58,7 @@
               @change="saveField('title', page.title)"
               @keydown.enter.prevent="$event.target.blur()"
             />
-            <div class="mb-8 mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray-5">
+            <div class="mb-8 mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray-6">
               <span v-if="isList" class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2.5 py-0.5 text-xs">
                 <span class="lucide-package size-3.5" /> {{ page.list_type }}<template v-if="page.list_section"> · {{ page.list_section }}</template>
               </span>
@@ -80,7 +80,7 @@
 
             <!-- sub-pages -->
             <section v-if="children.length || ctx.can.write" class="mt-16 border-t border-outline-gray-1 pt-6">
-              <div class="mb-3 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Sub-pages</div>
+              <div class="mb-3 text-xs font-medium uppercase tracking-wide text-ink-gray-6">Sub-pages</div>
               <div class="grid gap-2 sm:grid-cols-2">
                 <router-link
                   v-for="child in children"
@@ -93,7 +93,7 @@
                 </router-link>
                 <button
                   v-if="ctx.can.write"
-                  class="flex items-center gap-2 rounded-lg border border-dashed border-outline-gray-2 px-3 py-2.5 text-sm text-ink-gray-5 hover:border-outline-gray-4 hover:text-ink-gray-8"
+                  class="flex items-center gap-2 rounded-lg border border-dashed border-outline-gray-2 px-3 py-2.5 text-sm text-ink-gray-6 hover:border-outline-gray-4 hover:text-ink-gray-8"
                   @click="create(null, page.name)"
                 >
                   <span class="lucide-plus size-4" /> Add sub-page

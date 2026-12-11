@@ -4,8 +4,8 @@
     <!-- header -->
     <div class="flex h-11 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-4">
       <span :class="typeIndex[item.type]?.ep_icon || 'lucide-square-check'" class="size-4" :style="{ color: typeIndex[item.type]?.ep_color }" />
-      <span class="text-sm text-ink-gray-5">{{ itemId(ctx.project, item) }}</span>
-      <span v-if="item.parent_task" class="text-sm text-ink-gray-4">
+      <span class="text-sm text-ink-gray-6">{{ itemId(ctx.project, item) }}</span>
+      <span v-if="item.parent_task" class="text-sm text-ink-gray-5">
         · sub-item of
         <button class="hover:underline" @click="emit('navigate', item.parent_task)">{{ parentLabel }}</button>
       </span>
@@ -49,7 +49,7 @@
         <section class="mt-6">
           <div class="mb-1 flex items-center gap-2 text-sm font-medium text-ink-gray-7">
             <span class="lucide-list-tree size-4" /> Sub-work items
-            <span class="text-ink-gray-4">{{ doneSubs }}/{{ data.sub_items.length }}</span>
+            <span class="text-ink-gray-5">{{ doneSubs }}/{{ data.sub_items.length }}</span>
           </div>
           <div
             v-for="sub in data.sub_items"
@@ -57,7 +57,7 @@
             class="flex h-9 cursor-pointer items-center gap-2 rounded px-2 hover:bg-surface-gray-1"
             @click="emit('navigate', sub.name)"
           >
-            <span class="w-14 text-xs text-ink-gray-5">{{ itemId(ctx.project, sub) }}</span>
+            <span class="w-14 text-xs text-ink-gray-6">{{ itemId(ctx.project, sub) }}</span>
             <span class="min-w-0 flex-1 truncate text-sm">{{ sub.subject }}</span>
             <ItemProps :item="sub" :fields="['state', 'assignees', 'due_date']" @save="(d) => saveOther(sub, d)" />
           </div>
@@ -74,11 +74,11 @@
             <button class="min-w-0 flex-1 truncate text-left text-sm" @click="emit('navigate', dep)">
               {{ itemId(ctx.project, lookup(dep)) }} {{ lookup(dep).subject || dep }}
             </button>
-            <button v-if="data.can.write" class="lucide-x size-4 text-ink-gray-4 opacity-0 group-hover:opacity-100" @click="removeDep(dep)" />
+            <button v-if="data.can.write" class="lucide-x size-4 text-ink-gray-5 opacity-0 group-hover:opacity-100" @click="removeDep(dep)" />
           </div>
           <Picker v-if="data.can.write" :model-value="null" :options="depOptions" label="Work items" @change="addDep">
             <template #default="{ toggle }">
-              <button class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-5 hover:bg-surface-gray-2" @click="toggle">
+              <button class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" @click="toggle">
                 <span class="lucide-plus size-4" /> Add blocking work item
               </button>
             </template>
@@ -89,7 +89,7 @@
         <section class="mt-6">
           <div class="mb-1 flex items-center gap-2 text-sm font-medium text-ink-gray-7">
             <span class="lucide-paperclip size-4" /> Attachments
-            <span class="text-ink-gray-4">{{ data.attachments.length }}</span>
+            <span class="text-ink-gray-5">{{ data.attachments.length }}</span>
           </div>
           <a
             v-for="file in data.attachments"
@@ -97,14 +97,14 @@
             :href="file.file_url"
             target="_blank"
             class="flex h-8 items-center gap-2 rounded-lg px-2 text-sm text-ink-gray-7 hover:bg-surface-gray-1"
-          ><span class="lucide-file size-4 text-ink-gray-5" /> {{ file.file_name }}</a>
+          ><span class="lucide-file size-4 text-ink-gray-6" /> {{ file.file_name }}</a>
           <FileUploader
             v-if="data.can.write"
             :upload-args="{ doctype: 'Task', docname: item.name, private: true }"
             @success="load"
           >
             <template #default="{ openFileSelector, uploading, progress }">
-              <button class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink-gray-5 hover:bg-surface-gray-2" :disabled="uploading" @click="openFileSelector">
+              <button class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" :disabled="uploading" @click="openFileSelector">
                 <span class="lucide-upload size-4" /> {{ uploading ? `Uploading ${progress}%` : 'Attach a file' }}
               </button>
             </template>
@@ -118,7 +118,7 @@
             <div v-for="event in data.activity" :key="event.name" class="flex gap-2 text-sm">
               <Avatar :label="memberName(event.user)" :image="memberIndex[event.user]?.user_image" size="sm" />
               <div class="min-w-0 flex-1">
-                <div class="text-ink-gray-5">
+                <div class="text-ink-gray-6">
                   <span class="font-medium text-ink-gray-8">{{ memberName(event.user) }}</span>
                   <template v-if="event.kind === 'change'">
                     <span v-for="(c, i) in event.changes" :key="i">
@@ -126,7 +126,7 @@
                     </span>
                   </template>
                   <template v-else-if="event.kind === 'event'"> {{ stripHtml(event.content) }}</template>
-                  <span class="ml-1 text-xs text-ink-gray-4">{{ timeAgo(event.at) }}</span>
+                  <span class="ml-1 text-xs text-ink-gray-5">{{ timeAgo(event.at) }}</span>
                 </div>
                 <div v-if="event.kind === 'comment'" class="prose-sm mt-1 rounded-md border border-outline-gray-1 bg-surface-gray-1 px-3 py-2" v-html="event.content" />
               </div>
@@ -155,7 +155,7 @@
       >
         <div class="mb-2 text-sm font-medium text-ink-gray-7">Properties</div>
         <ItemProps :item="item" vertical @save="save" />
-        <div class="mt-4 text-xs text-ink-gray-4">
+        <div class="mt-4 text-xs text-ink-gray-5">
           Created by {{ memberName(item.owner) }} · {{ timeAgo(item.creation) }}<br />
           Updated {{ timeAgo(item.modified) }}
         </div>

@@ -9,8 +9,8 @@
       <LinkInput v-if="editing" :doctype="doctype" :initial="modelValue || ''" @commit="commit" @cancel="editing = false" />
       <template v-else>
         <span v-if="modelValue" class="flex-1 truncate text-ink-gray-9">{{ modelValue }}</span>
-        <span v-else class="flex-1 text-ink-gray-4">{{ placeholder || 'Select…' }}</span>
-        <button v-if="modelValue && !disabled" class="text-ink-gray-4 hover:text-ink-red-6" title="Clear" @click.stop="$emit('update:modelValue', '')">
+        <span v-else class="flex-1 text-ink-gray-5">{{ placeholder || 'Select…' }}</span>
+        <button v-if="modelValue && !disabled" class="text-ink-gray-5 hover:text-ink-red-6" title="Clear" @click.stop="$emit('update:modelValue', '')">
           <Icon name="close" :size="11" />
         </button>
       </template>

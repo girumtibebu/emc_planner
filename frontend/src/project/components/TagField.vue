@@ -12,16 +12,16 @@
     <template v-else>
       <span v-for="v in values" :key="v" class="inline-flex h-6 items-center gap-1 rounded-full border border-outline-gray-2 bg-surface-base pe-1 ps-2 text-xs text-ink-gray-8">
         {{ labelOf(v) }}
-        <button v-if="!disabled" type="button" class="rounded-full p-0.5 text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-8" :title="`Remove ${labelOf(v)}`" @click.stop="remove(v)">
+        <button v-if="!disabled" type="button" class="rounded-full p-0.5 text-ink-gray-6 hover:bg-surface-gray-3 hover:text-ink-gray-8" :title="`Remove ${labelOf(v)}`" @click.stop="remove(v)">
           <span class="lucide-x block size-3" />
         </button>
       </span>
       <Dropdown v-if="!disabled && addOptions.length" :options="addOptions" placement="left">
-        <button type="button" class="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-outline-gray-3 px-2 text-xs text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-8" title="Add a tag">
+        <button type="button" class="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-outline-gray-3 px-2 text-xs text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-8" title="Add a tag">
           <span class="lucide-plus size-3" />{{ values.length ? '' : 'Add tag' }}
         </button>
       </Dropdown>
-      <span v-if="!values.length && disabled" class="text-sm text-ink-gray-4">Empty</span>
+      <span v-if="!values.length && disabled" class="text-sm text-ink-gray-5">Empty</span>
     </template>
   </div>
 </template>
@@ -59,7 +59,7 @@ function remove(v) {
 function chipClass(empty) {
   return [
     'inline-flex h-6 items-center rounded-full border px-2 text-xs',
-    empty ? 'border-dashed border-outline-gray-3 text-ink-gray-4' : 'border-outline-gray-2 bg-surface-base text-ink-gray-8',
+    empty ? 'border-dashed border-outline-gray-3 text-ink-gray-5' : 'border-outline-gray-2 bg-surface-base text-ink-gray-8',
     'hover:bg-surface-gray-2',
   ]
 }

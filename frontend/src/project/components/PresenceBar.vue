@@ -1,6 +1,6 @@
 <template>
   <!-- who else is on this view, and who is editing it right now -->
-  <div v-if="others.length" class="flex items-center gap-2 text-xs text-ink-gray-5">
+  <div v-if="others.length" class="flex items-center gap-2 text-xs text-ink-gray-6">
     <span v-if="editing.length" class="inline-flex items-center gap-1 text-ink-green-4">
       <span class="size-1.5 rounded-full bg-current" />{{ editingNames }} editing
     </span>

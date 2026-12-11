@@ -18,7 +18,7 @@
             {{ name }}
           </button>
         </div>
-        <p class="mb-1 px-1 text-xs text-ink-gray-5">Tick to show · drag to reorder · saved for you on every device</p>
+        <p class="mb-1 px-1 text-xs text-ink-gray-6">Tick to show · drag to reorder · saved for you on every device</p>
         <ul class="max-h-80 overflow-auto">
           <li
             v-for="col in ordered"
@@ -31,7 +31,7 @@
             @drop.prevent="dropOn(col.key)"
             @dragend="dragKey = null"
           >
-            <span class="lucide-grip-vertical size-3.5" :class="isShown(col.key) && col.key !== 'description' ? 'cursor-grab text-ink-gray-4' : 'invisible'" />
+            <span class="lucide-grip-vertical size-3.5" :class="isShown(col.key) && col.key !== 'description' ? 'cursor-grab text-ink-gray-5' : 'invisible'" />
             <input
               :id="'cp-col-' + col.key"
               type="checkbox"
@@ -41,7 +41,7 @@
               @change="toggle(col.key)"
             />
             <label :for="'cp-col-' + col.key" class="flex-1 cursor-pointer text-ink-gray-8">{{ col.label }}</label>
-            <span v-if="col.applies_to !== 'Both'" class="text-[11px] text-ink-gray-5">{{ col.applies_to === 'Client lines' ? 'client' : 'cost' }}</span>
+            <span v-if="col.applies_to !== 'Both'" class="text-2xs text-ink-gray-6">{{ col.applies_to === 'Client lines' ? 'client' : 'cost' }}</span>
           </li>
         </ul>
       </div>

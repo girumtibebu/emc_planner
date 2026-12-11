@@ -7,7 +7,7 @@
     >
       <span class="size-1.5 rounded-full bg-surface-gray-6" />
       {{ label }}
-      <button v-if="!disabled" class="lucide-x size-3 text-ink-gray-4 hover:text-ink-gray-7" @click="remove(label)" />
+      <button v-if="!disabled" class="lucide-x size-3 text-ink-gray-5 hover:text-ink-gray-7" @click="remove(label)" />
     </span>
     <TextInput
       v-if="!disabled"

@@ -3,7 +3,7 @@
     <section class="grid gap-3">
       <div>
         <h3 class="text-base font-medium text-ink-gray-9">Theme</h3>
-        <p class="text-sm text-ink-gray-5">Switch between light, dark, or system theme.</p>
+        <p class="text-sm text-ink-gray-6">Switch between light, dark, or system theme.</p>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
@@ -27,7 +27,7 @@
     <section class="grid gap-3 border-t border-outline-gray-1 pt-6">
       <div>
         <h3 class="text-base font-medium text-ink-gray-9">Layout</h3>
-        <p class="text-sm text-ink-gray-5">Choose whether technical pages use the full screen width, or the narrower desk width.</p>
+        <p class="text-sm text-ink-gray-6">Choose whether technical pages use the full screen width, or the narrower desk width.</p>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button

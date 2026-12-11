@@ -9,9 +9,9 @@
 
     <table class="mt-1 w-full border-separate border-spacing-0 text-sm">
       <thead class="sticky top-0 z-20 bg-surface-base">
-        <tr class="text-left text-xs text-ink-gray-5">
-          <th class="w-8 border-b border-outline-gray-1" />
-          <th v-for="col in columns" :key="col.key" class="border-b border-outline-gray-1 px-2 py-2 font-medium" :style="{ minWidth: col.width }">
+        <tr class="text-left text-xs text-ink-gray-6">
+          <th class="w-8 border-b border-outline-gray-1 bg-surface-base md:sticky md:left-0 md:z-30" />
+          <th v-for="(col, i) in columns" :key="col.key" class="border-b border-outline-gray-1 bg-surface-base px-2 py-2 font-medium" :class="i === 0 && 'md:sticky md:left-8 md:z-30'" :style="{ minWidth: col.width }">
             {{ col.label }}
           </th>
           <th class="w-8 border-b border-outline-gray-1" />
@@ -29,23 +29,24 @@
           class="group"
           :class="clashes[item.name] ? 'bg-surface-red-1/50' : 'hover:bg-surface-gray-1'"
         >
-          <td class="border-b border-outline-gray-1 pl-3">
+          <td class="border-b border-outline-gray-1 bg-surface-base pl-3 group-hover:bg-surface-gray-1 md:sticky md:left-0 md:z-10">
             <Checkbox
               v-if="canWrite"
               class="opacity-0 group-hover:opacity-100"
               :class="selected.includes(item.name) && 'opacity-100'"
               :model-value="selected.includes(item.name)"
+              :aria-label="`Select ${item.subject}`"
               @update:model-value="(v) => emit('select', item.name, v)"
             />
           </td>
-          <td v-for="col in columns" :key="col.key" class="border-b border-outline-gray-1 px-1 py-0.5">
+          <td v-for="(col, i) in columns" :key="col.key" class="border-b border-outline-gray-1 px-1 py-0.5" :class="i === 0 && 'bg-surface-base group-hover:bg-surface-gray-1 md:sticky md:left-8 md:z-10'">
             <!-- id: opens the item -->
-            <button v-if="col.key === 'id'" class="px-1 text-xs text-ink-gray-5 hover:text-ink-gray-8 hover:underline" @click="emit('open', item)">
+            <button v-if="col.key === 'id'" class="px-1 text-xs text-ink-gray-6 hover:text-ink-gray-8 hover:underline" @click="emit('open', item)">
               {{ itemId(ctx.project, item) }}
             </button>
             <div v-else-if="col.key === 'subject'" class="flex items-center gap-1">
-              <input :value="item.subject" :disabled="!canWrite" class="cell font-medium" @change="(e) => e.target.value.trim() && save(item, { subject: e.target.value.trim() })" />
-              <button class="rounded p-1 text-ink-gray-4 opacity-0 hover:bg-surface-gray-2 group-hover:opacity-100" title="Open" @click="emit('open', item)">
+              <input :value="item.subject" :disabled="!canWrite" :title="item.subject" aria-label="Title" class="cell font-medium" @change="(e) => e.target.value.trim() && save(item, { subject: e.target.value.trim() })" />
+              <button class="rounded p-1 text-ink-gray-5 opacity-0 hover:bg-surface-gray-2 group-hover:opacity-100" title="Open" @click="emit('open', item)">
                 <span class="lucide-panel-right-open block size-4" />
               </button>
             </div>
@@ -111,7 +112,7 @@
         </tr>
       </tbody>
     </table>
-    <div v-if="!items.length" class="p-10 text-center text-sm text-ink-gray-5">Nothing in this list yet. Add the first row above.</div>
+    <div v-if="!items.length" class="p-10 text-center text-sm text-ink-gray-6">Nothing in this list yet. Add the first row above.</div>
   </div>
 </template>
 
@@ -206,6 +207,6 @@ function plusHour(v) {
 
 <style scoped>
 .cell {
-  @apply h-10 w-full min-w-0 border-0 bg-transparent px-2 text-sm text-ink-gray-8 placeholder:text-ink-gray-4 focus:bg-surface-base focus:outline-none focus:ring-1 focus:ring-inset focus:ring-outline-gray-3 disabled:opacity-80;
+  @apply h-10 w-full min-w-0 border-0 bg-transparent px-2 text-sm text-ink-gray-8 placeholder:text-ink-gray-5 focus:bg-surface-base focus:outline-none focus:ring-1 focus:ring-inset focus:ring-outline-gray-3 disabled:opacity-80;
 }
 </style>

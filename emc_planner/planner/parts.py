@@ -129,6 +129,7 @@ def check_parts(parts):
 @frappe.whitelist()
 def new_project_options():
 	"""What the New project and Set up project dialogs offer."""
+	frappe.has_permission("Project", "read", throw=True)
 	return {
 		"templates": frappe.get_all(
 			"EMC Planner Template", fields=["name", "template_name", "project_type", "description", "owner"], order_by="template_name asc"
@@ -275,6 +276,12 @@ def add_part(project, part):
 @frappe.whitelist()
 def list_templates(project=None):
 	"""What the New list screen offers: per list type, a blank list and the type's templates, for this project's company."""
+	if project:
+		from emc_planner.planner.api import check_project
+
+		check_project(project)
+	else:
+		frappe.has_permission("Project", "read", throw=True)
 	company = project_company(project) if project else None
 	types = frappe.get_all("EMC Planner List Type", fields=["name", "short_name", "icon", "description"], order_by="creation asc")
 	templates = frappe.get_all("EMC Planner List Template", fields=["name", "list_type", "department", "icon", "description", "show_for_company"], order_by="creation asc")

@@ -2,7 +2,7 @@
   <!-- One picker for every "new" window: a title, filters by category and tag, and cards that scroll -->
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">
     <h1 class="flex items-center gap-2 text-base font-semibold text-ink-gray-9">
-      <ItemIcon :icon="icon" class="size-4 text-ink-gray-5" />{{ title }}
+      <ItemIcon :icon="icon" class="size-4 text-ink-gray-6" />{{ title }}
     </h1>
     <div v-if="categoryOptions.length || tagOptions.length" class="grid gap-2 md:grid-cols-2">
       <Combobox v-if="categoryOptions.length" v-model="category" :options="categoryOptions" placeholder="Filter by category" />
@@ -13,7 +13,7 @@
       <button type="button" class="tile" :disabled="!canWrite" @click="emit('blank')">
         <ItemIcon icon="lucide-file-text" class="size-7" />
         <span class="font-medium text-ink-gray-8">{{ blankTitle }}</span>
-        <span class="text-sm text-ink-gray-5">{{ blankDescription }}</span>
+        <span class="text-sm text-ink-gray-6">{{ blankDescription }}</span>
       </button>
       </template>
       <div
@@ -25,7 +25,7 @@
       >
         <ItemIcon :icon="c.icon || 'lucide-file-text'" class="size-7" />
         <span class="font-medium text-ink-gray-8">{{ c.title }}</span>
-        <span class="line-clamp-2 text-sm text-ink-gray-5">{{ c.description }}</span>
+        <span class="line-clamp-2 text-sm text-ink-gray-6">{{ c.description }}</span>
         <Button
           v-if="canDelete && c.removable"
           class="absolute right-2 top-2"
@@ -36,7 +36,7 @@
           @click.stop="emit('remove', c.key)"
         />
       </div>
-      <p v-if="!visible.length" class="col-span-full py-6 text-center text-sm text-ink-gray-5">No templates match.</p>
+      <p v-if="!visible.length" class="col-span-full py-6 text-center text-sm text-ink-gray-6">No templates match.</p>
     </div>
   </div>
 </template>

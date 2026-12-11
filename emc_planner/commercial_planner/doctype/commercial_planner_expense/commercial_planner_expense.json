@@ -22,7 +22,8 @@
    "label": "Commercial Planner",
    "options": "Commercial Planner",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "search_index": 1
   },
   {
    "fieldname": "row_key",
@@ -85,5 +86,6 @@
    "export": 1,
    "delete": 1
   }
- ]
+ ],
+ "modified": "2026-12-11 18:00:00.000000"
 }
