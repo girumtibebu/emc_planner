@@ -2,6 +2,42 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 0.2.0
+
+Security fixes, a UX and accessibility pass on both planners, and the planners now work on ERPNext 16.
+
+### Added
+
+- Planner templates, datasheets, and page categories ship with the app.
+- A patch copies old planner plans and pages into emc_planner.
+- A "Page not found" page for unknown planner links. The bare `/commercial-planning` link opens the Commercial Planner list.
+- Database indexes on the project and page link fields that the planners filter on. Run `bench migrate` to create them.
+- The cost grid tells screen readers which cell is selected and its value.
+
+### Changed
+
+- Keyboard users can reach list titles, sidebar rows, and every icon button, and see where the focus is. Controls have accessible names.
+- Muted text is darker for contrast. Font sizes use the type scale.
+- The first column stays in view in the project, finance, and sourcing tables.
+- The plan stats are one compact strip. The billing stats line up under them.
+- On short or narrow screens, the plan header wraps and scrolls away.
+- Kanban shows "No type" first. Timeline and Calendar open where the work is.
+- Dark mode: the grid colours and the logo follow the theme.
+- Tests and fixtures are ported to ERPNext 16. `crm` is a declared dependency.
+
+### Fixed
+
+- A share link token sent as a filter list no longer opens a share.
+- The planner home lists only the projects that the user may read.
+- The template and new-project calls check Project read permission.
+- Page and grid scrolling, the frozen grid header, and the phone menu drawer.
+- The activity feed shows each user's latest open of a plan only once.
+
+### Removed
+
+- The old root `emc_planner/api.py`.
+- The old Commercial bundle, its www pages, `package-lock.json`, and unused Vue files.
+
 ## 0.1.0
 
 First version with the project planner and the commercial planner in one app.
