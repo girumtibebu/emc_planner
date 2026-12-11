@@ -122,18 +122,19 @@
         <section class="mt-8">
           <div class="mb-3 text-sm font-medium text-ink-gray-7">Activity</div>
           <div class="flex flex-col gap-3">
-            <div v-for="event in data.activity" :key="event.name" class="flex gap-2 text-sm">
-              <Avatar :label="memberName(event.user)" :image="memberIndex[event.user]?.user_image" size="sm" />
+            <div v-for="event in timeline" :key="event.name" class="flex gap-2 text-sm">
+              <Avatar :label="who(event)" :image="memberIndex[event.user]?.user_image" size="sm" />
               <div class="min-w-0 flex-1">
                 <div class="text-ink-gray-6">
-                  <span class="font-medium text-ink-gray-8">{{ memberName(event.user) }}</span>
+                  <span class="font-medium text-ink-gray-8">{{ who(event) }}</span>
                   <template v-if="event.kind === 'change'">
                     <span v-for="(c, i) in event.changes" :key="i">
                       {{ i ? ',' : '' }} set {{ c.field }} to <span class="text-ink-gray-8">{{ changeValue(c) }}</span>
                     </span>
                   </template>
-                  <template v-else-if="event.kind === 'event'"> {{ stripHtml(event.content) }}</template>
-                  <span class="ml-1 text-xs text-ink-gray-5">{{ timeAgo(event.at) }}</span>
+                  <template v-else-if="event.kind === 'event'">{{ ' ' + stripHtml(event.content) }}</template>
+                  <template v-else-if="event.kind === 'stamp'">{{ ' ' + event.text }}</template>
+                  <span class="ml-1 text-xs text-ink-gray-6" :title="exactTime(event.at)">· {{ timeAgo(event.at) }}</span>
                 </div>
                 <div v-if="event.kind === 'comment'" class="prose-sm mt-1 rounded-md border border-outline-gray-1 bg-surface-gray-1 px-3 py-2" v-html="event.content" />
               </div>
@@ -175,7 +176,7 @@ import StateIcon from './StateIcon.vue'
 import { api } from '../api'
 import { ctx, fail, memberIndex, memberName, stateIndex, stateOf, typeIndex } from '../store'
 import { confirmAction } from '../confirm'
-import { formatDate, itemId, timeAgo } from '../utils'
+import { formatDate, itemId, timeAgo, toDate } from '../utils'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -207,6 +208,18 @@ const parentLabel = computed(() => {
   const parent = lookup(item.value.parent_task)
   return parent.subject ? `${itemId(ctx.project, parent)} ${parent.subject}` : item.value.parent_task
 })
+// as in the Frappe desk timeline: "created this" first, "last edited this" last
+const timeline = computed(() => {
+  const it = item.value
+  const stamp = (name, user, userName, text, at) => ({ name, kind: 'stamp', user, user_name: userName, text, at })
+  const events = [stamp('created', it.owner, it.owner_name, 'created this', it.creation), ...data.value.activity]
+  if (toDate(it.modified) - toDate(it.creation) > 60000) {
+    events.push(stamp('edited', it.modified_by, it.modified_by_name, 'last edited this', it.modified))
+  }
+  return events
+})
+const who = (event) => event.user_name || memberName(event.user)
+const exactTime = (value) => toDate(value)?.toLocaleString() || ''
 const doneSubs = computed(() => data.value.sub_items.filter((s) => s.status === 'Completed').length)
 const depOptions = computed(() =>
   props.items
