@@ -34,7 +34,14 @@ window.planner_overlay = {
 };
 
 window.addEventListener("message", (e) => {
-	if (e.origin === window.location.origin && e.data?.type === "cp:close") window.planner_overlay.close();
+	if (e.origin !== window.location.origin) return;
+	if (e.data?.type === "cp:close") window.planner_overlay.close();
+	// a linked document: show it in the desk under the overlay
+	const { doctype, name } = e.data?.type === "planner:open-doc" ? e.data : {};
+	if (typeof doctype === "string" && typeof name === "string" && doctype && name) {
+		window.planner_overlay.close();
+		frappe.set_route("Form", doctype, name);
+	}
 });
 
 // The planner moves between pages inside the frame (e.g. Commercial -> Technical) without telling the desk:

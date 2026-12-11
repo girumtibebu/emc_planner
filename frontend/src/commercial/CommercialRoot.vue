@@ -66,8 +66,9 @@ function goToDesk() {
   window.location.href = target ? deskPath(target.doctype, target.name) : '/desk'
 }
 
-/** Linked documents open in Desk, in a new tab. */
+/** A linked document opens in the desk: under the overlay when the planner is one, else in a new tab. */
 function openPanel(doctype, name) {
+  if (embedded) return window.parent.postMessage({ type: 'planner:open-doc', doctype, name }, window.location.origin)
   window.open(deskPath(doctype, name), '_blank')
 }
 

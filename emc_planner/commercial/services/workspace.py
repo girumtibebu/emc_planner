@@ -177,7 +177,8 @@ def pick_columns(doc, all_versions, requested):
 	return sorted((by_name[name] for name in chosen), key=lambda ver: ver.version_no)
 
 
-LINKED = (("Quotation", "quotation"), ("Sales Order", "sales_order"), ("Project", "project"))
+# the sales documents a plan follows; the project lives in the technical planner
+LINKED = (("Quotation", "quotation"), ("Sales Order", "sales_order"))
 
 
 def linked_documents(doc):
@@ -190,12 +191,13 @@ def linked_documents(doc):
 	return found
 
 
-# every document type a plan can follow: those carrying the project, the plan's own links, and the rows' links
+# the commercial documents of a deal: sales, purchasing and money. Found through the deal's project and the
+# plan's rows; project records (Project, Task, Timesheet, Expense Claim) belong to the technical planner.
 DOCUMENT_TYPES = [
 	"Request for Quotation", "Supplier Quotation", "Material Request", "Purchase Order", "Purchase Receipt",
-	"Purchase Invoice", "Delivery Note", "Sales Invoice", "Payment Entry", "Journal Entry", "Timesheet",
-	"Expense Claim", "Task",
+	"Purchase Invoice", "Delivery Note", "Sales Invoice", "Payment Entry", "Journal Entry",
 ]
+COMMERCIAL_TYPES = {"CRM Deal", "Quotation", "Sales Order", *DOCUMENT_TYPES}
 
 
 def status_of(doctype, name):
@@ -207,7 +209,7 @@ def documents_of(doc):
 	found, seen = [], set()
 
 	def add(doctype, name):
-		if not name or (doctype, name) in seen or not frappe.db.exists(doctype, name):
+		if doctype not in COMMERCIAL_TYPES or not name or (doctype, name) in seen or not frappe.db.exists(doctype, name):
 			return
 		seen.add((doctype, name))
 		found.append({"doctype": doctype, "name": name, "status": status_of(doctype, name)})
@@ -215,7 +217,6 @@ def documents_of(doc):
 	add("CRM Deal", doc.get("crm_deal"))
 	add("Quotation", doc.get("quotation"))
 	add("Sales Order", doc.get("sales_order"))
-	add("Project", doc.get("project"))
 	for doctype in DOCUMENT_TYPES:
 		if not frappe.db.exists("DocType", doctype):  # an app this site does not have
 			continue

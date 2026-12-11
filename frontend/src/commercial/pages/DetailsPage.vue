@@ -18,7 +18,7 @@
           <dd><Badge :label="ws.plan.current_stage" theme="blue" size="sm" /> <Badge :label="ws.plan.status" theme="gray" size="sm" /></dd>
           <dt class="text-ink-gray-6">Linked</dt>
           <dd class="flex flex-col gap-1">
-            <a v-for="doc in details.linked" :key="doc.name" :href="deskPath(doc.doctype, doc.name)" class="text-ink-blue-6 hover:underline">
+            <a v-for="doc in details.linked" :key="doc.name" :href="deskPath(doc.doctype, doc.name)" class="text-ink-blue-6 hover:underline" @click.prevent="openPanel(doc.doctype, doc.name)">
               {{ doc.doctype }} {{ doc.name }} <span v-if="doc.status" class="text-ink-gray-6">· {{ doc.status }}</span>
             </a>
             <span v-if="!details.linked.length" class="text-ink-gray-6">Nothing linked yet.</span>
@@ -115,7 +115,7 @@ import { api } from '../api'
 import { fullDate, timeAgo } from '../format'
 import { readError } from '../useWorkspace'
 
-const { ws, planName, deskPath } = inject('cp')
+const { ws, planName, deskPath, openPanel } = inject('cp')
 
 const details = ref(null)
 const assignee = ref('')

@@ -5,7 +5,7 @@
       <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 class="text-lg font-semibold text-ink-gray-9">Documents</h2>
-          <p class="text-sm text-ink-gray-6">Everything this plan follows, from quotation to payment.</p>
+          <p class="text-sm text-ink-gray-6">The deal's sales and purchase documents, from quotation to payment.</p>
         </div>
         <div class="flex items-center gap-2 text-sm text-ink-gray-6">
           <span class="rounded-full bg-surface-gray-2 px-2.5 py-1">{{ documents.length }} linked</span>
@@ -26,10 +26,13 @@
           <span class="text-xs text-ink-gray-5">{{ group.items.length }}</span>
         </div>
         <div class="grid gap-2 md:grid-cols-2">
-          <article
+          <button
             v-for="doc in group.items"
             :key="doc.doctype + doc.name"
-            class="group flex items-center gap-3 rounded-xl border border-outline-gray-2 bg-surface-base px-4 py-3 shadow-2xs transition-colors hover:border-outline-gray-4"
+            type="button"
+            class="group flex items-center gap-3 rounded-xl border border-outline-gray-2 bg-surface-base px-4 py-3 text-left shadow-2xs transition-colors hover:border-outline-gray-4"
+            :title="`Open ${doc.name} in the desk`"
+            @click="openPanel(doc.doctype, doc.name)"
           >
             <div class="min-w-0 flex-1">
               <div class="truncate font-mono text-sm font-medium text-ink-gray-9">{{ doc.name }}</div>
@@ -43,17 +46,8 @@
                 </span>
               </div>
             </div>
-            <a
-              :href="deskPath(doc.doctype, doc.name)"
-              target="_blank"
-              rel="noopener"
-              class="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-gray-6 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-9"
-              :title="`Open ${doc.name} in the desk`"
-              :aria-label="`Open ${doc.name} in the desk`"
-            >
-              <span class="lucide-external-link size-4" />
-            </a>
-          </article>
+            <span class="lucide-external-link size-4 shrink-0 text-ink-gray-5 group-hover:text-ink-gray-8" />
+          </button>
         </div>
       </section>
     </div>
@@ -63,11 +57,11 @@
 <script setup>
 import { computed, inject } from 'vue'
 
-const { ws, deskPath } = inject('cp')
+const { ws, openPanel } = inject('cp')
 const documents = computed(() => ws.value?.plan?.documents || [])
 
 // the document types in the order a job moves through them
-const ORDER = ['CRM Deal', 'Quotation', 'Project', 'Sales Order', 'Task', 'Material Request', 'Request for Quotation', 'Supplier Quotation', 'Purchase Order', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Sales Invoice', 'Payment Entry', 'Journal Entry', 'Timesheet', 'Expense Claim']
+const ORDER = ['CRM Deal', 'Quotation', 'Sales Order', 'Material Request', 'Request for Quotation', 'Supplier Quotation', 'Purchase Order', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Sales Invoice', 'Payment Entry', 'Journal Entry']
 
 const groups = computed(() => {
   const byType = new Map()
