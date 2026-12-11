@@ -1,5 +1,5 @@
 <template>
-  <div class="flex h-full min-h-0">
+  <div class="relative flex h-full min-h-0">
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- header -->
       <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-4">
@@ -114,7 +114,7 @@
     </div>
 
     <!-- side peek -->
-    <aside v-if="peek" class="w-[38rem] max-w-[60vw] shrink-0 border-l border-outline-gray-1 bg-surface-base shadow-xl">
+    <aside v-if="peek" class="w-[38rem] max-w-[60vw] shrink-0 border-l border-outline-gray-1 bg-surface-base shadow-xl [@media(max-width:1535px)]:absolute [@media(max-width:1535px)]:inset-y-0 [@media(max-width:1535px)]:right-0 [@media(max-width:1535px)]:z-20">
       <ItemDetail
         :name="peek"
         :items="items"

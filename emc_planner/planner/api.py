@@ -312,6 +312,7 @@ def get_item(name):
 	item = load_item(name)
 	item["description"] = doc.description
 	item["project"] = doc.project
+	item["owner_name"] = frappe.utils.get_fullname(doc.owner)
 	sub = frappe.get_list("Task", filters={"parent_task": name}, fields=ITEM_FIELDS, order_by="ep_sort_order asc, ep_sequence asc")  # as in the list
 	return {
 		"item": item,

@@ -111,6 +111,13 @@
           </FileUploader>
         </section>
 
+        <ItemProperties
+          :item="item"
+          class="mt-6 border-t border-outline-gray-1 pt-5"
+          :class="mode !== 'peek' && 'md:hidden'"
+          @save="save"
+        />
+
         <!-- activity -->
         <section class="mt-8">
           <div class="mb-3 text-sm font-medium text-ink-gray-7">Activity</div>
@@ -148,17 +155,9 @@
         </section>
       </div>
 
-      <!-- properties -->
-      <aside
-        class="shrink-0 px-4 py-5"
-        :class="mode === 'peek' ? 'border-t border-outline-gray-1' : 'border-t border-outline-gray-1 md:w-80 md:overflow-y-auto md:border-l md:border-t-0'"
-      >
-        <div class="mb-2 text-sm font-medium text-ink-gray-7">Properties</div>
-        <ItemProps :item="item" vertical @save="save" />
-        <div class="mt-4 text-xs text-ink-gray-5">
-          Created by {{ memberName(item.owner) }} · {{ timeAgo(item.creation) }}<br />
-          Updated {{ timeAgo(item.modified) }}
-        </div>
+      <!-- wide page: properties in their own column -->
+      <aside v-if="mode !== 'peek'" class="hidden shrink-0 border-l border-outline-gray-1 px-4 py-5 md:block md:w-80 md:overflow-y-auto">
+        <ItemProperties :item="item" @save="save" />
       </aside>
     </div>
   </div>
@@ -169,6 +168,7 @@ import PresenceBar from './PresenceBar.vue'
 import { computed, ref, watch } from 'vue'
 import { Avatar, Button, Dropdown, FileUploader, LoadingIndicator, TextEditor, Tooltip, toast } from 'frappe-ui'
 import ItemProps from './ItemProps.vue'
+import ItemProperties from './ItemProperties.vue'
 import Picker from './Picker.vue'
 import QuickAdd from './QuickAdd.vue'
 import StateIcon from './StateIcon.vue'
