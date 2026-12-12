@@ -10,6 +10,7 @@
   "project_company",
   "description",
   "tags",
+  "icon",
   "parts",
   "snapshot"
  ],
@@ -50,6 +51,12 @@
    "description": "One tag per line."
   },
   {
+   "fieldname": "icon",
+   "fieldtype": "Data",
+   "label": "Icon",
+   "description": "A Lucide icon for the template's card, with its colour after #"
+  },
+  {
    "fieldname": "parts",
    "fieldtype": "JSON",
    "label": "Parts",
@@ -64,7 +71,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-12 18:00:00.000000",
+ "modified": "2026-12-12 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner Template",

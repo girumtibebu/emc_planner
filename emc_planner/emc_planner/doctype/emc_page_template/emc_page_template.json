@@ -10,6 +10,7 @@
   "category",
   "page_category",
   "tags",
+  "icon",
   "col1",
   "is_default",
   "is_active",
@@ -60,6 +61,12 @@
    "fieldtype": "Small Text",
    "label": "Tags",
    "description": "One tag per line."
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Data",
+   "label": "Icon",
+   "description": "A Lucide icon for the template's card, with its colour after #"
   },
   {
    "fieldname": "col1",
@@ -118,7 +125,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-20 23:00:00.000000",
+ "modified": "2026-12-12 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Page Template",

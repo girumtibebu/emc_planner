@@ -32,7 +32,7 @@ onMounted(async () => {
     cards.value = templates.map((t) => ({
       key: t.name,
       title: t.template_name,
-      icon: t.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen',
+      icon: t.icon || (t.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen'),
       description: t.description,
       category: t.page_category,
       tags: tagList(t.tags),

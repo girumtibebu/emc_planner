@@ -49,13 +49,13 @@ def require_manager():
 
 
 @frappe.whitelist(methods=["POST"])
-def save_as_template(project, title=None, description=None, replace=None, tags=None):
+def save_as_template(project, title=None, description=None, replace=None, tags=None, icon=None):
 	"""Keep this project's board as a template new projects can start from, or as the new
 	content of an existing template (replace: its name; its title stays, the description too if none is given)."""
 	require_manager()
 	check_project(project)
 	frappe.has_permission("Project", "create", throw=True)
-	from emc_planner.planner.library import clean_tags, remember_tags
+	from emc_planner.planner.library import clean_icon, clean_tags, remember_tags
 
 	tags = clean_tags(frappe.parse_json(tags) if isinstance(tags, str) and tags.startswith("[") else tags) if tags is not None else None
 	remember_tags(tags)
@@ -68,6 +68,8 @@ def save_as_template(project, title=None, description=None, replace=None, tags=N
 			doc.description = description.strip()
 		if tags is not None:
 			doc.tags = tags
+		if icon is not None:
+			doc.icon = clean_icon(icon)
 		doc.save()
 		frappe.db.set_value("Project", project, "ep_template", doc.name)
 		return doc.name
@@ -83,6 +85,7 @@ def save_as_template(project, title=None, description=None, replace=None, tags=N
 			"template_name": title,
 			"description": (description or "").strip(),
 			"tags": tags,
+			"icon": clean_icon(icon),
 			"project_type": frappe.db.get_value("Project", project, "project_type"),
 			"parts": frappe.as_json(board["parts"], indent=None),
 			"snapshot": frappe.as_json(board, indent=None),

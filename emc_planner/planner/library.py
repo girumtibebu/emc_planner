@@ -52,10 +52,10 @@ def get_library():
 		"tags": template_tags(),
 		"page_templates": frappe.get_all(
 			"EMC Page Template",
-			fields=["name", "template_name", "kind", "category", "page_category", "tags", "is_active", "description", "content"],
+			fields=["name", "template_name", "kind", "category", "page_category", "tags", "icon", "is_active", "description", "content"],
 			order_by="kind asc, template_name asc",
 		),
-		"project_templates": frappe.get_all("EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags"], order_by="template_name asc"),
+		"project_templates": frappe.get_all("EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags", "icon"], order_by="template_name asc"),
 		"item_templates": list_item_templates(),
 		"project_types": frappe.get_all("Project Type", pluck="name", order_by="name asc"),
 		"list_type_names": [t.name for t in types],
@@ -149,7 +149,8 @@ def save_list_template(data):
 		doc = frappe.get_doc({"doctype": "EMC Planner List Template", "template_name": name, "list_type": d["list_type"]})
 	doc.department = (d.get("department") or "").strip() or None
 	doc.show_for_company = (d.get("show_for_company") or "").strip() or None
-	doc.icon = (d.get("icon") or "").strip() or None
+	if "icon" in d:
+		doc.icon = clean_icon(d.get("icon"))
 	doc.description = (d.get("description") or "").strip() or None
 	if "tags" in d:
 		doc.tags = clean_tags(d.get("tags"))
@@ -231,18 +232,28 @@ TAG_KINDS = {"page": "EMC Page Template", "item": "EMC Planner Item Template", "
 
 
 @frappe.whitelist(methods=["POST"])
-def set_template_tags(kind, name, tags):
-	"""Tag a template from its card: kind is page, item, list or project."""
+def set_template_props(kind, name, tags=None, icon=None):
+	"""Set a template's tags and icon from the library: kind is page, item, list or project.
+	A value left out stays; an empty icon clears it."""
 	_manager()
 	doctype = TAG_KINDS.get(kind)
 	if not doctype:
 		frappe.throw(_("Unknown kind of template: {0}").format(kind))
 	if not isinstance(name, str) or not name or not frappe.db.exists(doctype, name):
 		frappe.throw(_("Template {0} not found.").format(name))
-	value = clean_tags(frappe.parse_json(tags) if isinstance(tags, str) and tags.startswith("[") else tags)
-	frappe.db.set_value(doctype, name, "tags", value)
-	remember_tags(value)
-	return (value or "").splitlines()
+	if tags is not None:
+		value = clean_tags(frappe.parse_json(tags) if isinstance(tags, str) and tags.startswith("[") else tags)
+		frappe.db.set_value(doctype, name, "tags", value)
+		remember_tags(value)
+	if icon is not None:
+		frappe.db.set_value(doctype, name, "icon", clean_icon(icon))
+	tags, icon = frappe.db.get_value(doctype, name, ["tags", "icon"])
+	return {"tags": (tags or "").splitlines(), "icon": icon}
+
+
+def clean_icon(value):
+	"""A card's icon: a Lucide name (with "#colour") or an emoji, kept short."""
+	return (value.strip()[:140] or None) if isinstance(value, str) else None
 
 
 def clean_tags(value):
@@ -267,6 +278,8 @@ def save_page_template(data):
 	doc.page_category = d.get("page_category") or None
 	if "tags" in d:
 		doc.tags = clean_tags(d.get("tags"))
+	if "icon" in d:
+		doc.icon = clean_icon(d.get("icon"))
 	doc.is_active = 1 if d.get("is_active", 1) else 0
 	doc.description = (d.get("description") or "").strip() or None
 	doc.content = d.get("content") or ""

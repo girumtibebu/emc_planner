@@ -538,7 +538,7 @@ def page_templates():
 	return frappe.get_all(
 		"EMC Page Template",
 		filters={"is_active": 1},
-		fields=["name", "template_name", "kind", "category", "page_category", "tags", "seeded", "description"],
+		fields=["name", "template_name", "kind", "category", "page_category", "tags", "icon", "seeded", "description"],
 		order_by="kind asc, template_name asc",
 	)
 

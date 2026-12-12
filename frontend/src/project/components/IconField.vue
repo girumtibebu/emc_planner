@@ -13,7 +13,7 @@
     </template>
     <template #default="{ close }">
       <div class="w-80 p-3">
-        <IconPicker :model-value="modelValue" @update:model-value="(v) => (emit('update:modelValue', v), close())" />
+        <IconPicker :model-value="modelValue" @update:model-value="(v) => pick(v, close)" />
       </div>
     </template>
   </Popover>
@@ -23,11 +23,18 @@
 import { Popover } from 'frappe-ui'
 import IconPicker from './IconPicker.vue'
 import ItemIcon from './ItemIcon.vue'
+import { splitIcon } from '../icons'
 
-defineProps({
+const props = defineProps({
   modelValue: { type: String, default: '' },
   fallback: { type: String, default: 'lucide-file-text' },
   size: { type: String, default: 'sm' },
 })
 const emit = defineEmits(['update:modelValue'])
+// a new icon closes the picker; a colour for the same icon keeps it open
+function pick(value, close) {
+  const same = splitIcon(value).name === splitIcon(props.modelValue).name
+  emit('update:modelValue', value)
+  if (!same || !value) close()
+}
 </script>

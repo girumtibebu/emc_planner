@@ -29,7 +29,7 @@ const cards = computed(() =>
   (templates.value || []).map((t) => ({
     key: t.name,
     title: t.name,
-    icon: t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template',
+    icon: t.icon || (t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template'),
     description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
     tags: t.tags,
   })),

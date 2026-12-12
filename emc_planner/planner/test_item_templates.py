@@ -83,12 +83,15 @@ class TestItemTemplates(IntegrationTestCase):
 		from emc_planner.planner import library
 
 		item_templates.save_item_template(self.root, NAME)
-		self.assertEqual(library.set_template_tags("item", NAME, '["_Night", "_Night"]'), ["_Night"])
-		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"), "_Night")
-		self.assertIsNone(library.set_template_tags("item", NAME, "[]") or None)
-		self.assertFalse(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"))
+		got = library.set_template_props("item", NAME, '["_Night", "_Night"]', " lucide-moon#text-ink-blue-7 ")
+		self.assertEqual(got, {"tags": ["_Night"], "icon": "lucide-moon#text-ink-blue-7"})
+		self.assertEqual(library.set_template_props("item", NAME, icon="")["tags"], ["_Night"])  # tags left out stay
+		self.assertIsNone(frappe.db.get_value(item_templates.DOCTYPE, NAME, "icon"))
+		self.assertEqual(library.set_template_props("item", NAME, "[]")["tags"], [])
+		item_templates.save_item_template(self.root, NAME, replace=1, icon="lucide-star")
+		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "icon"), "lucide-star")
 		with self.assertRaises(frappe.ValidationError):
-			library.set_template_tags("Task", NAME, "[]")  # only the four template kinds
+			library.set_template_props("Task", NAME, "[]")  # only the four template kinds
 
 	def test_only_owner_or_manager_deletes(self):
 		item_templates.save_item_template(self.root, NAME)

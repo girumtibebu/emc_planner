@@ -12,8 +12,6 @@
       <TemplateChooser
         v-if="tab === 'pages'"
         title="Page templates"
-        tag-kind="page"
-        :can-tag="ctx.can.manage"
         icon="lucide-file-text"
         :cards="pageCards"
         :show-blank="false"
@@ -27,8 +25,6 @@
           v-for="t in lib.list_types"
           :key="t.name"
           :title="t.name"
-          tag-kind="list"
-          :can-tag="ctx.can.manage"
           :icon="t.icon || 'lucide-package'"
           :cards="listCards(t)"
           :show-blank="false"
@@ -42,13 +38,12 @@
       <template v-else-if="tab === 'items'">
         <TemplateChooser
           title="Work item templates"
-        tag-kind="item"
-        :can-tag="ctx.can.manage"
           icon="lucide-layout-template"
           :cards="itemCards"
           :show-blank="false"
           :can-write="true"
           :can-delete="ctx.can.manage"
+          @pick="(k) => openProps('item', k)"
           @remove="removeItemTemplate"
         />
         <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Save a view from its menu (the bookmark), or a work item from its menu.</p>
@@ -56,13 +51,12 @@
       <TemplateChooser
         v-else
         title="Project templates"
-        tag-kind="project"
-        :can-tag="ctx.can.manage"
         icon="lucide-folder-kanban"
         :cards="projectCards"
         :show-blank="false"
         :can-write="true"
         :can-delete="ctx.can.manage"
+        @pick="(k) => openProps('project', k)"
         @remove="removeProject"
       />
     </div>
@@ -72,6 +66,7 @@
       <template #body-content>
         <div v-if="editPage" class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center gap-2">
+            <IconField v-model="editPage.icon" :fallback="editPage.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen'" />
             <Select v-model="editPage.kind" :options="KINDS" size="sm" class="w-28" />
             <Select
               :model-value="editPage.page_category || ''"
@@ -112,6 +107,7 @@
             <div class="text-sm font-medium text-ink-gray-7">Starter lines of "{{ editList.name }}"</div>
             <datalist id="template-item-options"><option v-for="i in templateItems" :key="i.name" :value="i.name">{{ i.item_name }}</option></datalist>
             <div class="flex flex-wrap gap-2">
+              <IconField v-model="templateDrafts[editList.name].icon" :fallback="drafts[editList.list_type].icon || 'lucide-package'" />
               <TextInput v-model="templateDrafts[editList.name].department" size="sm" placeholder="Department" class="w-44" />
               <Select v-model="templateDrafts[editList.name].show_for_company" :options="companyOptions" size="sm" class="w-64" />
               <TextInput v-model="templateDrafts[editList.name].description" size="sm" placeholder="Description" class="min-w-56 flex-1" />
@@ -139,11 +135,20 @@
             </div>
           </div>
         </div>
+
+        <div v-else-if="editProps" class="flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <IconField v-model="editProps.icon" :fallback="editKind === 'project' ? 'lucide-folder-kanban' : 'lucide-layout-template'" />
+            <span class="text-sm text-ink-gray-6">The card's icon and its colour</span>
+          </div>
+          <TagInput v-model="editProps.tags" />
+        </div>
       </template>
       <template #actions>
         <div class="flex justify-end gap-2">
           <Button label="Close" @click="editOpen = false" />
           <Button v-if="editPage" variant="solid" label="Save" @click="savePage" />
+          <Button v-if="editProps" variant="solid" label="Save" @click="saveProps" />
           <template v-if="editList">
             <Button variant="solid" label="Save type" @click="saveType" />
             <Button variant="solid" label="Save starter lines" @click="saveTemplate(editList.name)" />
@@ -188,12 +193,13 @@ const drafts = reactive({}) // list type name -> editable copy
 const templateDrafts = reactive({}) // list template name -> editable copy
 const editOpen = ref(false)
 const editKey = ref(null)
-const editKind = ref(null) // 'page' | 'list'
+const editKind = ref(null) // 'page' | 'list' | 'item' | 'project'
+const editProps = ref(null) // a work item or project template: its icon and tags
 
 const tagsOf = (t) => tagList(t.tags)
 const editPage = computed(() => (editKind.value === 'page' ? lib.value?.page_templates.find((p) => p.name === editKey.value) : null))
 const editList = computed(() => (editKind.value === 'list' ? lib.value?.list_templates.find((t) => t.name === editKey.value) : null))
-const editTitle = computed(() => editPage.value?.name || (editList.value ? `${editList.value.list_type}: ${editList.value.name}` : ''))
+const editTitle = computed(() => editPage.value?.name || (editList.value ? `${editList.value.list_type}: ${editList.value.name}` : editProps.value ? editKey.value : ''))
 const categoryOptions = computed(() => [
   { value: '', label: 'No category' },
   ...(lib.value?.page_categories || []).map((c) => ({ value: c.name, label: c.name })),
@@ -208,7 +214,7 @@ const pageCards = computed(() =>
   (lib.value?.page_templates || []).map((p) => ({
     key: p.name,
     title: p.name,
-    icon: p.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen',
+    icon: p.icon || (p.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen'),
     description: p.description,
     category: p.page_category,
     tags: tagsOf(p),
@@ -219,7 +225,7 @@ const projectCards = computed(() =>
   (lib.value?.project_templates || []).map((p) => ({
     key: p.name,
     title: p.name,
-    icon: 'lucide-folder-kanban',
+    icon: p.icon || 'lucide-folder-kanban',
     description: [p.project_type, p.description].filter(Boolean).join(' · '),
     tags: tagsOf(p),
     removable: true,
@@ -229,7 +235,7 @@ const itemCards = computed(() =>
   (lib.value?.item_templates || []).map((t) => ({
     key: t.name,
     title: t.name,
-    icon: t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template',
+    icon: t.icon || (t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template'),
     description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
     tags: t.tags,
     removable: true,
@@ -262,7 +268,7 @@ function fill(data) {
   for (const t of data.list_types) drafts[t.name] = copy({ ...t, pickable: Boolean(t.pickable) })
   for (const k of Object.keys(templateDrafts)) delete templateDrafts[k]
   for (const t of data.list_templates) {
-    templateDrafts[t.name] = copy({ department: t.department || '', show_for_company: t.show_for_company || '', description: t.description || '', tags: tagList(t.tags), lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
+    templateDrafts[t.name] = copy({ icon: t.icon || '', department: t.department || '', show_for_company: t.show_for_company || '', description: t.description || '', tags: tagList(t.tags), lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
   }
 }
 
@@ -289,6 +295,18 @@ function openPage(key) {
   editKey.value = key
   editOpen.value = true
 }
+function openProps(kind, key) {
+  const t = (kind === 'item' ? lib.value.item_templates : lib.value.project_templates).find((x) => x.name === key)
+  editProps.value = { icon: t?.icon || '', tags: kind === 'item' ? [...(t?.tags || [])] : tagList(t?.tags) }
+  editKind.value = kind
+  editKey.value = key
+  editOpen.value = true
+}
+async function saveProps() {
+  const { tags, icon } = editProps.value
+  await run(() => api.setTemplateProps(editKind.value, editKey.value, tags, icon), 'Template saved')
+  editOpen.value = false
+}
 function openList(key) {
   editKind.value = 'list'
   editKey.value = key
@@ -307,7 +325,7 @@ async function saveType() {
 async function saveTemplate(templateName) {
   const d = templateDrafts[templateName]
   const type = editList.value.list_type
-  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, show_for_company: d.show_for_company, description: d.description, tags: d.tags, lines: d.lines }), 'Starter lines saved')
+  await run(() => api.saveListTemplate({ name: templateName, list_type: type, icon: d.icon, department: d.department, show_for_company: d.show_for_company, description: d.description, tags: d.tags, lines: d.lines }), 'Starter lines saved')
 }
 function addLine(templateName) {
   templateDrafts[templateName].lines.push({ item: '', note: '', sourcing: 'Internal', extra: {} })
@@ -344,6 +362,7 @@ watch(editOpen, (open) => {
   if (!open) {
     editKey.value = null
     editKind.value = null
+    editProps.value = null
   }
 })
 onMounted(load)

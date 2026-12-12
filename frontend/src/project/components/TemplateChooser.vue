@@ -77,8 +77,8 @@
               />
             </span>
             <span v-if="c.description" class="mt-0.5 line-clamp-2 text-sm leading-5 text-ink-gray-6">{{ c.description }}</span>
-            <!-- tags at the bottom; a manager adds or removes them here -->
-            <span v-if="tagsOf(c).length || canTag" class="mt-auto flex flex-wrap items-center gap-1 pt-2">
+            <!-- tags at the bottom: a click filters by them -->
+            <span v-if="tagsOf(c).length" class="mt-auto flex flex-wrap items-center gap-1 pt-2">
               <button
                 v-for="t in tagsOf(c)"
                 :key="t"
@@ -89,29 +89,6 @@
               >
                 <Badge :theme="tagFilter.includes(t) ? 'blue' : 'gray'" :label="t" class="hover:brightness-95" />
               </button>
-              <Popover v-if="canTag" align="start" @click.stop>
-                <template #trigger>
-                  <button
-                    class="pointer-events-auto rounded-full outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-                    :class="!tagsOf(c).length && 'opacity-0 focus:opacity-100 group-hover:opacity-100'"
-                    :aria-label="`Tags of ${c.title}`"
-                    @click.stop="draftTags = [...tagsOf(c)]"
-                  >
-                    <Badge variant="outline" class="border-dashed text-ink-gray-5 hover:text-ink-gray-7">
-                      <template #prefix><span class="lucide-plus size-2.5" /></template>{{ tagsOf(c).length ? 'Edit' : 'Tag' }}
-                    </Badge>
-                  </button>
-                </template>
-                <template #default="{ close }">
-                  <div class="flex w-64 flex-col gap-3 p-3" @click.stop @keydown.stop>
-                    <TagInput v-model="draftTags" />
-                    <div class="flex justify-end gap-2">
-                      <Button size="sm" label="Cancel" @click="close()" />
-                      <Button size="sm" variant="solid" label="Save tags" :loading="savingTags" @click="saveTags(c, close)" />
-                    </div>
-                  </div>
-                </template>
-              </Popover>
             </span>
           </span>
         </div>
@@ -122,11 +99,9 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Badge, Button, Checkbox, Popover, TabButtons } from 'frappe-ui'
-import { api } from '../api'
-import { fail } from '../store'
-import TagInput from './TagInput.vue'
+import { splitIcon } from '../icons'
 import ItemIcon from './ItemIcon.vue'
 
 const props = defineProps({
@@ -140,8 +115,6 @@ const props = defineProps({
   canWrite: Boolean,
   canDelete: Boolean,
   showBlank: { type: Boolean, default: true },
-  tagKind: { type: String, default: '' }, // page, item, list or project: lets managers tag a card in place
-  canTag: Boolean,
 })
 const emit = defineEmits(['blank', 'pick', 'remove'])
 
@@ -149,9 +122,7 @@ const category = ref('')
 const tagFilter = ref([]) // tags picked to filter by
 const matchAll = ref(false) // a template needs every picked tag, or any one
 const categories = computed(() => [...new Set(props.cards.map((c) => c.category).filter(Boolean))])
-// tags saved from a card here show at once, before the page's list is loaded again
-const saved = reactive({})
-const tagsOf = (c) => saved[c.key] ?? c.tags ?? []
+const tagsOf = (c) => c.tags || []
 const tags = computed(() => [...new Set(props.cards.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b)))
 const visible = computed(() =>
   props.cards.filter((c) => (!category.value || c.category === category.value) && (!tagFilter.value.length || (matchAll.value ? tagFilter.value.every((t) => tagsOf(c).includes(t)) : tagFilter.value.some((t) => tagsOf(c).includes(t))))),
@@ -159,20 +130,6 @@ const visible = computed(() =>
 const toggleFilter = (t) => (tagFilter.value = tagFilter.value.includes(t) ? tagFilter.value.filter((x) => x !== t) : [...tagFilter.value, t])
 const countOf = (t) => props.cards.filter((c) => tagsOf(c).includes(t)).length
 
-// tagging a card in place: the tags are saved on the template and shown on the card at once
-const draftTags = ref([])
-const savingTags = ref(false)
-async function saveTags(card, close) {
-  savingTags.value = true
-  try {
-    saved[card.key] = await api.setTemplateTags(props.tagKind, card.key, draftTags.value)
-    close()
-  } catch (err) {
-    fail(err)
-  } finally {
-    savingTags.value = false
-  }
-}
 // one section per category (when there are several and none is picked); templates with none come last, under "Other"
 const groups = computed(() => {
   if (categories.value.length < 2 || category.value) return visible.value.length ? [{ name: '', cards: visible.value }] : []
@@ -182,18 +139,24 @@ const groups = computed(() => {
     .filter((g) => g.cards.length)
 })
 
-// a soft colour per category (or per title), so the gallery is not all grey
-const TINTS = [
-  { bg: 'bg-surface-blue-2', ink: 'text-ink-blue-6' },
-  { bg: 'bg-surface-green-2', ink: 'text-ink-green-6' },
-  { bg: 'bg-surface-amber-2', ink: 'text-ink-amber-6' },
-  { bg: 'bg-surface-violet-2', ink: 'text-ink-violet-7' },
-]
+// the tile takes the colour of the template's icon; with none, a soft colour per category (or per title)
+const TINTS = {
+  blue: { bg: 'bg-surface-blue-2', ink: 'text-ink-blue-6' },
+  green: { bg: 'bg-surface-green-2', ink: 'text-ink-green-6' },
+  amber: { bg: 'bg-surface-amber-2', ink: 'text-ink-amber-6' },
+  violet: { bg: 'bg-surface-violet-2', ink: 'text-ink-violet-7' },
+  pink: { bg: 'bg-surface-pink-2', ink: 'text-ink-pink-7' },
+  cyan: { bg: 'bg-surface-cyan-2', ink: 'text-ink-cyan-7' },
+  gray: { bg: 'bg-surface-gray-2', ink: 'text-ink-gray-7' },
+}
+const AUTO = ['blue', 'green', 'amber', 'violet']
 function tint(c) {
+  const own = splitIcon(c.icon).color.match(/^text-ink-(\w+)-/)?.[1]
+  if (TINTS[own]) return TINTS[own]
   const s = String((categories.value.length > 1 && c.category) || c.title || '') // one shared category would make them all one colour
   let h = 0
   for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return TINTS[h % TINTS.length]
+  return TINTS[AUTO[h % AUTO.length]]
 }
 </script>
 

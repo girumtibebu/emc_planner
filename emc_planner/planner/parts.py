@@ -132,7 +132,7 @@ def new_project_options():
 	frappe.has_permission("Project", "read", throw=True)
 	return {
 		"templates": frappe.get_all(
-			"EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags", "owner"], order_by="template_name asc"
+			"EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags", "icon", "owner"], order_by="template_name asc"
 		),
 		"project_types": frappe.get_all("Project Type", pluck="name", order_by="name asc"),
 		# shortcut: first 1000 clients; a client from a picked sales order is added in the dialog
