@@ -9,11 +9,25 @@
         <p v-if="subtitle" class="mt-1.5 text-base text-ink-gray-6">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2">
-        <Dropdown v-if="tags.length" :options="tagMenu" align="end">
-          <Button icon-left="lucide-tag" :variant="tag ? 'subtle' : 'ghost'" :label="tag ? `#${tag}` : 'Filter by tag'">
-            <template v-if="tag" #suffix><span class="lucide-x size-3.5 text-ink-gray-5" role="button" aria-label="Clear tag filter" @click.stop="tag = ''" /></template>
-          </Button>
-        </Dropdown>
+        <Popover v-if="tags.length" align="end">
+          <template #trigger>
+            <Button icon-left="lucide-tag" :variant="tagFilter.length ? 'subtle' : 'ghost'" :label="filterLabel" />
+          </template>
+          <template #default>
+            <div class="flex w-60 flex-col gap-1 p-2 text-sm">
+              <div class="flex items-center justify-between px-1 pb-1">
+                <span class="text-ink-gray-6">Show templates with</span>
+                <TabButtons v-model="matchAll" :buttons="[{ label: 'Any', value: false }, { label: 'All', value: true }]" />
+              </div>
+              <label v-for="t in tags" :key="t" class="flex h-7 cursor-pointer items-center gap-2 rounded px-1 hover:bg-surface-gray-2">
+                <Checkbox :model-value="tagFilter.includes(t)" @update:model-value="toggleFilter(t)" />
+                <span class="min-w-0 flex-1 truncate text-ink-gray-8">#{{ t }}</span>
+                <span class="text-xs text-ink-gray-5">{{ countOf(t) }}</span>
+              </label>
+              <Button v-if="tagFilter.length" size="sm" variant="ghost" class="mt-1" label="Clear tags" @click="tagFilter = []" />
+            </div>
+          </template>
+        </Popover>
         <Button v-if="showBlank" icon-left="lucide-plus" :label="blankTitle" :title="blankDescription" :disabled="!canWrite" @click="emit('blank')" />
       </div>
     </header>
@@ -67,9 +81,9 @@
                 v-for="t in tagsOf(c)"
                 :key="t"
                 class="pointer-events-auto rounded px-1.5 py-0.5 text-xs"
-                :class="tag === t ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-6 hover:bg-surface-gray-3'"
-                :title="`Show templates tagged ${t}`"
-                @click.stop="tag = tag === t ? '' : t"
+                :class="tagFilter.includes(t) ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-6 hover:bg-surface-gray-3'"
+                :title="tagFilter.includes(t) ? `Stop filtering by ${t}` : `Also filter by ${t}`"
+                @click.stop="toggleFilter(t)"
               >#{{ t }}</button>
               <Popover v-if="canTag" align="start" @click.stop>
                 <template #trigger>
@@ -101,7 +115,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { Button, Dropdown, Popover } from 'frappe-ui'
+import { Button, Checkbox, Popover, TabButtons } from 'frappe-ui'
 import { api } from '../api'
 import { fail } from '../store'
 import TagInput from './TagInput.vue'
@@ -124,19 +138,21 @@ const props = defineProps({
 const emit = defineEmits(['blank', 'pick', 'remove'])
 
 const category = ref('')
-const tag = ref('')
+const tagFilter = ref([]) // tags picked to filter by
+const matchAll = ref(false) // a template needs every picked tag, or any one
 const categories = computed(() => [...new Set(props.cards.map((c) => c.category).filter(Boolean))])
 // tags saved from a card here show at once, before the page's list is loaded again
 const saved = reactive({})
 const tagsOf = (c) => saved[c.key] ?? c.tags ?? []
 const tags = computed(() => [...new Set(props.cards.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b)))
 const visible = computed(() =>
-  props.cards.filter((c) => (!category.value || c.category === category.value) && (!tag.value || tagsOf(c).includes(tag.value))),
+  props.cards.filter((c) => (!category.value || c.category === category.value) && (!tagFilter.value.length || (matchAll.value ? tagFilter.value.every((t) => tagsOf(c).includes(t)) : tagFilter.value.some((t) => tagsOf(c).includes(t))))),
 )
-const tagMenu = computed(() => [
-  { label: 'All templates', icon: tag.value ? 'lucide-circle' : 'lucide-circle-check', onClick: () => (tag.value = '') },
-  ...tags.value.map((t) => ({ label: `#${t}`, icon: tag.value === t ? 'lucide-circle-check' : 'lucide-circle', onClick: () => (tag.value = t) })),
-])
+const toggleFilter = (t) => (tagFilter.value = tagFilter.value.includes(t) ? tagFilter.value.filter((x) => x !== t) : [...tagFilter.value, t])
+const countOf = (t) => props.cards.filter((c) => tagsOf(c).includes(t)).length
+const filterLabel = computed(() =>
+  !tagFilter.value.length ? 'Filter by tag' : tagFilter.value.length === 1 ? `#${tagFilter.value[0]}` : `${tagFilter.value.length} tags · ${matchAll.value ? 'all' : 'any'}`,
+)
 
 // tagging a card in place: the tags are saved on the template and shown on the card at once
 const draftTags = ref([])
