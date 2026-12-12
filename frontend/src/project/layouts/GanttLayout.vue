@@ -177,7 +177,7 @@ import GroupLabel from '../components/GroupLabel.vue'
 import { GROUP_BY, grouper } from '../grouping'
 import { startDrag } from '../pointer'
 import { ctx, itemColor } from '../store'
-import { addDays, dayKey, diffDays, formatDate, groupItems, itemId, toDate, treeOrder, withDay } from '../utils'
+import { addDays, clampSpan, dayKey, diffDays, formatDate, groupItems, itemId, toDate, treeOrder, withDay } from '../utils'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -299,7 +299,8 @@ function startMove(event, item, mode) {
         e = addDays(e, delta)
         if (e < s) e = s
       }
-      preview.value = { ...preview.value, [item.name]: { start: s, end: e } }
+      // stop at the days ERPNext allows (project dates, parent end, sub-items' end)
+      preview.value = { ...preview.value, [item.name]: clampSpan(item, ctx.project, s, e, mode) }
     },
     onEnd(dx, dy, moved) {
       dragging.value = null
@@ -338,8 +339,13 @@ function startRange(event, row) {
     onEnd() {
       const { a: x, b: y } = range.value
       range.value = null
-      const start = addDays(range0.value.start, Math.min(x, y))
-      const end = addDays(range0.value.start, Math.max(x, y))
+      const { start, end } = clampSpan(
+        row.kind === 'item' ? row.item : {},
+        ctx.project,
+        addDays(range0.value.start, Math.min(x, y)),
+        addDays(range0.value.start, Math.max(x, y)),
+        'span',
+      )
       const dates = { exp_start_date: withDay(start), exp_end_date: withDay(end) }
       if (row.kind === 'item') emit('save', row.item, dates)
       else emit('create', { ...(g.value.patch(row.group, {}, null) || {}), ...dates })

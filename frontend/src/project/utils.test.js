@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dateBounds, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
+import { addDays, clampSpan, dateBounds, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
 
 describe('treeOrder', () => {
   const t = (name, parent_task = null) => ({ name, parent_task })
@@ -58,5 +58,26 @@ describe('dateBounds', () => {
   })
   it('has no limits without dates', () => {
     expect(dateBounds({}, {})).toEqual({ start: { min: undefined, max: undefined }, end: { min: undefined, max: undefined } })
+  })
+})
+
+describe('clampSpan', () => {
+  const project = { expected_start_date: '2026-12-01', expected_end_date: '2026-12-20' }
+  const sub = { parent_end: '2026-12-15 00:00:00' }
+  const days = ({ start, end }) => [dayKey(start), dayKey(end)]
+  it('stops a moved span at the project start and the parent end, keeping its length', () => {
+    expect(days(clampSpan(sub, project, toDate('2026-11-28'), toDate('2026-12-02'), 'move'))).toEqual(['2026-12-01', '2026-12-05'])
+    expect(days(clampSpan(sub, project, toDate('2026-12-13'), toDate('2026-12-18'), 'move'))).toEqual(['2026-12-10', '2026-12-15'])
+  })
+  it('stops a resized end at the parent end and at its own start', () => {
+    expect(days(clampSpan(sub, project, toDate('2026-12-05'), toDate('2026-12-19'), 'end'))).toEqual(['2026-12-05', '2026-12-15'])
+    expect(days(clampSpan(sub, project, toDate('2026-12-05'), toDate('2026-12-03'), 'end'))).toEqual(['2026-12-05', '2026-12-05'])
+  })
+  it("keeps a parent's end on or after its sub-items' end", () => {
+    const parent = { children_end: '2026-12-10 00:00:00' }
+    expect(days(clampSpan(parent, project, toDate('2026-12-02'), toDate('2026-12-06'), 'end'))).toEqual(['2026-12-02', '2026-12-10'])
+  })
+  it('keeps the time of day', () => {
+    expect(clampSpan(sub, project, toDate('2026-11-30 09:30:00'), toDate('2026-11-30 10:30:00'), 'move').start.getHours()).toBe(9)
   })
 })

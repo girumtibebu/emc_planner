@@ -141,3 +141,30 @@ export function dateBounds(item, project) {
     end: { min: latest(pStart, day(item.exp_start_date), day(item.children_end)), max: earliest(pEnd, day(item.parent_end)) },
   }
 }
+
+/** `date` moved onto the nearest day in min..max (YYYY-MM-DD, either may be missing), keeping its time of day. */
+function clampDay(date, min, max) {
+  if (min && dayKey(date) < min) return addDays(date, diffDays(date, min))
+  if (max && dayKey(date) > max) return addDays(date, diffDays(date, max))
+  return date
+}
+
+/** A dragged span (Dates) held to the days dateBounds allows.
+ *  mode: 'move' shifts both ends together, 'start' / 'end' resize one end, 'span' places both (drawing a new span). */
+export function clampSpan(item, project, start, end, mode) {
+  // the item's own dates are what is being dragged, so they set no limit here
+  const b = dateBounds({ ...item, exp_start_date: null, exp_end_date: null }, project)
+  if (mode === 'move') {
+    let lo = -Infinity
+    let hi = Infinity
+    if (b.start.min) lo = Math.max(lo, diffDays(start, b.start.min))
+    if (b.end.min) lo = Math.max(lo, diffDays(end, b.end.min))
+    if (b.end.max) hi = Math.min(hi, diffDays(end, b.end.max))
+    const shift = lo > hi ? 0 : Math.min(hi, Math.max(lo, 0)) // 0 = the span already moved by the caller
+    return { start: addDays(start, shift), end: addDays(end, shift) }
+  }
+  const s = mode === 'end' ? start : clampDay(start, b.start.min, b.end.max)
+  const endMin = [dayKey(s), b.end.min].filter(Boolean).sort().pop()
+  const e = mode === 'start' ? end : clampDay(end, endMin, b.end.max)
+  return { start: mode === 'end' ? s : clampDay(s, b.start.min, dayKey(e)), end: e }
+}

@@ -155,7 +155,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Button, TabButtons } from 'frappe-ui'
 import { startDrag } from '../pointer'
 import { ctx, itemColor } from '../store'
-import { addDays, dayKey, diffDays, toDate } from '../utils'
+import { addDays, clampSpan, dayKey, diffDays, toDate } from '../utils'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -369,7 +369,8 @@ function startMove(event, item, kind) {
         start = new Date(start.getTime() + mins * 60000)
         end = new Date(end.getTime() + mins * 60000)
       }
-      preview.value = { [item.name]: { start, end } }
+      // stop at the days ERPNext allows (project dates, parent end, sub-items' end)
+      preview.value = { [item.name]: clampSpan(item, ctx.project, start, end, 'move') }
     },
     onEnd(dx, dy, moved, e) {
       dragging.value = null
@@ -383,11 +384,13 @@ function startMove(event, item, kind) {
 /** Dropped on the hour grid: the item happens on that day at that time, for an hour. */
 function dropIntoHours(item, e) {
   const rect = gridEl.value?.getBoundingClientRect()
-  if (!rect || e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return false
+  const seen = gridScroll.value?.getBoundingClientRect() // the grid scrolls: only its visible part counts
+  if (!rect || !seen || e.clientX < rect.left || e.clientX > rect.right || e.clientY < seen.top || e.clientY > seen.bottom) return false
   const col = Math.min(days.value.length - 1, Math.floor(((e.clientX - rect.left) / rect.width) * days.value.length))
   const minutes = Math.min(23 * 60, Math.max(0, Math.round(((e.clientY - rect.top) * 60) / HOUR / SNAP) * SNAP))
   const day = days.value[col]
-  preview.value = { [item.name]: { start: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes), end: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes + 60) } }
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes)
+  preview.value = { [item.name]: clampSpan(item, ctx.project, start, new Date(start.getTime() + 3600000), 'move') }
   commit(item)
   return true
 }
@@ -405,7 +408,7 @@ function startResize(event, item, kind) {
         end = addDays(sp.end, Math.round(dx / colWidth()))
         if (end < sp.start) end = new Date(sp.start)
       }
-      preview.value = { [item.name]: { start: sp.start, end } }
+      preview.value = { [item.name]: clampSpan(item, ctx.project, sp.start, end, 'end') }
     },
     onEnd(dx, dy, moved) {
       if (moved) commit(item)
@@ -438,7 +441,7 @@ function startSelect(event, date) {
     window.removeEventListener('pointerup', up)
     const { a, b } = selection.value
     selection.value = null
-    const [s, e] = a <= b ? [a, b] : [b, a]
+    const { start: s, end: e } = clampSpan({}, ctx.project, ...(a <= b ? [a, b] : [b, a]), 'span')
     emit('create', { exp_start_date: stamp(s), exp_end_date: stamp(e) })
   }
   window.addEventListener('pointerup', up)
@@ -467,7 +470,7 @@ function startTimeSelect(event, col) {
     onEnd() {
       const { a: s, b: e } = timeSel.value
       timeSel.value = null
-      const day = days.value[col]
+      const day = clampSpan({}, ctx.project, days.value[col], days.value[col], 'span').start
       emit('create', { exp_start_date: stamp(day, s), exp_end_date: stamp(day, Math.min(e, 24 * 60 - 1)) })
     },
   })
