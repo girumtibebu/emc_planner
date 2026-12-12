@@ -8,7 +8,7 @@
         <p class="text-sm font-medium text-ink-gray-8">No work item templates yet</p>
         <p class="max-w-sm text-sm text-ink-gray-6">Save a view and its work items from the view menu (the bookmark), or one work item and its sub-items from the item's menu.</p>
       </div>
-      <TemplateChooser v-else :cards="cards" :show-blank="false" :can-write="!busy" tag-kind="item" :can-tag="ctx.can.manage" @pick="apply" />
+      <TemplateChooser v-else :cards="cards" :show-blank="false" :can-write="!busy" @pick="apply" />
     </template>
   </Dialog>
 </template>
