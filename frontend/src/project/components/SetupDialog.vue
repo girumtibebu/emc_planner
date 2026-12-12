@@ -34,7 +34,8 @@ watch(
     if (!open || templates.value) return
     try {
       templates.value = (await api.newProjectOptions()).templates
-      template.value = templates.value[0]?.name || ''
+      const own = templates.value.find((t) => t.project_type && t.project_type === ctx.project?.project_type)
+      template.value = (own || templates.value[0])?.name || ''
     } catch (err) {
       fail(err)
     }

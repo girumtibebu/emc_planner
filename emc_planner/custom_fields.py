@@ -146,6 +146,15 @@ CUSTOM_FIELDS = {
             "description": "The planner template this project was made from. Its reset goes back to that layout.",
         },
         {
+            "fieldname": "ep_types",
+            "fieldtype": "JSON",
+            "label": "Planner Work Item Types",
+            "insert_after": "ep_template",
+            "read_only": 1,
+            "hidden": 1,
+            "description": "Work item types offered in this project. Empty: all types.",
+        },
+        {
             "fieldname": "ep_notify_text",
             "fieldtype": "Long Text",
             "label": "Team Notification Text",

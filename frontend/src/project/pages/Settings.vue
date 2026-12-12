@@ -3,7 +3,7 @@
     <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
       <span class="lucide-settings size-4 text-ink-gray-6" />
       <h1 class="text-base font-semibold text-ink-gray-9">Settings</h1>
-      <span class="text-sm text-ink-gray-6">States and views belong to the project type; types and properties are shared by all projects.</span>
+      <span class="text-sm text-ink-gray-6">Everything here is this project's own, except the shared list of work item types.</span>
     </header>
     <SaveTemplateDialog v-model="templateOpen" />
     <div class="mx-auto flex max-w-4xl flex-col gap-8 p-6">
@@ -24,20 +24,18 @@
 
       <!-- states -->
       <section>
-        <h2 class="title">States of {{ type || 'this project' }}</h2>
-        <div v-if="!type" class="rounded border border-outline-amber-2 bg-surface-amber-1 p-3 text-sm text-ink-amber-4">
-          This project has no Project Type, so it uses the ERPNext task statuses. Set a Project Type on the project in desk to use your own states.
-        </div>
-        <template v-else-if="!states.length">
+        <h2 class="title">States</h2>
+        <template v-if="!ctx.own_states">
           <p class="mb-2 text-sm text-ink-gray-6">
-            {{ type }} uses the standard ERPNext task statuses. Customise them to rename, recolour, reorder or add states; work items keep their place.
+            {{ inherited ? `This project uses the states shared by ${type} projects.` : 'This project uses the standard ERPNext task statuses.' }}
+            Customise them to rename, recolour, reorder or add states for this project only; work items keep their place.
           </p>
           <div v-for="s in ctx.states" :key="s.name" class="row">
             <StateIcon :state="s" />
             <span class="flex-1 text-sm text-ink-gray-8">{{ s.title }}</span>
             <span class="text-xs text-ink-gray-6">{{ s.state_group }}</span>
           </div>
-          <Button class="mt-2" size="sm" label="Customise states" :loading="customising" @click="customiseStates" />
+          <Button v-if="ctx.can.write" class="mt-2" size="sm" label="Customise states" :loading="customising" @click="customiseStates" />
         </template>
         <template v-else>
           <div v-for="group in STATE_GROUPS" :key="group" class="mb-3">
@@ -102,19 +100,25 @@
       <!-- types -->
       <section>
         <h2 class="title">Work item types</h2>
+        <p class="mb-2 text-sm text-ink-gray-6">
+          Types and their properties are shared by all projects, so reports can compare them.
+          Tick the ones this project uses: only those are offered on new work items.
+          <template v-if="!ctx.can.manage">Planner managers add and edit types.</template>
+        </p>
         <div v-for="t in types" :key="t.name" class="row mb-1">
-          <Picker :model-value="t.ep_icon" :options="iconOptions" label="Icon" @change="(v) => saveType(t, 'ep_icon', v)">
+          <Checkbox :model-value="usesType(t.name)" :disabled="!ctx.can.write" :aria-label="`Use ${t.name} in this project`" @update:model-value="(v) => toggleType(t.name, v)" />
+          <Picker :model-value="t.ep_icon" :options="iconOptions" label="Icon" :disabled="!ctx.can.manage" @change="(v) => saveType(t, 'ep_icon', v)">
             <template #default="{ toggle }">
-              <button class="flex size-7 items-center justify-center rounded hover:bg-surface-gray-2" @click="toggle">
+              <button class="flex size-7 items-center justify-center rounded hover:bg-surface-gray-2 disabled:cursor-default" :disabled="!ctx.can.manage" @click="toggle">
                 <span :class="t.ep_icon || 'lucide-square-check'" class="size-4" :style="{ color: t.ep_color }" />
               </button>
             </template>
           </Picker>
           <span class="flex-1 text-sm">{{ t.name }}</span>
-          <ColorPicker :model-value="t.ep_color" :label="t.name" :icon="t.ep_icon || 'lucide-square-check'" clearable @change="(c) => saveType(t, 'ep_color', c)" />
+          <ColorPicker v-if="ctx.can.manage" :model-value="t.ep_color" :label="t.name" :icon="t.ep_icon || 'lucide-square-check'" clearable @change="(c) => saveType(t, 'ep_color', c)" />
           <span class="text-xs text-ink-gray-6">{{ propsOf(t.name).length }} properties</span>
         </div>
-        <div class="mt-2 flex items-center gap-2">
+        <div v-if="ctx.can.manage" class="mt-2 flex items-center gap-2">
           <TextInput v-model="newType" placeholder="New type, e.g. Site Visit" class="w-64" @keydown.enter="addType" />
           <Button label="Add type" :disabled="!newType" @click="addType" />
         </div>
@@ -123,15 +127,15 @@
       <!-- properties -->
       <section>
         <h2 class="title">Properties per type</h2>
-        <p class="mb-2 text-sm text-ink-gray-6">Each property becomes a real field on Task, so it can be filtered, grouped and reported in desk too.</p>
+        <p class="mb-2 text-sm text-ink-gray-6">Each property becomes a real field on Task, so it can be filtered, grouped and reported in desk too. Shared by all projects.</p>
         <div v-for="p in properties" :key="p.name" class="row mb-1 text-sm">
           <span class="w-36 text-ink-gray-6">{{ p.task_type }}</span>
           <span class="flex-1">{{ p.label }}<span v-if="p.is_required" class="text-ink-red-4">*</span></span>
           <Badge :label="p.property_type" size="sm" />
           <span class="w-40 truncate text-xs text-ink-gray-5">{{ p.fieldname }}</span>
-          <Button size="sm" variant="ghost" icon="lucide-trash-2" @click="removeDoc('EMC Planner Property', p.name)" />
+          <Button v-if="ctx.can.manage" size="sm" variant="ghost" icon="lucide-trash-2" @click="removeDoc('EMC Planner Property', p.name)" />
         </div>
-        <div class="mt-2 grid grid-cols-6 items-end gap-2">
+        <div v-if="ctx.can.manage" class="mt-2 grid grid-cols-6 items-end gap-2">
           <FormControl v-model="prop.task_type" type="select" label="Type" :options="types.map((t) => t.name)" class="col-span-2" />
           <FormControl v-model="prop.label" label="Label" class="col-span-2" />
           <FormControl v-model="prop.property_type" type="select" label="Kind" :options="PROPERTY_TYPES" />
@@ -171,9 +175,7 @@ const iconOptions = TYPE_ICONS.map((icon) => ({ value: icon, label: icon.replace
 async function load() {
   try {
     const [s, t, p] = await Promise.all([
-      type.value
-        ? api.list('EMC Planner State', ['name', 'title', 'state_group', 'color', 'is_default', 'is_review', 'sort_order'], { project_type: type.value }, 'sort_order asc')
-        : [],
+      api.list('EMC Planner State', ['name', 'title', 'state_group', 'color', 'is_default', 'is_review', 'sort_order'], { project: ctx.project.name }, 'sort_order asc'),
       api.list('Task Type', ['name', 'ep_icon', 'ep_color', 'ep_is_default'], {}, 'name asc'),
       api.list('EMC Planner Property', ['name', 'label', 'task_type', 'property_type', 'is_required', 'fieldname'], {}, 'task_type asc, sort_order asc'),
     ])
@@ -187,6 +189,22 @@ async function load() {
 onMounted(load)
 
 const statesIn = (group) => states.value.filter((s) => s.state_group === group)
+// shared states of the project type (older setup), as opposed to the ERPNext statuses
+const inherited = computed(() => !ctx.own_states && !String(ctx.states[0]?.name || '').startsWith('status:'))
+
+// the types this project offers: none chosen means all of them
+const usesType = (name) => !ctx.type_choice?.length || ctx.type_choice.includes(name)
+async function toggleType(name, on) {
+  const current = ctx.type_choice?.length ? ctx.type_choice : types.value.map((t) => t.name)
+  const next = on ? [...new Set([...current, name])] : current.filter((t) => t !== name)
+  if (!next.length) return toast.error('A project uses at least one type')
+  try {
+    await api.setProjectTypes(ctx.project.name, next.length === types.value.length ? [] : next)
+    await loadProject(ctx.project.name)
+  } catch (err) {
+    fail(err)
+  }
+}
 const propsOf = (t) => properties.value.filter((p) => p.task_type === t)
 
 async function refresh() {
@@ -207,7 +225,7 @@ const customising = ref(false)
 async function customiseStates() {
   customising.value = true
   try {
-    await api.customiseStates(type.value)
+    await api.customiseStates(ctx.project.name)
     await refresh()
     toast.success('States are now editable')
   } catch (err) {
@@ -219,7 +237,7 @@ async function customiseStates() {
 
 async function addState(group) {
   try {
-    await api.insert({ doctype: 'EMC Planner State', project_type: type.value, state_group: group, title: 'New state', color: '#6B7280', sort_order: states.value.length })
+    await api.insert({ doctype: 'EMC Planner State', project: ctx.project.name, state_group: group, title: 'New state', color: '#6B7280', sort_order: states.value.length })
     await refresh()
   } catch (err) {
     fail(err)

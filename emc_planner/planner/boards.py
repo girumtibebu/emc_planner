@@ -157,6 +157,10 @@ def take(project):
 		"views": frappe.get_all("EMC Planner View", filters={"project": project, "is_personal": 0}, fields=VIEW_FIELDS, order_by="sort_order asc, creation asc"),
 		"items": [{k: v for k, v in item.items() if v not in (None, "")} for item in items],
 		"sidebar": sidebar(project),
+		"states": frappe.get_all(  # only its own: a project on shared or standard states passes none on
+			"EMC Planner State", filters={"project": project}, fields=["name", "title", "state_group", "color", "is_default", "is_review"], order_by="sort_order asc, creation asc"
+		),
+		"types": frappe.parse_json(frappe.db.get_value("Project", project, "ep_types") or "[]") or [],
 	}
 
 
@@ -175,8 +179,15 @@ def tech_lines(page):
 def apply(project, board):
 	"""Lay a board onto a project. Names in the board are the source project's; new ones are mapped."""
 	# what the project already has is kept and reused, never added twice
+	from emc_planner.planner.work_items import copy_states, has_own_states
+
 	view_parts = [p for p in board.get("parts") or [] if p in parts.VIEW_PARTS]
 	names = {}
+	if board.get("states") and not has_own_states(project):
+		names.update(copy_states(project, board["states"]))
+	if board.get("types") and not frappe.db.get_value("Project", project, "ep_types"):
+		known = [t for t in board["types"] if frappe.db.exists("Task Type", t)]
+		frappe.db.set_value("Project", project, "ep_types", frappe.as_json(known, indent=None) if known else None)
 
 	for cat in board.get("categories") or []:
 		names[cat["name"]] = frappe.db.get_value("EMC Action Category", {"project": project, "title": cat["title"]}) or frappe.get_doc(
@@ -194,6 +205,10 @@ def apply(project, board):
 
 	for view in board.get("views") or []:
 		values = {k: view.get(k) for k in VIEW_FIELDS if k != "name"}
+		for field in ("filters", "display"):  # filters name the template's states: use the project's copies
+			for old, new in names.items():
+				if isinstance(values.get(field), str):
+					values[field] = values[field].replace(f'"{old}"', f'"{new}"')
 		names[view["name"]] = frappe.db.get_value("EMC Planner View", {"project": project, "title": view["title"]}) or frappe.get_doc(
 			{"doctype": "EMC Planner View", "project": project, **values}
 		).insert().name

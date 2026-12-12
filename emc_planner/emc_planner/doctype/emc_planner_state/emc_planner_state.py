@@ -4,18 +4,16 @@ from frappe.model.document import Document
 
 
 class EMCPlannerState(Document):
-	"""A Kanban column of one Project Type. Its group decides the ERPNext Task status."""
+	"""A Kanban column of one project (or, in the older setup, of a Project Type). Its group decides the Task status."""
 
 	def validate(self):
+		if bool(self.project) == bool(self.project_type):
+			frappe.throw(_("A state belongs to a project or to a project type."))
 		if self.state_group != "Started":
 			self.is_review = 0
 		if self.is_default:
-			frappe.db.set_value(
-				"EMC Planner State",
-				{"project_type": self.project_type, "is_default": 1, "name": ["!=", self.name]},
-				"is_default",
-				0,
-			)
+			owner = {"project": self.project} if self.project else {"project_type": self.project_type}
+			frappe.db.set_value("EMC Planner State", {**owner, "is_default": 1, "name": ["!=", self.name]}, "is_default", 0)
 
 	def on_trash(self):
 		if frappe.db.exists("Task", {"ep_state": self.name}):

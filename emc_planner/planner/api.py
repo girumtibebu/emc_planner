@@ -12,7 +12,7 @@ from frappe.utils import cint
 from emc_planner.planner import access
 from emc_planner.planner import boards, parts
 from emc_planner.planner.filters import sort_rows, to_list_filters, to_order_by, validate_order_by
-from emc_planner.planner.work_items import ensure_key, get_states
+from emc_planner.planner.work_items import ensure_key, get_states, project_states, has_own_states
 
 ITEM_FIELDS = [
 	"name",
@@ -105,8 +105,10 @@ def get_project(project):
 			"priority": doc.priority,
 			"location": doc.get("ep_location"),
 		},
-		"states": get_states(doc.project_type),
-		"types": frappe.get_all("Task Type", fields=["name", "ep_icon", "ep_color", "description"], order_by="name asc"),
+		"states": project_states(project),
+		"own_states": bool(has_own_states(project)),
+		"types": project_types(doc),
+		"type_choice": frappe.parse_json(doc.get("ep_types") or "[]") or [],
 		"properties": properties(),
 		"groups": frappe.get_all(
 			"EMC Action Category",
@@ -143,6 +145,25 @@ def get_project(project):
 	}
 
 
+def project_types(doc):
+	"""The work item types this project offers: those it chose (all when none), and any its items already have."""
+	fields = ["name", "ep_icon", "ep_color", "description"]
+	chosen = frappe.parse_json(doc.get("ep_types") or "[]") or []
+	if not chosen:
+		return frappe.get_all("Task Type", fields=fields, order_by="name asc")
+	used = frappe.get_all("Task", filters={"project": doc.name, "type": ["is", "set"]}, pluck="type", distinct=True)
+	return frappe.get_all("Task Type", filters={"name": ["in", list({*chosen, *used})]}, fields=fields, order_by="name asc")
+
+
+@frappe.whitelist(methods=["POST"])
+def set_project_types(project, types=None):
+	"""Which shared work item types this project offers. None or empty: all of them."""
+	check_project(project, "write")
+	chosen = [t for t in (frappe.parse_json(types) or []) if frappe.db.exists("Task Type", t)]
+	frappe.db.set_value("Project", project, "ep_types", frappe.as_json(chosen, indent=None) if chosen else None)
+	return chosen
+
+
 def get_views(project, project_type=None):
 	"""The project's own views (copied from templates or saved here). Templates themselves don't show."""
 	return frappe.get_list(
@@ -155,7 +176,7 @@ def get_views(project, project_type=None):
 
 def states_by_group(project):
 	groups = {}
-	for state in get_states(frappe.db.get_value("Project", project, "project_type")):
+	for state in project_states(project):
 		groups.setdefault(state["state_group"], []).append(state["name"])
 	return groups
 
@@ -555,8 +576,8 @@ def get_home():
 		fields=["name", "project_name", "ep_key", "project_type"],
 	)
 	states = {}
-	for project_type in {p.project_type for p in item_projects} | {None}:
-		for state in get_states(project_type):
+	for source in [project_states(p.name) for p in item_projects] + [get_states(None)]:
+		for state in source:
 			states[state["name"]] = {"title": state["title"], "state_group": state["state_group"], "color": state["color"]}
 
 	week_ago = frappe.utils.add_days(frappe.utils.today(), -7)
@@ -732,7 +753,7 @@ def complete_item(name):
 	"""Mark a work item done: the first Completed state of its project's type, or status Completed."""
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("write")
-	states = get_states(frappe.db.get_value("Project", doc.project, "project_type"))
+	states = project_states(doc.project)
 	done = next((s for s in states if s["state_group"] == "Completed"), None)
 	if done and not done["name"].startswith("status:"):
 		doc.ep_state = done["name"]

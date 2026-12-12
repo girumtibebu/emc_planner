@@ -32,42 +32,85 @@ def state_status(state):
 	return GROUP_STATUS[state["state_group"]]
 
 
+def state_rows(filters):
+	rows = frappe.get_all("EMC Planner State", filters=filters, fields=STATE_FIELDS, order_by="sort_order asc, creation asc")
+	rows.sort(key=lambda row: GROUPS.index(row.state_group))
+	for row in rows:
+		row["status"] = state_status(row)
+	return rows
+
+
 def get_states(project_type):
-	"""States of a Project Type in board order, or the fallback ERPNext statuses."""
-	if project_type:
-		rows = frappe.get_all(
-			"EMC Planner State",
-			filters={"project_type": project_type},
-			fields=STATE_FIELDS,
-			order_by="sort_order asc, creation asc",
-		)
-		if rows:
-			rows.sort(key=lambda row: GROUPS.index(row.state_group))
-			for row in rows:
-				row["status"] = state_status(row)
-			return rows
-	return [frappe._dict(state) for state in FALLBACK_STATES]
+	"""States of a Project Type (the older, shared setup) in board order, or the fallback ERPNext statuses."""
+	rows = state_rows({"project_type": project_type}) if project_type else []
+	return rows or [frappe._dict(state) for state in FALLBACK_STATES]
+
+
+def project_states(project):
+	"""A project's states: its own, else its type's (older projects), else the ERPNext statuses."""
+	rows = state_rows({"project": project}) if project else []
+	return rows or get_states(project_type_of(project))
+
+
+def has_own_states(project):
+	return bool(project) and frappe.db.exists("EMC Planner State", {"project": project})
 
 
 @frappe.whitelist(methods=["POST"])
-def customise_states(project_type):
-	"""Give a type its own states: the ERPNext statuses it used so far, now editable.
-	Its projects' tasks get the matching state, so none moves column."""
+def customise_states(project):
+	"""Give a project states of its own: a copy of those it uses now (its type's, or the ERPNext statuses).
+	Its work items and view filters move to the copies, so nothing changes column."""
+	from emc_planner.planner.api import check_project
+
+	check_project(project, "write")
 	frappe.has_permission("EMC Planner State", "create", throw=True)
-	if not frappe.db.exists("Project Type", project_type):
-		frappe.throw(_("Project Type {0} does not exist.").format(frappe.bold(project_type)))
-	if frappe.db.exists("EMC Planner State", {"project_type": project_type}):
-		frappe.throw(_("{0} already has its own states.").format(frappe.bold(project_type)))
-	for order, state in enumerate(FALLBACK_STATES):
-		fields = {key: state[key] for key in ("title", "state_group", "color", "is_default", "is_review")}
-		frappe.get_doc({"doctype": "EMC Planner State", "project_type": project_type, "sort_order": order, **fields}).insert()
-	states = get_states(project_type)
-	projects = frappe.get_all("Project", filters={"project_type": project_type}, pluck="name")
-	if projects:
-		for status in frappe.get_all("Task", filters={"project": ["in", projects]}, pluck="status", distinct=True):
-			state = state_for_status(states, status)["name"]
-			frappe.db.set_value("Task", {"project": ["in", projects], "status": status}, "ep_state", state, update_modified=False)
-	return states
+	if has_own_states(project):
+		frappe.throw(_("This project already has its own states."))
+	copy_states(project, project_states(project))
+	return project_states(project)
+
+
+def copy_states(project, source):
+	"""Make `source` (state rows of any owner) the project's own states. Returns {old name: new name}."""
+	names = {}
+	for order, state in enumerate(source):
+		fields = {key: state.get(key) for key in ("title", "state_group", "color", "is_default", "is_review")}
+		doc = frappe.get_doc({"doctype": "EMC Planner State", "project": project, "sort_order": order, **fields}).insert()
+		names[state["name"]] = doc.name
+	states = project_states(project)
+	valid = {s["name"] for s in states}
+	for old, new in names.items():  # the type's states: each item keeps its column
+		frappe.db.set_value("Task", {"project": project, "ep_state": old}, "ep_state", new, update_modified=False)
+	for status in frappe.get_all("Task", filters={"project": project}, pluck="status", distinct=True):
+		frappe.db.set_value(  # the rest (the ERPNext statuses, or a state of another owner): by their status
+			"Task",
+			{"project": project, "status": status, "ep_state": ["not in", list(valid)]},
+			"ep_state",
+			state_for_status(states, status)["name"],
+			update_modified=False,
+		)
+		frappe.db.set_value(
+			"Task", {"project": project, "status": status, "ep_state": ["is", "not set"]}, "ep_state", state_for_status(states, status)["name"], update_modified=False
+		)
+	rename_in_views(project, names)
+	return names
+
+
+def rename_in_views(project, names):
+	"""View filters name states: point them at the project's copies. State names are unique hashes."""
+	if not names:
+		return
+	for view in frappe.get_all("EMC Planner View", filters={"project": project}, fields=["name", "filters", "display"]):
+		changes = {}
+		for field in ("filters", "display"):
+			text = view.get(field) or ""
+			new = text
+			for old, renamed in names.items():
+				new = new.replace(f'"{old}"', f'"{renamed}"')
+			if new != text:
+				changes[field] = new
+		if changes:
+			frappe.db.set_value("EMC Planner View", view.name, changes, update_modified=False)
 
 
 def project_type_of(project):
@@ -78,7 +121,7 @@ def before_validate_task(doc, method=None):
 	"""Task before_validate: runs before ERPNext's own checks, so a state move is checked like a status change."""
 	if not doc.project:
 		return
-	states = get_states(project_type_of(doc.project))
+	states = project_states(doc.project)
 	if states[0]["name"].startswith("status:"):
 		doc.ep_state = None
 		return

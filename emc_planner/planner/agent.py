@@ -18,12 +18,13 @@ SUMMARY_FIELDS = ["name", "subject", "type", "status", "ep_state", "priority", "
 
 
 def _state(project, state):
-	"""A state by its title in the project's type, or by its name."""
+	"""A state of the project, by its title or its name."""
+	from emc_planner.planner.work_items import project_states
+
 	if not state:
 		return None
-	ptype = frappe.db.get_value("Project", project, "project_type")
-	found = frappe.db.get_value("EMC Planner State", {"project_type": ptype, "title": state}, "name") if ptype else None
-	found = found or (state if frappe.db.exists("EMC Planner State", state) else None)
+	states = [s for s in project_states(project) if not s["name"].startswith("status:")]
+	found = next((s["name"] for s in states if state in (s["title"], s["name"])), None)
 	if not found:
 		frappe.throw(_("No state called {0} in this project").format(frappe.bold(state)))
 	return found
