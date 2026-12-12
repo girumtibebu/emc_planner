@@ -3,6 +3,7 @@
     <TemplateChooser
       title="New page"
       icon="lucide-file-plus"
+      :default-color="PAGE_INK"
       :cards="cards"
       blank-title="Blank page"
       blank-description="Notes, a run sheet or a call sheet from scratch."
@@ -15,6 +16,7 @@
 </template>
 
 <script setup>
+import { PAGE_INK } from '../icons'
 // New page: the page templates to start from, or a blank page (as New datasheet does for datasheets).
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

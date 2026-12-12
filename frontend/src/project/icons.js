@@ -35,4 +35,6 @@ export const PAGE_KIND_ICON = {
   'Run Sheet': 'lucide-list-ordered',
 }
 export const pageKindIcon = (page) => PAGE_KIND_ICON[page?.page_kind] || 'lucide-file-text'
-export const pageColor = (page) => (page?.page_kind === 'List' ? 'text-ink-amber-7' : 'text-ink-violet-7')
+export const PAGE_INK = 'text-ink-violet-7'
+export const LIST_INK = 'text-ink-amber-7'
+export const pageColor = (page) => (page?.page_kind === 'List' ? LIST_INK : PAGE_INK)

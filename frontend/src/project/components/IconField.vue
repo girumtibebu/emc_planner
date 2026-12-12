@@ -13,7 +13,8 @@
     </template>
     <template #default="{ close }">
       <div class="w-80 p-3">
-        <IconPicker :model-value="modelValue" @update:model-value="(v) => pick(v, close)" />
+        <!-- the icon shown (its own or the default) is the one a colour applies to -->
+        <IconPicker :model-value="modelValue || fallback" @update:model-value="(v) => pick(v, close)" />
       </div>
     </template>
   </Popover>
@@ -34,7 +35,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 // a new icon closes the picker; a colour for the same icon keeps it open
 function pick(value, close) {
-  const same = splitIcon(value).name === splitIcon(props.modelValue).name
+  const same = splitIcon(value).name === splitIcon(props.modelValue || props.fallback).name
   emit('update:modelValue', value)
   if (!same || !value) close()
 }

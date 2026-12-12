@@ -89,6 +89,7 @@
       <TemplateChooser
         title="New datasheet"
         icon="lucide-table-2"
+        :default-color="LIST_INK"
         :cards="templateCards"
         blank-title="Blank datasheet"
         blank-description="An empty datasheet. Add a table when you need one."
@@ -102,6 +103,7 @@
 </template>
 
 <script setup>
+import { LIST_INK } from '../icons'
 import { Button, Select, TextEditor, toast } from 'frappe-ui'
 import { EditorContent } from '@tiptap/vue-3'
 import { DragHandle } from '@tiptap/extension-drag-handle-vue-3'

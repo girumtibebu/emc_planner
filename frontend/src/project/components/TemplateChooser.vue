@@ -115,6 +115,7 @@ const props = defineProps({
   canWrite: Boolean,
   canDelete: Boolean,
   showBlank: { type: Boolean, default: true },
+  defaultColor: { type: String, default: '' }, // the colour of what a template makes (violet pages, amber lists), for icons with none
 })
 const emit = defineEmits(['blank', 'pick', 'remove'])
 
@@ -139,11 +140,11 @@ const groups = computed(() => {
     .filter((g) => g.cards.length)
 })
 
-// the tile takes the colour of the template's icon; with none, a soft colour per category (or per title)
+// the tile takes the colour of the template's icon, else the colour of what it makes; with neither, a soft colour per category (or per title)
 const TINTS = {
   blue: { bg: 'bg-surface-blue-2', ink: 'text-ink-blue-6' },
   green: { bg: 'bg-surface-green-2', ink: 'text-ink-green-6' },
-  amber: { bg: 'bg-surface-amber-2', ink: 'text-ink-amber-6' },
+  amber: { bg: 'bg-surface-amber-2', ink: 'text-ink-amber-7' },
   violet: { bg: 'bg-surface-violet-2', ink: 'text-ink-violet-7' },
   pink: { bg: 'bg-surface-pink-2', ink: 'text-ink-pink-7' },
   cyan: { bg: 'bg-surface-cyan-2', ink: 'text-ink-cyan-7' },
@@ -151,7 +152,7 @@ const TINTS = {
 }
 const AUTO = ['blue', 'green', 'amber', 'violet']
 function tint(c) {
-  const own = splitIcon(c.icon).color.match(/^text-ink-(\w+)-/)?.[1]
+  const own = (splitIcon(c.icon).color || props.defaultColor).match(/^text-ink-(\w+)-/)?.[1]
   if (TINTS[own]) return TINTS[own]
   const s = String((categories.value.length > 1 && c.category) || c.title || '') // one shared category would make them all one colour
   let h = 0

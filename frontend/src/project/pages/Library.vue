@@ -13,6 +13,7 @@
         v-if="tab === 'pages'"
         title="Page templates"
         icon="lucide-file-text"
+        :default-color="PAGE_INK"
         :cards="pageCards"
         :show-blank="false"
         :can-write="true"
@@ -26,6 +27,7 @@
           :key="t.name"
           :title="t.name"
           :icon="t.icon || 'lucide-package'"
+          :default-color="LIST_INK"
           :cards="listCards(t)"
           :show-blank="false"
           :can-write="true"
@@ -160,6 +162,7 @@
 </template>
 
 <script setup>
+import { LIST_INK, PAGE_INK } from '../icons'
 import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue'
 import { Button, Checkbox, Dialog, LoadingIndicator, Select, TabButtons, TextInput, Textarea, toast } from 'frappe-ui'
 import { api, tagList } from '../api'
