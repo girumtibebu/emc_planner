@@ -11,7 +11,9 @@
       <div class="ml-auto flex items-center gap-2">
         <Popover v-if="tags.length" align="end">
           <template #trigger>
-            <Button icon-left="lucide-tag" :variant="tagFilter.length ? 'subtle' : 'ghost'" :label="filterLabel" />
+            <Button icon-left="lucide-tag" :variant="tagFilter.length ? 'subtle' : 'ghost'" :label="tagFilter.length ? 'Tags' : 'Filter by tag'">
+              <template v-if="tagFilter.length" #suffix><Badge variant="solid" size="sm" :label="tagFilter.length" /></template>
+            </Button>
           </template>
           <template #default>
             <div class="flex w-60 flex-col gap-1 p-2 text-sm">
@@ -21,7 +23,7 @@
               </div>
               <label v-for="t in tags" :key="t" class="flex h-7 cursor-pointer items-center gap-2 rounded px-1 hover:bg-surface-gray-2">
                 <Checkbox :model-value="tagFilter.includes(t)" @update:model-value="toggleFilter(t)" />
-                <span class="min-w-0 flex-1 truncate text-ink-gray-8">#{{ t }}</span>
+                <span class="min-w-0 flex-1 truncate text-ink-gray-8">{{ t }}</span>
                 <span class="text-xs text-ink-gray-5">{{ countOf(t) }}</span>
               </label>
               <Button v-if="tagFilter.length" size="sm" variant="ghost" class="mt-1" label="Clear tags" @click="tagFilter = []" />
@@ -80,19 +82,25 @@
               <button
                 v-for="t in tagsOf(c)"
                 :key="t"
-                class="pointer-events-auto rounded px-1.5 py-0.5 text-xs"
-                :class="tagFilter.includes(t) ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-6 hover:bg-surface-gray-3'"
+                class="pointer-events-auto rounded-full outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
                 :title="tagFilter.includes(t) ? `Stop filtering by ${t}` : `Also filter by ${t}`"
+                :aria-pressed="tagFilter.includes(t)"
                 @click.stop="toggleFilter(t)"
-              >#{{ t }}</button>
+              >
+                <Badge :theme="tagFilter.includes(t) ? 'blue' : 'gray'" :label="t" class="hover:brightness-95" />
+              </button>
               <Popover v-if="canTag" align="start" @click.stop>
                 <template #trigger>
                   <button
-                    class="pointer-events-auto rounded px-1.5 py-0.5 text-xs text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-7"
+                    class="pointer-events-auto rounded-full outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
                     :class="!tagsOf(c).length && 'opacity-0 focus:opacity-100 group-hover:opacity-100'"
                     :aria-label="`Tags of ${c.title}`"
                     @click.stop="draftTags = [...tagsOf(c)]"
-                  >+ Tag</button>
+                  >
+                    <Badge variant="outline" class="border-dashed text-ink-gray-5 hover:text-ink-gray-7">
+                      <template #prefix><span class="lucide-plus size-2.5" /></template>{{ tagsOf(c).length ? 'Edit' : 'Tag' }}
+                    </Badge>
+                  </button>
                 </template>
                 <template #default="{ close }">
                   <div class="flex w-64 flex-col gap-3 p-3" @click.stop @keydown.stop>
@@ -115,7 +123,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { Button, Checkbox, Popover, TabButtons } from 'frappe-ui'
+import { Badge, Button, Checkbox, Popover, TabButtons } from 'frappe-ui'
 import { api } from '../api'
 import { fail } from '../store'
 import TagInput from './TagInput.vue'
@@ -150,9 +158,6 @@ const visible = computed(() =>
 )
 const toggleFilter = (t) => (tagFilter.value = tagFilter.value.includes(t) ? tagFilter.value.filter((x) => x !== t) : [...tagFilter.value, t])
 const countOf = (t) => props.cards.filter((c) => tagsOf(c).includes(t)).length
-const filterLabel = computed(() =>
-  !tagFilter.value.length ? 'Filter by tag' : tagFilter.value.length === 1 ? `#${tagFilter.value[0]}` : `${tagFilter.value.length} tags · ${matchAll.value ? 'all' : 'any'}`,
-)
 
 // tagging a card in place: the tags are saved on the template and shown on the card at once
 const draftTags = ref([])

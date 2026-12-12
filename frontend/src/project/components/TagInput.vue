@@ -10,12 +10,13 @@
         v-for="t in options"
         :key="t"
         type="button"
-        class="inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs transition"
-        :class="picked(t) ? 'border-outline-gray-8 bg-surface-gray-7 text-ink-white' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
+        class="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
         :aria-pressed="picked(t)"
         @click="toggle(t)"
       >
-        <span :class="picked(t) ? 'lucide-check' : 'lucide-plus'" class="size-3" />{{ t }}
+        <Badge size="lg" :variant="picked(t) ? 'solid' : 'outline'" :label="t" class="cursor-pointer">
+          <template #prefix><span :class="picked(t) ? 'lucide-check' : 'lucide-plus'" class="size-3" /></template>
+        </Badge>
       </button>
     </div>
     <TextInput v-model="draft" size="sm" placeholder="New tag, then Enter" aria-label="New tag" @keydown.enter.prevent="add(draft)" />
@@ -24,7 +25,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { TextInput } from 'frappe-ui'
+import { Badge, TextInput } from 'frappe-ui'
 import { api } from '../api'
 
 const props = defineProps({ modelValue: { type: Array, default: () => [] } })
