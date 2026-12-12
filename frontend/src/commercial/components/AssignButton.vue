@@ -2,11 +2,11 @@
   <!-- who works on the plan, as in Frappe CRM's header: their avatars, or Assign; both open the dialog -->
   <div v-if="details">
     <Button variant="ghost" size="sm" :aria-label="label" :title="label" @click="open = true">
-      <span v-if="people.length" class="flex items-center gap-1.5">
+      <span v-if="people.length" class="flex items-center">
         <span class="flex -space-x-1.5">
           <Avatar v-for="person in people.slice(0, 3)" :key="person.name" :label="person.full_name" :image="person.image" size="sm" class="ring-2 ring-surface-base" />
         </span>
-        <span class="max-w-32 truncate text-ink-gray-7">{{ people.length === 1 ? people[0].full_name : `${people.length} assigned` }}</span>
+        <span v-if="people.length > 3" class="ml-1 text-sm text-ink-gray-6">+{{ people.length - 3 }}</span>
       </span>
       <span v-else class="flex items-center gap-1.5 text-ink-gray-6"><span class="lucide-user-plus size-3.5" />Assign</span>
     </Button>
