@@ -1,10 +1,11 @@
 <template>
   <!-- who works on the plan, as in Frappe CRM's header: their avatars, or Assign; both open the dialog -->
   <div v-if="details">
-    <Button variant="ghost" size="sm" :aria-label="label" :title="label" @click="open = true">
+    <Button variant="ghost" size="sm" class="!px-1" :aria-label="label" :title="label" @click="open = true">
       <span v-if="people.length" class="flex items-center">
-        <span class="flex -space-x-1.5">
-          <Avatar v-for="person in people.slice(0, 3)" :key="person.name" :label="person.full_name" :image="person.image" size="sm" class="ring-2 ring-surface-base" />
+        <!-- the page colour rings each avatar, so overlapping ones read as separate people -->
+        <span class="flex -space-x-2">
+          <Avatar v-for="person in people.slice(0, 3)" :key="person.name" :label="person.full_name" :image="person.image" size="md" class="ring-2 ring-[color:var(--surface-base)]" />
         </span>
         <span v-if="people.length > 3" class="ml-1 text-sm text-ink-gray-6">+{{ people.length - 3 }}</span>
       </span>
