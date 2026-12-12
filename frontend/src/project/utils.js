@@ -168,3 +168,21 @@ export function clampSpan(item, project, start, end, mode) {
   const e = mode === 'start' ? end : clampDay(end, endMin, b.end.max)
   return { start: mode === 'end' ? s : clampDay(s, b.start.min, dayKey(e)), end: e }
 }
+
+// frappe-ui's Calendar has seven colours, by hue
+const CALENDAR_HUES = { orange: 25, amber: 40, green: 150, cyan: 190, blue: 210, violet: 255, pink: 325 }
+
+/** The frappe-ui Calendar colour nearest to a hex colour; greys become blue. */
+export function calendarColor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  if (!m) return 'blue'
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  if (max - min < 0.15) return 'blue'
+  const d = max - min
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (h * 60 + 360) % 360
+  const dist = (a) => Math.min(Math.abs(a - h), 360 - Math.abs(a - h))
+  return Object.keys(CALENDAR_HUES).reduce((best, name) => (dist(CALENDAR_HUES[name]) < dist(CALENDAR_HUES[best]) ? name : best))
+}

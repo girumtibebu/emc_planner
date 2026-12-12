@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, clampSpan, dateBounds, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
+import { addDays, calendarColor, clampSpan, dateBounds, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
 
 describe('treeOrder', () => {
   const t = (name, parent_task = null) => ({ name, parent_task })
@@ -79,5 +79,20 @@ describe('clampSpan', () => {
   })
   it('keeps the time of day', () => {
     expect(clampSpan(sub, project, toDate('2026-11-30 09:30:00'), toDate('2026-11-30 10:30:00'), 'move').start.getHours()).toBe(9)
+  })
+})
+
+describe('calendarColor', () => {
+  it('picks the nearest frappe-ui calendar colour', () => {
+    expect(calendarColor('#EF4444')).toBe('orange') // red has no own colour: nearest hue
+    expect(calendarColor('#F59E0B')).toBe('amber')
+    expect(calendarColor('#22C55E')).toBe('green')
+    expect(calendarColor('#3B82F6')).toBe('blue')
+    expect(calendarColor('#8B5CF6')).toBe('violet')
+    expect(calendarColor('#EC4899')).toBe('pink')
+  })
+  it('makes greys and bad values blue', () => {
+    expect(calendarColor('#6B7280')).toBe('blue')
+    expect(calendarColor(null)).toBe('blue')
   })
 })
