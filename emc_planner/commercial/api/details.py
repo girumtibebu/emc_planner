@@ -1,23 +1,14 @@
-"""Standard form details for a plan: assignments, attachments, tags, sharing and record info."""
+"""A plan's details: owner, assignments, attachments and record info."""
 
 import frappe
 from frappe import _
-from frappe.desk.doctype.tag import tag as tag_api
 from frappe.desk.form import assign_to
-from frappe import share
 
 from emc_planner.commercial.api.activity import full_name, get_plan
 from emc_planner.commercial.services.workspace import linked_documents
 from emc_planner.commercial.api.linking import plan_links
 
 PLAN = "Commercial Planner"
-
-
-def user_tags(doc):
-	if not frappe.db.has_column(PLAN, "_user_tags"):
-		return []
-	raw = frappe.db.get_value(PLAN, doc.name, "_user_tags") or ""
-	return [tag for tag in raw.split(",") if tag]
 
 
 def get_details_data(plan):
@@ -36,19 +27,13 @@ def get_details_data(plan):
 	return {
 		"assignees": [{**t, "full_name": full_name(t.allocated_to), "creation": str(t.creation)} for t in todos],
 		"attachments": [{**f, "creation": str(f.creation), "owner_full_name": full_name(f.owner)} for f in files],
-		"tags": user_tags(doc),
-		"shared": [
-			{"user": s.user, "full_name": full_name(s.user), "read": s.read, "write": s.write, "share": s.share}
-			for s in share.get_users(PLAN, plan)
-			if s.user
-		],
+		"owner": {"user": doc.plan_owner, "full_name": full_name(doc.plan_owner)} if doc.plan_owner else None,
 		"created": {"by": doc.owner, "by_full_name": full_name(doc.owner), "on": str(doc.creation)},
 		"modified": {"by": doc.modified_by, "by_full_name": full_name(doc.modified_by), "on": str(doc.modified)},
 		"linked": linked_documents(doc),
 		"links": plan_links(doc),
 		"can": {
 			"write": bool(frappe.has_permission(PLAN, "write", doc=doc)),
-			"share": bool(frappe.has_permission(PLAN, "share", doc=doc)),
 		},
 	}
 
@@ -73,31 +58,11 @@ def unassign(plan, user):
 
 
 @frappe.whitelist()
-def add_tag(plan, tag):
-	get_plan(plan, "write")
-	tag_api.add_tag(tag.strip(), PLAN, plan)
-	return get_details_data(plan)
-
-
-@frappe.whitelist()
-def remove_tag(plan, tag):
-	get_plan(plan, "write")
-	tag_api.remove_tag(tag, PLAN, plan)
-	return get_details_data(plan)
-
-
-@frappe.whitelist()
-def share_with(plan, user, write=0):
-	get_plan(plan, "share")
-	new = not frappe.db.exists("DocShare", {"share_doctype": PLAN, "share_name": plan, "user": user})
-	share.add(PLAN, plan, user, read=1, write=int(write), share=0, flags={"ignore_share_permission": True}, notify=int(new))
-	return get_details_data(plan)
-
-
-@frappe.whitelist()
-def unshare(plan, user):
-	get_plan(plan, "share")
-	share.remove(PLAN, plan, user, flags={"ignore_share_permission": True})
+def set_owner(plan, user=None):
+	"""Change the plan's owner: they are assigned it (see job.give_plan_to)."""
+	doc = get_plan(plan, "write")
+	doc.plan_owner = user or None
+	doc.save()
 	return get_details_data(plan)
 
 

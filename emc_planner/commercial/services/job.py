@@ -109,6 +109,10 @@ def open_job(deal):
 	if plan:
 		frappe.db.set_value(PLAN, plan, {"crm_deal": deal.name, "created_from": "CRM Deal"}, update_modified=False)
 		version_service.refresh_stage(plan)
+		if deal.get("deal_owner") and not frappe.db.get_value(PLAN, plan, "plan_owner"):
+			owned = frappe.get_doc(PLAN, plan)
+			owned.plan_owner = deal.deal_owner
+			owned.save(ignore_permissions=True)
 	deal.db_set("bid_project", doc.name, update_modified=False)  # the deal's link to its job
 	deal.add_comment("Comment", _("Bid job opened: Project {0}, plan {1}").format(doc.name, plan or "-"))
 	return doc.name
@@ -164,6 +168,18 @@ def job_company():
 
 
 # ------------------------------------------------------- Quotation and Sales Order
+def give_plan_to(plan, user):
+	"""The owner works on the plan, as Frappe CRM does for a Deal Owner: assigned it, and shared it to edit when
+	their role alone would not let them."""
+	from frappe import share
+	from frappe.desk.form import assign_to
+
+	if not frappe.has_permission(PLAN, "write", doc=plan, user=user):
+		share.add_docshare(PLAN, plan.name, user, read=1, write=1, flags={"ignore_share_permission": True})
+	if not frappe.db.exists("ToDo", {"reference_type": PLAN, "reference_name": plan.name, "allocated_to": user, "status": "Open"}):
+		assign_to._add({"assign_to": [user], "doctype": PLAN, "name": plan.name, "description": _("Own commercial plan {0}").format(plan.name)}, ignore_permissions=True)
+
+
 def bid_plan(quotation):
 	"""The plan this quotation joins while that plan has no quotation of its own yet: the one it was made for
 	from the planner (cp_plan), else the plan of its Deal."""

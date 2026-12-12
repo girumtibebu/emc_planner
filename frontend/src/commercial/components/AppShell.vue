@@ -42,6 +42,7 @@
         <Breadcrumbs :items="crumbs" class="min-w-0 flex-1 overflow-hidden max-sm:basis-full" />
 
         <div class="flex shrink-0 items-center gap-2">
+          <AssignButton v-if="ws" />
           <QuotationActions v-if="ws" />
           <template v-if="ws">
             <span
@@ -84,6 +85,7 @@ import { computed, inject, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Breadcrumbs, SidebarLabel, useTheme } from 'frappe-ui'
 import PlannerShell from '../../shell/PlannerShell.vue'
+import AssignButton from './AssignButton.vue'
 import QuotationActions from './QuotationActions.vue'
 import VersionSwitcher from './VersionSwitcher.vue'
 import { PAGES } from '../router'

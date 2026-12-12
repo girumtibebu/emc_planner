@@ -42,10 +42,7 @@ export const api = {
   changeLink: (plan, doctype, name) => call(PREFIX + 'linking.change_link', { plan, doctype, name }),
   assign: (plan, user) => call(PREFIX + 'details.assign', { plan, user }),
   unassign: (plan, user) => call(PREFIX + 'details.unassign', { plan, user }),
-  addTag: (plan, tag) => call(PREFIX + 'details.add_tag', { plan, tag }),
-  removeTag: (plan, tag) => call(PREFIX + 'details.remove_tag', { plan, tag }),
-  shareWith: (plan, user, write) => call(PREFIX + 'details.share_with', { plan, user, write: write ? 1 : 0 }),
-  unshare: (plan, user) => call(PREFIX + 'details.unshare', { plan, user }),
+  setOwner: (plan, user) => call(PREFIX + 'details.set_owner', { plan, user }),
   removeAttachment: (plan, file) => call(PREFIX + 'details.remove_attachment', { plan, file }),
 
   upload: (plan, file) => api.uploadTo('Commercial Planner', plan, file),
