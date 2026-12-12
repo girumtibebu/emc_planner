@@ -132,7 +132,7 @@ def new_project_options():
 	frappe.has_permission("Project", "read", throw=True)
 	return {
 		"templates": frappe.get_all(
-			"EMC Planner Template", fields=["name", "template_name", "project_type", "description", "owner"], order_by="template_name asc"
+			"EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags", "owner"], order_by="template_name asc"
 		),
 		"project_types": frappe.get_all("Project Type", pluck="name", order_by="name asc"),
 		# shortcut: first 1000 clients; a client from a picked sales order is added in the dialog
@@ -284,7 +284,7 @@ def list_templates(project=None):
 		frappe.has_permission("Project", "read", throw=True)
 	company = project_company(project) if project else None
 	types = frappe.get_all("EMC Planner List Type", fields=["name", "short_name", "icon", "description"], order_by="creation asc")
-	templates = frappe.get_all("EMC Planner List Template", fields=["name", "list_type", "department", "icon", "description", "show_for_company"], order_by="creation asc")
+	templates = frappe.get_all("EMC Planner List Template", fields=["name", "list_type", "department", "icon", "description", "tags", "show_for_company"], order_by="creation asc")
 	templates = [x for x in templates if visible(x.show_for_company, company)]
 	counts = dict(frappe.db.sql("select parent, count(*) from `tabEMC Planner List Template Line` group by parent"))
 	for t in types:

@@ -115,7 +115,7 @@ import TableControls from '../components/TableControls.vue'
 import TemplateChooser from '../components/TemplateChooser.vue'
 import { TableCellBackground } from '../editor/tableCells'
 import '../editor/wiki.css'
-import { api } from '../api'
+import { api, tagList } from '../api'
 import { ctx, fail } from '../store'
 
 // the same editor as a page: cell colours for tables, and Markdown in and out
@@ -161,6 +161,7 @@ async function load() {
           key: tpl.name,
           title: tpl.name,
           icon: tpl.icon || t.icon || 'lucide-package',
+          tags: tagList(tpl.tags),
           description: tpl.description || [tpl.department || t.name, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
         })),
       )

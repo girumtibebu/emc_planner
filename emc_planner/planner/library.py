@@ -34,7 +34,7 @@ def get_library():
 			fields=["key", "label", "field_type", "options", "filled_by"],
 			order_by="idx asc",
 		)
-	templates = frappe.get_all("EMC Planner List Template", fields=["name", "list_type", "department", "show_for_company", "icon", "description", "content"], order_by="creation asc")
+	templates = frappe.get_all("EMC Planner List Template", fields=["name", "list_type", "department", "show_for_company", "icon", "description", "tags", "content"], order_by="creation asc")
 	for t in templates:
 		t.lines = frappe.get_all(
 			"EMC Planner List Template Line",
@@ -55,7 +55,7 @@ def get_library():
 			fields=["name", "template_name", "kind", "category", "page_category", "tags", "is_active", "description", "content"],
 			order_by="kind asc, template_name asc",
 		),
-		"project_templates": frappe.get_all("EMC Planner Template", fields=["name", "template_name", "project_type", "description"], order_by="template_name asc"),
+		"project_templates": frappe.get_all("EMC Planner Template", fields=["name", "template_name", "project_type", "description", "tags"], order_by="template_name asc"),
 		"item_templates": list_item_templates(),
 		"project_types": frappe.get_all("Project Type", pluck="name", order_by="name asc"),
 		"list_type_names": [t.name for t in types],
@@ -151,6 +151,8 @@ def save_list_template(data):
 	doc.show_for_company = (d.get("show_for_company") or "").strip() or None
 	doc.icon = (d.get("icon") or "").strip() or None
 	doc.description = (d.get("description") or "").strip() or None
+	if "tags" in d:
+		doc.tags = clean_tags(d.get("tags"))
 	doc.content = d.get("content") or None
 	doc.lines = []
 	for line in d.get("lines") or []:
@@ -171,6 +173,7 @@ def save_list_template(data):
 		if doc.show_for_company and not frappe.db.exists("Item Default", {"parent": line.item, "company": doc.show_for_company}):
 			frappe.throw(_("{0} is not an item of {1}.").format(line.item, doc.show_for_company))
 	doc.save(ignore_permissions=True)
+	remember_tags(doc.tags)
 	return doc.name
 
 
@@ -189,10 +192,22 @@ def template_tags():
 	return [t.strip() for t in raw.splitlines() if t.strip()]
 
 
-def _remember_tags(tags):
+TAG_DOCTYPES = ("EMC Page Template", "EMC Planner Item Template", "EMC Planner List Template", "EMC Planner Template")
+
+
+@frappe.whitelist()
+def template_tag_list():
+	"""The tags to suggest when saving any template."""
+	frappe.has_permission("Project", "read", throw=True)
+	return template_tags()
+
+
+def remember_tags(tags):
+	"""Add a template's tags (one per line) to the known list."""
 	known = template_tags()
-	merged = known + [t for t in tags if t and t not in known]
-	frappe.db.set_single_value("EMC Planner Settings", "template_tags", "\n".join(merged))
+	new = [t for t in (tags or "").splitlines() if t.strip() and t.strip() not in known]
+	if new:
+		frappe.db.set_single_value("EMC Planner Settings", "template_tags", "\n".join(known + [t.strip() for t in new]))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -203,15 +218,16 @@ def save_template_tags(tags):
 	chosen = list(dict.fromkeys(chosen))
 	gone = set(template_tags()) - set(chosen)
 	if gone:
-		for row in frappe.get_all("EMC Page Template", fields=["name", "tags"]):
-			kept = [t for t in (row.tags or "").splitlines() if t.strip() and t.strip() not in gone]
-			if kept != [t for t in (row.tags or "").splitlines() if t.strip()]:
-				frappe.db.set_value("EMC Page Template", row.name, "tags", "\n".join(kept) or None)
+		for doctype in TAG_DOCTYPES:
+			for row in frappe.get_all(doctype, filters={"tags": ["is", "set"]}, fields=["name", "tags"]):
+				kept = [t for t in (row.tags or "").splitlines() if t.strip() and t.strip() not in gone]
+				if kept != [t for t in (row.tags or "").splitlines() if t.strip()]:
+					frappe.db.set_value(doctype, row.name, "tags", "\n".join(kept) or None)
 	frappe.db.set_single_value("EMC Planner Settings", "template_tags", "\n".join(chosen))
 	return chosen
 
 
-def _tags(value):
+def clean_tags(value):
 	"""Tags one per line: a list or a string both work."""
 	items = value if isinstance(value, list) else str(value or "").splitlines()
 	return "\n".join(dict.fromkeys(str(t).strip() for t in items if str(t).strip())) or None
@@ -232,12 +248,12 @@ def save_page_template(data):
 	doc.category = d.get("category") or None
 	doc.page_category = d.get("page_category") or None
 	if "tags" in d:
-		doc.tags = _tags(d.get("tags"))
+		doc.tags = clean_tags(d.get("tags"))
 	doc.is_active = 1 if d.get("is_active", 1) else 0
 	doc.description = (d.get("description") or "").strip() or None
 	doc.content = d.get("content") or ""
 	doc.save(ignore_permissions=True)
-	_remember_tags(doc.tags.splitlines() if doc.tags else [])
+	remember_tags(doc.tags)
 	return doc.name
 
 

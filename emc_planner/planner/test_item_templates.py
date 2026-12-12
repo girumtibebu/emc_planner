@@ -67,6 +67,18 @@ class TestItemTemplates(IntegrationTestCase):
 		item_templates.save_item_template(self.root, NAME, "new", replace=1)
 		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "description"), "new")
 
+	def test_tags_are_kept_and_removed_with_the_tag_list(self):
+		from emc_planner.planner import library
+
+		item_templates.save_item_template(self.root, NAME, tags='["_Outdoor", " _Outdoor ", "_Gala"]')
+		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"), "_Outdoor\n_Gala")
+		self.assertIn("_Gala", library.template_tags())
+		listed = next(t for t in item_templates.list_item_templates() if t["name"] == NAME)
+		self.assertEqual(listed["tags"], ["_Outdoor", "_Gala"])
+		# taking a tag off the list takes it off the templates too
+		library.save_template_tags([t for t in library.template_tags() if t != "_Gala"])
+		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"), "_Outdoor")
+
 	def test_only_owner_or_manager_deletes(self):
 		item_templates.save_item_template(self.root, NAME)
 		user = "_tpl_other@example.com"

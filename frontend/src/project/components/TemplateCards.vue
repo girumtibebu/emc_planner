@@ -1,7 +1,18 @@
 <template>
   <!-- Saved boards to start a project from, as cards; Blank first. A saved one can be deleted, asked on the card itself. -->
+  <div v-if="tags.length" class="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Tags">
+    <span class="lucide-tag size-4 text-ink-gray-5" />
+    <button
+      v-for="g in tags"
+      :key="g"
+      class="h-6 rounded-full border px-2.5 text-xs transition"
+      :class="tag === g ? 'border-outline-gray-8 bg-surface-gray-7 text-ink-white' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
+      :aria-pressed="tag === g"
+      @click="tag = tag === g ? '' : g"
+    >{{ g }}</button>
+  </div>
   <div class="grid gap-3 sm:grid-cols-3">
-    <div v-for="t in cards" :key="t.name" class="group relative min-w-0">
+    <div v-for="t in shown" :key="t.name" class="group relative min-w-0">
       <div v-if="confirming === t.name" class="card card-on justify-between">
         <span class="text-xs text-ink-gray-8">Delete <b>{{ t.template_name }}</b>? Projects made from it keep their content.</span>
         <span class="flex gap-1.5">
@@ -15,6 +26,9 @@
         </span>
         <span class="mt-2 w-full min-w-0 truncate pr-5 font-medium text-ink-gray-9" :title="t.template_name">{{ t.template_name }}</span>
         <span class="line-clamp-2 w-full text-xs text-ink-gray-6">{{ t.description || (t.name ? 'Saved board' : 'Start empty and add parts from the sidebar.') }}</span>
+        <span v-if="tagList(t.tags).length" class="mt-auto flex flex-wrap gap-1 pt-1">
+          <span v-for="g in tagList(t.tags)" :key="g" class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs text-ink-gray-6">#{{ g }}</span>
+        </span>
       </button>
       <button
         v-if="t.name && confirming !== t.name"
@@ -32,12 +46,16 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { Button } from 'frappe-ui'
-import { api } from '../api'
+import { api, tagList } from '../api'
 import { fail } from '../store'
 
 const props = defineProps({ modelValue: { type: String, default: '' }, templates: { type: Array, default: () => [] } })
 const emit = defineEmits(['update:modelValue', 'deleted'])
 const cards = computed(() => [{ name: '', template_name: 'Blank' }, ...props.templates])
+const tag = ref('')
+const tags = computed(() => [...new Set(props.templates.flatMap((t) => tagList(t.tags)))].sort((a, b) => a.localeCompare(b)))
+// Blank stays; a tag shows only the templates that have it
+const shown = computed(() => (tag.value ? cards.value.filter((t) => !t.name || tagList(t.tags).includes(tag.value)) : cards.value))
 const confirming = ref(null)
 const deleting = ref(false)
 

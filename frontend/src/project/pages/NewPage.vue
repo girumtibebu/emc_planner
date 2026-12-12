@@ -19,7 +19,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TemplateChooser from '../components/TemplateChooser.vue'
-import { api } from '../api'
+import { api, tagList } from '../api'
 import { ctx, fail, loadProject } from '../store'
 
 const route = useRoute()
@@ -35,6 +35,7 @@ onMounted(async () => {
       icon: t.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen',
       description: t.description,
       category: t.page_category,
+      tags: tagList(t.tags),
     }))
   } catch (err) {
     fail(err)

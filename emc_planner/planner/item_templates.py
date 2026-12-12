@@ -25,7 +25,7 @@ VIEW_KEPT = ("title", "icon", "layout", "filters", "group_by", "order_by", "disp
 
 @frappe.whitelist()
 def list_item_templates():
-	rows = frappe.get_all(DOCTYPE, fields=["name", "description", "items", "view", "owner"], order_by="name asc")
+	rows = frappe.get_all(DOCTYPE, fields=["name", "description", "tags", "items", "view", "owner"], order_by="name asc")
 	out = []
 	for r in rows:
 		view = frappe.parse_json(r.view) if r.view else None
@@ -33,6 +33,7 @@ def list_item_templates():
 			{
 				"name": r.name,
 				"description": r.description,
+				"tags": [t.strip() for t in (r.tags or "").splitlines() if t.strip()],
 				"count": len(frappe.parse_json(r["items"]) or []),
 				"view": (view or {}).get("title") if view else None,
 				"layout": (view or {}).get("layout") if view else None,
@@ -77,18 +78,18 @@ def take(*roots):
 
 
 @frappe.whitelist(methods=["POST"])
-def save_item_template(item, title, description=None, replace=0):
+def save_item_template(item, title, description=None, replace=0, tags=None):
 	"""Keep a work item and its sub-items as a template. replace: write over a template of the same name."""
 	doc = frappe.get_doc("Task", item)
 	doc.check_permission("read")
 	title = (title or "").strip()
 	if not title:
 		frappe.throw(_("Give the template a name."))
-	return store(title, description, take(item), None, replace)
+	return store(title, description, take(item), None, replace, tags)
 
 
 @frappe.whitelist(methods=["POST"])
-def save_view_template(project, config, title, description=None, replace=0):
+def save_view_template(project, config, title, description=None, replace=0, tags=None):
 	"""Keep a view as a template: its setup (config: title, layout, filters, grouping, fields) and every work item
 	it shows, with their sub-items. The items are found again here with the view's filters."""
 	check_project(project)
@@ -100,10 +101,11 @@ def save_view_template(project, config, title, description=None, replace=0):
 	roots = [name for name, row in shown.items() if row.get("parent_task") not in shown]
 	view = {k: config.get(k) for k in VIEW_KEPT if config.get(k) not in (None, "")}
 	view["title"] = (config.get("title") or "").strip() or title
-	return store(title, description, take(*roots), view, replace)
+	return store(title, description, take(*roots), view, replace, tags)
 
 
-def store(title, description, rows, view, replace):
+def store(title, description, rows, view, replace, tags=None):
+	from emc_planner.planner.library import clean_tags, remember_tags  # library imports this module
 	title = (title or "").strip()
 	if not title:
 		frappe.throw(_("Give the template a name."))
@@ -114,6 +116,9 @@ def store(title, description, rows, view, replace):
 		"items": frappe.as_json(rows, indent=None),
 		"view": frappe.as_json(view, indent=None) if view else None,
 	}
+	if tags is not None:
+		values["tags"] = clean_tags(frappe.parse_json(tags) if isinstance(tags, str) and tags.startswith("[") else tags)
+		remember_tags(values["tags"])
 	if frappe.db.exists(DOCTYPE, title):
 		if not cint(replace):
 			frappe.throw(_("A template called {0} already exists.").format(frappe.bold(title)), frappe.DuplicateEntryError)

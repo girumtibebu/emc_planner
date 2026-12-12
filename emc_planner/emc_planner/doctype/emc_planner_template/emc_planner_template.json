@@ -9,6 +9,7 @@
   "project_type",
   "project_company",
   "description",
+  "tags",
   "parts",
   "snapshot"
  ],
@@ -43,6 +44,12 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "tags",
+   "fieldtype": "Small Text",
+   "label": "Tags",
+   "description": "One tag per line."
+  },
+  {
    "fieldname": "parts",
    "fieldtype": "JSON",
    "label": "Parts",
@@ -57,7 +64,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 16:00:00.000000",
+ "modified": "2026-12-12 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner Template",

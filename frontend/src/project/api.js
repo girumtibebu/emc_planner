@@ -9,6 +9,8 @@ const SHARE = 'emc_planner.planner.share.'
 const DATASHEETS = 'emc_planner.planner.datasheets.'
 const SCHEDULE = 'emc_planner.planner.schedule.'
 const json = (value) => (value == null ? undefined : JSON.stringify(value))
+// a template's tags are stored one per line
+export const tagList = (value) => (Array.isArray(value) ? value : String(value || '').split('\n')).map((t) => t.trim()).filter(Boolean)
 
 export const api = {
   customiseStates: (project) => call('emc_planner.planner.work_items.customise_states', { project }),
@@ -70,8 +72,8 @@ export const api = {
   createItemList: (project, itemType) => call(P + 'create_item_list', { project, item_type: itemType }),
   library: () => call(LIB + 'get_library'),
   itemTemplates: () => call(ITEM_TPL + 'list_item_templates'),
-  saveItemTemplate: (item, title, description, replace) => call(ITEM_TPL + 'save_item_template', { item, title, description, replace: replace ? 1 : 0 }),
-  saveViewTemplate: (project, config, title, description, replace) => call(ITEM_TPL + 'save_view_template', { project, config: json(config), title, description, replace: replace ? 1 : 0 }),
+  saveItemTemplate: (item, title, description, replace, tags) => call(ITEM_TPL + 'save_item_template', { item, title, description, replace: replace ? 1 : 0, tags: json(tags) }),
+  saveViewTemplate: (project, config, title, description, replace, tags) => call(ITEM_TPL + 'save_view_template', { project, config: json(config), title, description, replace: replace ? 1 : 0, tags: json(tags) }),
   applyItemTemplate: (project, template, defaults) => call(ITEM_TPL + 'apply_item_template', { project, template, defaults: json(defaults) }),
   deleteItemTemplate: (name) => call(ITEM_TPL + 'delete_item_template', { name }),
   saveCategory: (data) => call(LIB + 'save_page_category', { data: json(data) }),
@@ -83,13 +85,14 @@ export const api = {
   deletePageTemplate: (name) => call(LIB + 'delete_page_template', { name }),
   deleteListTemplate: (name) => call(LIB + 'delete_list_template', { name }),
   saveTemplateTags: (tags) => call(LIB + 'save_template_tags', { tags: json(tags) }),
+  templateTags: () => call(LIB + 'template_tag_list'),
   deleteProjectTemplate: (name) => call(LIB + 'delete_project_template', { name }),
   createList: (project, template, list_type) => call(PARTS + 'create_list', { project, template, list_type }),
   listRequest: (page) => call('emc_planner.planner.requests.list_request', { page }),
   sendList: (page) => call('emc_planner.planner.requests.send_list', { page }),
   withdrawList: (page) => call('emc_planner.planner.requests.withdraw_list', { page }),
   setLineValue: (line, key, value) => call(PARTS + 'set_line_value', { line, key, value }),
-  saveAsTemplate: (project, title, description, replace) => call(BOARDS + 'save_as_template', { project, title, description, replace }),
+  saveAsTemplate: (project, title, description, replace, tags) => call(BOARDS + 'save_as_template', { project, title, description, replace, tags: json(tags) }),
   deleteTemplate: (template) => call(BOARDS + 'delete_template', { template }),
   setupProject: (project, template, blank) => call(BOARDS + 'setup_project', { project, template, blank: blank ? 1 : 0 }),
   resetGroups: (project) => call(BOARDS + 'reset_groups', { project }),

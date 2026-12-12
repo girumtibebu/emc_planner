@@ -75,7 +75,7 @@
             <Checkbox :model-value="!!editPage.is_active" label="Active" @update:model-value="(v) => (editPage.is_active = v ? 1 : 0)" />
           </div>
           <TextInput v-model="editPage.description" size="sm" placeholder="Description, shown on the card" />
-          <TextInput v-model="editPage.tags" size="sm" placeholder="Tags, one per line" />
+          <TagInput :model-value="tagList(editPage.tags)" @update:model-value="(v) => (editPage.tags = v.join('\n'))" />
           <Textarea v-model="editPage.content" :rows="12" placeholder="Page text" class="font-mono text-xs" />
         </div>
 
@@ -108,6 +108,7 @@
               <Select v-model="templateDrafts[editList.name].show_for_company" :options="companyOptions" size="sm" class="w-64" />
               <TextInput v-model="templateDrafts[editList.name].description" size="sm" placeholder="Description" class="min-w-56 flex-1" />
             </div>
+            <TagInput v-model="templateDrafts[editList.name].tags" />
             <div v-for="(line, i) in templateDrafts[editList.name].lines" :key="i" class="flex flex-wrap items-center gap-2">
               <input v-model="line.item" list="template-item-options" placeholder="Item" class="h-7 w-56 rounded border border-outline-gray-2 bg-surface-white px-2 text-sm" />
               <TextInput v-model="line.note" size="sm" placeholder="Note" class="min-w-40 flex-1" />
@@ -148,10 +149,11 @@
 <script setup>
 import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue'
 import { Button, Checkbox, Dialog, LoadingIndicator, Select, TabButtons, TextInput, Textarea, toast } from 'frappe-ui'
-import { api } from '../api'
+import { api, tagList } from '../api'
 import { confirmAction } from '../confirm'
 import { ctx, fail } from '../store'
 import TemplateChooser from '../components/TemplateChooser.vue'
+import TagInput from '../components/TagInput.vue'
 
 const IconField = defineAsyncComponent(() => import('../components/IconField.vue'))
 
@@ -180,7 +182,7 @@ const editOpen = ref(false)
 const editKey = ref(null)
 const editKind = ref(null) // 'page' | 'list'
 
-const tagsOf = (t) => (t.tags || '').split('\n').map((x) => x.trim()).filter(Boolean)
+const tagsOf = (t) => tagList(t.tags)
 const editPage = computed(() => (editKind.value === 'page' ? lib.value?.page_templates.find((p) => p.name === editKey.value) : null))
 const editList = computed(() => (editKind.value === 'list' ? lib.value?.list_templates.find((t) => t.name === editKey.value) : null))
 const editTitle = computed(() => editPage.value?.name || (editList.value ? `${editList.value.list_type}: ${editList.value.name}` : ''))
@@ -211,6 +213,7 @@ const projectCards = computed(() =>
     title: p.name,
     icon: 'lucide-folder-kanban',
     description: [p.project_type, p.description].filter(Boolean).join(' · '),
+    tags: tagsOf(p),
     removable: true,
   })),
 )
@@ -220,6 +223,7 @@ const itemCards = computed(() =>
     title: t.name,
     icon: t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template',
     description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
+    tags: t.tags,
     removable: true,
   })),
 )
@@ -231,6 +235,7 @@ const listCards = (t) =>
       title: tpl.name,
       icon: tpl.icon || t.icon || 'lucide-package',
       description: [tpl.department, tpl.show_for_company && `Only ${tpl.show_for_company}`, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
+      tags: tagsOf(tpl),
       removable: true,
     }))
 
@@ -249,7 +254,7 @@ function fill(data) {
   for (const t of data.list_types) drafts[t.name] = copy({ ...t, pickable: Boolean(t.pickable) })
   for (const k of Object.keys(templateDrafts)) delete templateDrafts[k]
   for (const t of data.list_templates) {
-    templateDrafts[t.name] = copy({ department: t.department || '', show_for_company: t.show_for_company || '', description: t.description || '', lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
+    templateDrafts[t.name] = copy({ department: t.department || '', show_for_company: t.show_for_company || '', description: t.description || '', tags: tagList(t.tags), lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
   }
 }
 
@@ -294,7 +299,7 @@ async function saveType() {
 async function saveTemplate(templateName) {
   const d = templateDrafts[templateName]
   const type = editList.value.list_type
-  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, show_for_company: d.show_for_company, description: d.description, lines: d.lines }), 'Starter lines saved')
+  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, show_for_company: d.show_for_company, description: d.description, tags: d.tags, lines: d.lines }), 'Starter lines saved')
 }
 function addLine(templateName) {
   templateDrafts[templateName].lines.push({ item: '', note: '', sourcing: 'Internal', extra: {} })

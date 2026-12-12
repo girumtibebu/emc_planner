@@ -13,6 +13,7 @@
   "icon",
   "page_category",
   "description",
+  "tags",
   "section_lines",
   "lines",
   "section_content",
@@ -75,6 +76,12 @@
    "label": "Description"
   },
   {
+   "fieldname": "tags",
+   "fieldtype": "Small Text",
+   "label": "Tags",
+   "description": "One tag per line."
+  },
+  {
    "fieldname": "section_lines",
    "fieldtype": "Section Break",
    "label": "Starter Lines"
@@ -99,7 +106,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-20 23:30:00.000000",
+ "modified": "2026-12-12 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner List Template",

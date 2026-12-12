@@ -24,8 +24,20 @@
       >{{ c || 'All' }}</button>
     </div>
 
+    <div v-if="tags.length" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tags">
+      <span class="lucide-tag size-4 text-ink-gray-5" />
+      <button
+        v-for="t in tags"
+        :key="t"
+        class="h-6 rounded-full border px-2.5 text-xs transition"
+        :class="tag === t ? 'border-outline-gray-8 bg-surface-gray-7 text-ink-white' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
+        :aria-pressed="tag === t"
+        @click="tag = tag === t ? '' : t"
+      >{{ t }}</button>
+    </div>
+
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <button v-if="showBlank && !query && !category" type="button" class="card border-dashed" :disabled="!canWrite" @click="emit('blank')">
+      <button v-if="showBlank && !query && !category && !tag" type="button" class="card border-dashed" :disabled="!canWrite" @click="emit('blank')">
         <span class="tile bg-surface-gray-2 text-ink-gray-6"><span class="lucide-plus size-5" /></span>
         <span class="mt-4 truncate text-base font-medium text-ink-gray-9">{{ blankTitle }}</span>
         <span class="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-ink-gray-6">{{ blankDescription }}</span>
@@ -57,7 +69,15 @@
         <span class="mt-4 w-full truncate text-base font-medium text-ink-gray-9" :title="c.title">{{ c.title }}</span>
         <span class="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-ink-gray-6">{{ c.description || 'No description yet.' }}</span>
         <span v-if="c.category || c.tags?.length" class="mt-3 flex flex-wrap gap-1">
-          <span v-for="t in [c.category, ...(c.tags || [])].filter(Boolean)" :key="t" class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs text-ink-gray-6">{{ t }}</span>
+          <span v-if="c.category" class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs text-ink-gray-6">{{ c.category }}</span>
+          <button
+            v-for="t in c.tags || []"
+            :key="t"
+            class="pointer-events-auto rounded px-1.5 py-0.5 text-xs"
+            :class="tag === t ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-6 hover:bg-surface-gray-3'"
+            :title="`Show templates tagged ${t}`"
+            @click.stop="tag = tag === t ? '' : t"
+          >#{{ t }}</button>
         </span>
       </div>
     </div>
@@ -86,13 +106,16 @@ const emit = defineEmits(['blank', 'pick', 'remove'])
 
 const query = ref('')
 const category = ref('')
+const tag = ref('')
 const searchable = computed(() => props.cards.length > 6)
 const categories = computed(() => [...new Set(props.cards.map((c) => c.category).filter(Boolean))])
+const tags = computed(() => [...new Set(props.cards.flatMap((c) => c.tags || []))].sort((a, b) => a.localeCompare(b)))
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
   return props.cards.filter(
     (c) =>
       (!category.value || c.category === category.value) &&
+      (!tag.value || (c.tags || []).includes(tag.value)) &&
       (!q || [c.title, c.description, c.category, ...(c.tags || [])].some((v) => String(v || '').toLowerCase().includes(q))),
   )
 })
