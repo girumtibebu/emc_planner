@@ -1,10 +1,7 @@
 <template>
   <div class="flex items-center gap-2">
-    <span class="hidden text-xs text-ink-gray-6 md:inline">{{ saving ? 'Saving…' : savedLabel }}</span>
-    <Button size="sm" :loading="flushing" :disabled="!focusVersion?.can_edit" title="Save (Ctrl+S). Edits are also saved as you type." @click="save">
-      <template #prefix><span class="lucide-save size-3.5" /></template>
-      Save
-    </Button>
+    <!-- edits save as you type: the status is all there is to show (Ctrl+S just waits for them) -->
+    <span class="hidden text-xs text-ink-gray-6 md:inline">{{ saving ? 'Saving…' : 'All changes saved' }}</span>
     <a
       v-if="state"
       class="hidden items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-gray-6 hover:bg-surface-gray-2 lg:flex"
@@ -21,16 +18,12 @@
 
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Badge, Button, toast } from 'frappe-ui'
+import { Badge, toast } from 'frappe-ui'
 import { api } from '../api'
 
 const { focusVersion, saving, flush, deskPath, openPanel } = inject('cp')
 
 const state = ref(null)
-const flushing = ref(false)
-const savedAt = ref(null)
-
-const savedLabel = computed(() => (savedAt.value ? `Saved ${savedAt.value}` : 'All changes saved'))
 const hint = computed(() => {
   if (!state.value) return ''
   if (state.value.syncing) return 'Client lines and this draft Quotation are kept the same, both ways'
@@ -50,14 +43,8 @@ async function refresh() {
 watch(() => [focusVersion.value?.name, focusVersion.value?.status, focusVersion.value?.syncs_quotation], refresh, { immediate: true })
 
 async function save() {
-  flushing.value = true
-  try {
-    await flush()
-    savedAt.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    toast.success('All changes saved')
-  } finally {
-    flushing.value = false
-  }
+  await flush()
+  toast.success('All changes saved')
 }
 
 function onKey(event) {
