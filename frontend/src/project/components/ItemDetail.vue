@@ -28,7 +28,7 @@
         <textarea
           v-model="title"
           rows="1"
-          class="w-full resize-none border-0 bg-transparent p-0 text-xl font-semibold text-ink-gray-9 focus:ring-0"
+          class="w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-xl font-semibold leading-snug text-ink-gray-9 [field-sizing:content] focus:ring-0"
           :disabled="!data.can.write"
           @input="autoGrow"
           @blur="saveTitle"
