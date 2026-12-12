@@ -3,7 +3,7 @@
     <template #target="{ togglePopover }">
       <Button size="sm" variant="ghost" title="Choose columns" @click="togglePopover()">
         <template #prefix><span class="lucide-settings-2 size-3.5" /></template>
-        Columns
+        <span class="max-md:hidden">Columns</span>
       </Button>
     </template>
     <template #body>
