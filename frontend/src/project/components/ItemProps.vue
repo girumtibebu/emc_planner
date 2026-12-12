@@ -37,12 +37,12 @@
     </Row>
 
     <Row v-if="show('due_date')" label="Due date" :vertical="vertical">
-      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" :time="vertical" label="Due date" :placeholder="vertical ? 'Due date' : ''" @change="(v) => save({ exp_end_date: v })" />
+      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" :time="vertical" :min="bounds.end.min" :max="bounds.end.max" label="Due date" :placeholder="vertical ? 'Due date' : ''" @change="(v) => save({ exp_end_date: v })" />
     </Row>
 
     <template v-if="vertical">
       <Row label="Start date" vertical>
-        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" :time="vertical" label="Start date" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
+        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" :time="vertical" :min="bounds.start.min" :max="bounds.start.max" label="Start date" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
       </Row>
       <Row label="Type" vertical>
         <Picker :model-value="item.type" :options="typeOptions" clearable label="Type" @change="(v) => save({ type: v })">
@@ -107,7 +107,7 @@ import Picker from './Picker.vue'
 import PropertyFields from './PropertyFields.vue'
 import StateIcon from './StateIcon.vue'
 import { createCategory, ctx, groupIndex, stateIndex, stateOf, typeIndex } from '../store'
-import { PRIORITIES, PRIORITY_COLOR, PRIORITY_ICON, isOverdue } from '../utils'
+import { PRIORITIES, PRIORITY_COLOR, PRIORITY_ICON, dateBounds, isOverdue } from '../utils'
 import PriorityIcon from './PriorityIcon.vue'
 
 const props = defineProps({
@@ -135,6 +135,7 @@ const canWrite = computed(() => ctx.can.write)
 const state = computed(() => stateOf(props.item))
 const show = (field) => props.vertical || props.fields.includes(field)
 const save = (data) => emit('save', data)
+const bounds = computed(() => dateBounds(props.item, ctx.project))
 
 const stateOptions = computed(() => ctx.states.map((s) => ({ value: s.name, label: s.title })))
 const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: p, iconClass: `${PRIORITY_ICON[p]} ${PRIORITY_COLOR[p]}` }))

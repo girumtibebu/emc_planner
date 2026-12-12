@@ -83,6 +83,8 @@
               :label="col.label"
               placeholder=""
               time
+              :min="dateBounds(item, ctx.project)[col.key === 'exp_start_date' ? 'start' : 'end'].min"
+              :max="dateBounds(item, ctx.project)[col.key === 'exp_start_date' ? 'start' : 'end'].max"
               :disabled="!canWrite"
               @change="(v) => save(item, { [col.key]: v })"
             />
@@ -153,7 +155,7 @@ import ItemProps from '../components/ItemProps.vue'
 import QuickAdd from '../components/QuickAdd.vue'
 import { grouper } from '../grouping'
 import { ctx, memberName, propertiesOf } from '../store'
-import { groupItems, itemId } from '../utils'
+import { dateBounds, groupItems, itemId } from '../utils'
 import { dragScroll } from '../dragScroll'
 
 const scroller = ref(null)

@@ -5,6 +5,8 @@
     :model-value="value || ''"
     :disabled="disabled"
     :clearable="true"
+    :min="min || undefined"
+    :max="max && time ? `${max} 23:59:59` : max || undefined"
     side="bottom"
     align="start"
     @update:model-value="onChange"
@@ -39,6 +41,8 @@ const props = defineProps({
   overdue: Boolean,
   disabled: Boolean,
   time: Boolean, // also pick the time of day
+  min: { type: String, default: undefined }, // first day that can be picked (YYYY-MM-DD)
+  max: { type: String, default: undefined }, // last day that can be picked
 })
 const emit = defineEmits(['change'])
 

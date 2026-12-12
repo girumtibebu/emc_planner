@@ -30,7 +30,7 @@
               :style="{ height: `${ROW}px`, paddingLeft: `${12 + row.depth * 18}px` }"
               @click="emit('open', row.item)"
             >
-              <span class="size-2 shrink-0 rounded-full" :style="{ background: barColor(row.item) }" />
+              <span v-if="display.bar_color !== 'none'" class="size-2 shrink-0 rounded-full" :style="{ background: barColor(row.item) }" />
               <span class="truncate text-sm" :class="row.parent ? 'font-medium text-ink-gray-9' : 'text-ink-gray-8'">{{ row.item.subject }}</span>
               <span class="ml-auto shrink-0 text-xs text-ink-gray-5">{{ itemId(ctx.project, row.item) }}</span>
             </div>
@@ -117,23 +117,23 @@
                   @pointerup="finishLink(row.item)"
                   @click.stop="clickItem(row.item)"
                 />
-                <!-- a parent: a thin bracket over its sub-items' span -->
+                <!-- a parent: a plain thin line over its span, so its sub-items' chips stand out -->
                 <div
                   v-else-if="row.parent"
-                  class="group absolute top-3 z-10 h-2 cursor-grab rounded-sm"
-                  :style="{ ...barStyle(row.item), background: barColor(row.item), border: 0 }"
+                  class="absolute top-0 z-10 flex h-full cursor-grab items-center"
+                  :style="barStyle(row.item)"
                   :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
                   @pointerdown.stop="startMove($event, row.item, 'move')"
                   @pointerup="finishLink(row.item)"
                   @click.stop="clickItem(row.item)"
                 >
-                  <span class="absolute -bottom-1 left-0 h-1.5 w-0.5" :style="{ background: barColor(row.item) }" />
-                  <span class="absolute -bottom-1 right-0 h-1.5 w-0.5" :style="{ background: barColor(row.item) }" />
+                  <div class="h-1 w-full rounded-full bg-surface-gray-5" />
                 </div>
+                <!-- a work item: a chip like frappe-ui's outline button, with the "Colour by" dot -->
                 <div
                   v-else
-                  class="group absolute top-1.5 z-10 flex h-5 cursor-grab items-center rounded-md px-2 text-xs font-medium text-ink-gray-9"
-                  :class="dragging === row.item.name && 'ring-2 ring-outline-gray-4'"
+                  class="group absolute top-1 z-10 flex h-6 cursor-grab items-center gap-1.5 rounded border border-outline-gray-2 bg-surface-white px-1.5 text-sm text-ink-gray-8 shadow-sm hover:border-outline-gray-3"
+                  :class="dragging === row.item.name && 'ring-2 ring-outline-gray-3'"
                   :style="barStyle(row.item)"
                   :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
                   @pointerdown.stop="startMove($event, row.item, 'move')"
@@ -141,8 +141,9 @@
                   @click.stop="clickItem(row.item)"
                 >
                   <span v-if="ctx.can.write" class="absolute left-0 top-0 h-full w-2 cursor-ew-resize rounded-l-lg" @pointerdown.stop="startMove($event, row.item, 'start')" />
+                  <span v-if="display.bar_color !== 'none'" class="size-2 shrink-0 rounded-full" :style="{ background: barColor(row.item) }" />
                   <span v-if="barWidth(row.item) >= 72" class="min-w-0 flex-1 truncate">{{ row.item.subject }}</span>
-                  <span v-else class="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap font-normal text-ink-gray-7">{{ row.item.subject }}</span>
+                  <span v-else class="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap text-ink-gray-6">{{ row.item.subject }}</span>
                   <span v-if="ctx.can.write" class="absolute right-0 top-0 h-full w-2 cursor-ew-resize rounded-r-lg" @pointerdown.stop="startMove($event, row.item, 'end')" />
                   <span
                     v-if="ctx.can.write"
@@ -176,7 +177,7 @@ import GroupLabel from '../components/GroupLabel.vue'
 import { GROUP_BY, grouper } from '../grouping'
 import { startDrag } from '../pointer'
 import { ctx, itemColor } from '../store'
-import { addDays, dayKey, diffDays, formatDate, groupItems, itemId, toDate, withDay } from '../utils'
+import { addDays, dayKey, diffDays, formatDate, groupItems, itemId, toDate, treeOrder, withDay } from '../utils'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -218,25 +219,14 @@ const rows = computed(() => {
     if (!list.length && !noGroups && g.value.keys().length > 8) continue
     if (!noGroups) out.push({ kind: 'group', key: `g:${key}`, group: key, count: list.length })
     if (collapsed.has(key) && !noGroups) continue
-    for (const { item, depth, parent } of tree(list)) out.push({ kind: 'item', key: `i:${key}:${item.name}`, item, group: key, depth, parent })
+    const { items, depth } = treeOrder(list)
+    const parents = new Set(list.map((i) => i.parent_task))
+    for (const item of items) out.push({ kind: 'item', key: `i:${key}:${item.name}`, item, group: key, depth: depth.get(item.name), parent: parents.has(item.name) })
     if (ctx.can.write) out.push({ kind: 'add', key: `a:${key}`, group: key })
   }
   return out
 })
 
-/** A lane's items in outline order: each sub-item right under its parent, one step in per level. */
-function tree(list) {
-  const here = new Set(list.map((i) => i.name))
-  const children = {}
-  for (const item of list) if (item.parent_task && here.has(item.parent_task)) (children[item.parent_task] ||= []).push(item)
-  const out = []
-  const walk = (item, depth) => {
-    out.push({ item, depth, parent: Boolean(children[item.name]) })
-    for (const child of children[item.name] || []) walk(child, depth + 1)
-  }
-  for (const item of list) if (!item.parent_task || !here.has(item.parent_task)) walk(item, 0)
-  return out
-}
 
 // time axis
 const range0 = computed(() => {
@@ -283,13 +273,7 @@ const barWidth = (item) => {
 }
 function barStyle(item) {
   const b = bar(item)
-  const c = barColor(item)
-  return {
-    left: `${b.start * dayWidth.value + 1}px`,
-    width: `${barWidth(item)}px`,
-    background: `${c}33`,
-    boxShadow: `inset 2px 0 0 ${c}`,
-  }
+  return { left: `${b.start * dayWidth.value + 1}px`, width: `${barWidth(item)}px` }
 }
 
 // move / resize
@@ -388,6 +372,8 @@ const links = computed(() => {
     if (!to) return
     for (const dep of row.item.depends_on || []) {
       const fromRow = index[dep]
+      // ERPNext lists a parent's own sub-items as its dependencies: the outline shows those already
+      if (fromRow != null && rows.value[fromRow].item.parent_task === row.item.name) continue
       const from = fromRow != null && bar(rows.value[fromRow].item)
       if (!from) continue
       const x1 = (from.end + 1) * dayWidth.value

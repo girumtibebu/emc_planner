@@ -206,11 +206,35 @@ def describe(rows):
 			"Task Depends On", filters={"parent": ["in", names], "parenttype": "Task"}, fields=["parent", "task"]
 		):
 			depends.setdefault(dep.parent, []).append(dep.task)
+	parent_end, children_end = date_limits(rows)
 	for row in rows:
 		row["assignees"] = json.loads(row.pop("_assign") or "[]")
 		row["labels"] = [tag for tag in (row.pop("_user_tags") or "").split(",") if tag]
 		row["depends_on"] = depends.get(row.name, [])
+		# ERPNext refuses a sub-item ending after its parent, and a parent ending before its sub-items
+		row["parent_end"] = parent_end.get(row.parent_task)
+		row["children_end"] = children_end.get(row.name)
 	return rows
+
+
+def date_limits(rows):
+	"""End dates of the rows' parents, and the latest end date among each row's sub-items (two queries)."""
+	names = [row.name for row in rows]
+	parents = list({row.parent_task for row in rows if row.parent_task})
+	parent_end = {}
+	if parents:
+		parent_end = dict(frappe.get_all("Task", filters={"name": ["in", parents]}, fields=["name", "exp_end_date"], as_list=True))
+	children_end = {}
+	if names:
+		Task = frappe.qb.DocType("Task")
+		children_end = dict(
+			frappe.qb.from_(Task)
+			.select(Task.parent_task, Max(Task.exp_end_date))
+			.where(Task.parent_task.isin(names) & (Task.status != "Cancelled") & Task.exp_end_date.isnotnull())
+			.groupby(Task.parent_task)
+			.run()
+		)
+	return parent_end, children_end
 
 
 def load_item(name):

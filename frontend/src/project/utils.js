@@ -126,3 +126,18 @@ export function groupItems(items, keyOf, keys = []) {
 export function escapeHtml(text) {
   return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }
+
+/** The days an item's start and end may take, as ERPNext checks them: inside the project's dates,
+ *  start on or before end, a sub-item's end not after its parent's, a parent's end not before its sub-items'.
+ *  Returns YYYY-MM-DD strings, or undefined where there is no limit. */
+export function dateBounds(item, project) {
+  const day = (v) => (v ? dayKey(v) : undefined)
+  const latest = (...v) => v.filter(Boolean).sort().pop()
+  const earliest = (...v) => v.filter(Boolean).sort()[0]
+  const pStart = day(project?.expected_start_date)
+  const pEnd = day(project?.expected_end_date)
+  return {
+    start: { min: pStart, max: earliest(pEnd, day(item.exp_end_date)) },
+    end: { min: latest(pStart, day(item.exp_start_date), day(item.children_end)), max: earliest(pEnd, day(item.parent_end)) },
+  }
+}

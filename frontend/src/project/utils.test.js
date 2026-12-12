@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
+import { addDays, dateBounds, dayKey, diffDays, groupItems, toDate, treeOrder, withDay } from './utils'
 
 describe('treeOrder', () => {
   const t = (name, parent_task = null) => ({ name, parent_task })
@@ -44,5 +44,19 @@ describe('groupItems', () => {
     const groups = groupItems([{ a: ['x', 'y'] }, { a: [] }], (i) => i.a, ['y', 'x'])
     expect([...groups.keys()]).toEqual(['y', 'x', ''])
     expect(groups.get('x')).toHaveLength(1)
+  })
+})
+
+describe('dateBounds', () => {
+  const project = { expected_start_date: '2026-12-01', expected_end_date: '2026-12-20' }
+  it('holds dates to the project, each other, the parent and the sub-items', () => {
+    const item = { exp_start_date: '2026-12-03 09:00:00', exp_end_date: '2026-12-10 00:00:00', parent_end: '2026-12-15 00:00:00', children_end: '2026-12-08 00:00:00' }
+    expect(dateBounds(item, project)).toEqual({
+      start: { min: '2026-12-01', max: '2026-12-10' },
+      end: { min: '2026-12-08', max: '2026-12-15' },
+    })
+  })
+  it('has no limits without dates', () => {
+    expect(dateBounds({}, {})).toEqual({ start: { min: undefined, max: undefined }, end: { min: undefined, max: undefined } })
   })
 })
