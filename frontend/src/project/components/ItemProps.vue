@@ -37,12 +37,12 @@
     </Row>
 
     <Row v-if="show('due_date')" label="Due date" :vertical="vertical">
-      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" :time="vertical" :min="bounds.end.min" :max="bounds.end.max" label="Due date" :placeholder="vertical ? 'Due date' : ''" @change="(v) => save({ exp_end_date: v })" />
+      <DateChip :value="item.exp_end_date" icon="lucide-calendar-check-2" :overdue="isOverdue(item)" :disabled="!canWrite" time :min="bounds.end.min" :max="bounds.end.max" label="Due date" :placeholder="vertical ? 'Due date' : ''" @change="(v) => save({ exp_end_date: v })" />
     </Row>
 
     <template v-if="vertical">
       <Row label="Start date" vertical>
-        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" :time="vertical" :min="bounds.start.min" :max="bounds.start.max" label="Start date" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
+        <DateChip :value="item.exp_start_date" icon="lucide-calendar-clock" :disabled="!canWrite" time :min="bounds.start.min" :max="bounds.start.max" label="Start date" placeholder="Start date" @change="(v) => save({ exp_start_date: v })" />
       </Row>
       <Row label="Type" vertical>
         <Picker :model-value="item.type" :options="typeOptions" clearable label="Type" @change="(v) => save({ type: v })">
