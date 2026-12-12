@@ -119,3 +119,13 @@ export function errorText(err) {
 export function fail(err) {
   toast.error(errorText(err))
 }
+
+/** An item's colour in the timeline and the calendar, by the view's "Colour by" choice. */
+const COLOR_BY = {
+  state: (item) => stateOf(item).color,
+  group: (item) => groupIndex.value[item.ep_action_category]?.color,
+  type: (item) => typeIndex.value[item.type]?.ep_color,
+  priority: (item) => ({ Urgent: '#EF4444', High: '#F59E0B', Medium: '#6B7280', Low: '#9CA3AF' })[item.priority],
+  none: () => null,
+}
+export const itemColor = (item, by) => (COLOR_BY[by || 'type'] || COLOR_BY.type)(item) || '#8B95A1'

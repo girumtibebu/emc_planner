@@ -7,14 +7,40 @@
       </div>
     </div>
 
-    <table class="mt-1 w-full border-separate border-spacing-0 text-sm">
+    <!-- columns: drag a header to move it, its right edge to resize; both are saved with the view -->
+    <table class="mt-1 w-max min-w-full table-fixed border-separate border-spacing-0 text-sm">
+      <colgroup>
+        <col style="width: 2rem" />
+        <col v-for="col in columns" :key="col.key" :style="{ width: `${widthOf(col)}px` }" />
+        <col /><!-- takes the rest of the width, so the columns keep theirs -->
+      </colgroup>
       <thead class="sticky top-0 z-20 bg-surface-base">
         <tr class="text-left text-xs text-ink-gray-6">
-          <th class="w-8 border-b border-outline-gray-1 bg-surface-base md:sticky md:left-0 md:z-30" />
-          <th v-for="(col, i) in columns" :key="col.key" class="border-b border-outline-gray-1 bg-surface-base px-2 py-2 font-medium" :class="i === 0 && 'md:sticky md:left-8 md:z-30'" :style="{ minWidth: col.width }">
-            {{ col.label }}
+          <th class="border-b border-outline-gray-1 bg-surface-base md:sticky md:left-0 md:z-30" />
+          <th
+            v-for="(col, i) in columns"
+            :key="col.key"
+            class="relative border-b border-outline-gray-1 bg-surface-base px-2 py-2 font-medium"
+            :class="[i === 0 && 'md:sticky md:left-8 md:z-30', dropOn === col.key && 'bg-surface-gray-2', canArrange && 'cursor-grab']"
+            :draggable="canArrange && !resizing"
+            :title="canArrange ? 'Drag to move · drag the right edge to resize' : undefined"
+            @dragstart="dragKey = col.key"
+            @dragover.prevent="dropOn = col.key"
+            @dragleave="dropOn = null"
+            @drop.prevent="dropColumn(col.key)"
+            @dragend="(dragKey = null), (dropOn = null)"
+          >
+            <span class="block truncate">{{ col.label }}</span>
+            <span
+              v-if="canArrange"
+              class="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-surface-gray-4"
+              role="separator"
+              :aria-label="`Resize ${col.label}`"
+              @pointerdown.stop.prevent="startResize($event, col)"
+              @dblclick.stop="resetWidth(col)"
+            />
           </th>
-          <th class="w-8 border-b border-outline-gray-1" />
+          <th class="border-b border-outline-gray-1" />
         </tr>
       </thead>
       <tbody v-for="[key, rows] in groups" :key="key">
@@ -50,15 +76,15 @@
                 <span class="lucide-panel-right-open block size-4" />
               </button>
             </div>
-            <DateTimePicker
+            <DateChip
               v-else-if="col.kind === 'datetime'"
-              :model-value="item[col.key] || ''"
-              variant="ghost"
-              size="sm"
-              format="DD MMM YYYY, HH:mm"
+              :value="item[col.key] || null"
+              :icon="col.key === 'exp_start_date' ? 'lucide-calendar-clock' : 'lucide-calendar-check-2'"
+              :label="col.label"
+              placeholder=""
+              time
               :disabled="!canWrite"
-              class="w-full"
-              @update:model-value="(v) => save(item, { [col.key]: v || null })"
+              @change="(v) => save(item, { [col.key]: v })"
             />
             <ItemProps v-else-if="col.kind === 'chip'" :item="item" :fields="[col.key]" labels @save="(d) => save(item, d)" />
             <template v-else-if="col.kind === 'property'">
@@ -118,7 +144,8 @@
 
 <script setup>
 import TagField from '../components/TagField.vue'
-import { DateTimePicker } from 'frappe-ui'
+import DateChip from '../components/DateChip.vue'
+import { startDrag } from '../pointer'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Checkbox } from 'frappe-ui'
 import GroupHeader from '../components/GroupHeader.vue'
@@ -141,8 +168,9 @@ const props = defineProps({
   cardFields: { type: Array, default: () => ['time', 'assignees', 'properties'] },
   clashes: { type: Object, default: () => ({}) }, // { task name: [message] }
   defaults: { type: Object, default: () => ({}) }, // values every new row gets (e.g. the list's type)
+  display: { type: Object, default: () => ({}) }, // col_widths {key: px}, col_order [key]
 })
-const emit = defineEmits(['open', 'save', 'created', 'select'])
+const emit = defineEmits(['open', 'save', 'created', 'select', 'display'])
 defineOptions({ inheritAttrs: false })
 
 const canWrite = computed(() => ctx.can.write)
@@ -153,26 +181,68 @@ const types = computed(() => [...new Set([props.defaults.type, ...props.items.ma
 
 const columns = computed(() => {
   const cols = []
-  if (show('id')) cols.push({ key: 'id', label: 'ID', width: '80px' })
-  cols.push({ key: 'subject', label: 'Title', width: '260px' })
-  if (show('state')) cols.push({ key: 'state', label: 'State', kind: 'chip', width: '130px' })
-  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: '200px' })
-  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: '200px' })
-  if (show('assignees')) cols.push({ key: 'assignees', label: 'People', kind: 'chip', width: '110px' })
-  if (show('priority')) cols.push({ key: 'priority', label: 'Priority', kind: 'chip', width: '110px' })
+  if (show('id')) cols.push({ key: 'id', label: 'ID', width: 72 })
+  cols.push({ key: 'subject', label: 'Title', width: 300 })
+  if (show('state')) cols.push({ key: 'state', label: 'State', kind: 'chip', width: 140 })
+  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: 180 })
+  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: 180 })
+  if (show('assignees')) cols.push({ key: 'assignees', label: 'People', kind: 'chip', width: 110 })
+  if (show('priority')) cols.push({ key: 'priority', label: 'Priority', kind: 'chip', width: 120 })
   if (show('properties')) {
     const byField = new Map()
     for (const type of types.value) {
       for (const prop of propertiesOf(type)) {
-        const col = byField.get(prop.fieldname) || { key: prop.fieldname, label: prop.label, kind: 'property', prop, types: [], width: prop.property_type === 'Number' ? '90px' : '150px' }
+        const col = byField.get(prop.fieldname) || { key: prop.fieldname, label: prop.label, kind: 'property', prop, types: [], width: prop.property_type === 'Number' ? 100 : 160 }
         col.types.push(type)
         byField.set(prop.fieldname, col)
       }
     }
     cols.push(...byField.values())
   }
-  return cols
+  // the view's own order: columns it names first, in that order; new ones keep their place after
+  const order = props.display.col_order || []
+  const rank = (c) => (order.includes(c.key) ? order.indexOf(c.key) : order.length + cols.indexOf(c))
+  return [...cols].sort((a, b) => rank(a) - rank(b))
 })
+
+// arranging columns: who may change the view's layout
+const canArrange = computed(() => ctx.can.write)
+const live = ref({}) // widths while dragging an edge
+const resizing = ref(false)
+const widthOf = (col) => live.value[col.key] || props.display.col_widths?.[col.key] || col.width
+
+function startResize(event, col) {
+  const start = widthOf(col)
+  resizing.value = true
+  startDrag(event, {
+    threshold: 0,
+    onMove(dx) {
+      live.value = { ...live.value, [col.key]: Math.max(56, Math.round(start + dx)) }
+    },
+    onEnd() {
+      resizing.value = false
+      const width = live.value[col.key]
+      live.value = {}
+      if (width && width !== start) emit('display', { col_widths: { ...(props.display.col_widths || {}), [col.key]: width } })
+    },
+  })
+}
+function resetWidth(col) {
+  const widths = { ...(props.display.col_widths || {}) }
+  delete widths[col.key]
+  emit('display', { col_widths: widths })
+}
+
+const dragKey = ref(null)
+const dropOn = ref(null)
+function dropColumn(target) {
+  const from = dragKey.value
+  dragKey.value = dropOn.value = null
+  if (!from || from === target) return
+  const keys = columns.value.map((c) => c.key).filter((k) => k !== from)
+  keys.splice(keys.indexOf(target) + (columns.value.findIndex((c) => c.key === from) < columns.value.findIndex((c) => c.key === target) ? 1 : 0), 0, from)
+  emit('display', { col_order: keys })
+}
 
 const g = computed(() => grouper(props.groupBy))
 const groups = computed(() => {

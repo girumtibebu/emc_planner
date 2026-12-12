@@ -5,7 +5,7 @@
       <Button size="sm" label="Today" @click="scrollToToday" />
       <Button size="sm" :icon="allCollapsed ? 'lucide-chevrons-up-down' : 'lucide-chevrons-down-up'" :title="allCollapsed ? 'Expand all' : 'Collapse all'" @click="toggleAll" />
       <span class="ml-auto hidden text-xs text-ink-gray-6 xl:inline">
-        Drag a bar to move · its ends to resize · its dot onto another bar to link · drag in an empty row to schedule or create
+        Drag to move or resize · drag the dot to link · drag in an empty row to schedule
       </span>
     </div>
 
@@ -27,12 +27,12 @@
             <div
               v-else-if="row.kind === 'item'"
               class="flex cursor-pointer items-center gap-2 border-b border-outline-gray-1 px-3 hover:bg-surface-gray-1"
-              :style="{ height: `${ROW}px`, paddingLeft: `${row.item.parent_task ? 28 : 12}px` }"
+              :style="{ height: `${ROW}px`, paddingLeft: `${12 + row.depth * 18}px` }"
               @click="emit('open', row.item)"
             >
-              <StateIcon :state="stateOf(row.item)" />
-              <span class="w-14 shrink-0 text-xs text-ink-gray-6">{{ itemId(ctx.project, row.item) }}</span>
-              <span class="truncate text-sm text-ink-gray-8">{{ row.item.subject }}</span>
+              <span class="size-2 shrink-0 rounded-full" :style="{ background: barColor(row.item) }" />
+              <span class="truncate text-sm" :class="row.parent ? 'font-medium text-ink-gray-9' : 'text-ink-gray-8'">{{ row.item.subject }}</span>
+              <span class="ml-auto shrink-0 text-xs text-ink-gray-5">{{ itemId(ctx.project, row.item) }}</span>
             </div>
             <button
               v-else
@@ -102,30 +102,37 @@
               :style="{ top: `${r * ROW}px`, height: `${ROW}px` }"
               @pointerdown="row.kind !== 'group' && startRange($event, row)"
             >
-              <!-- lane summary on group rows: from the earliest start to the latest end -->
-              <div
-                v-if="row.kind === 'group' && row.summary"
-                class="absolute top-3.5 h-2 rounded-full opacity-40"
-                :style="{ left: `${row.summary.start * dayWidth}px`, width: `${(row.summary.end - row.summary.start + 1) * dayWidth}px`, background: g.color?.(row.group) || '#6B7280' }"
-              />
               <div
                 v-if="range && range.row === row.key"
-                class="absolute top-1.5 h-6 rounded border border-dashed border-outline-blue-3 bg-surface-blue-1"
+                class="absolute top-1.5 h-5 rounded border border-dashed border-outline-blue-3 bg-surface-blue-1"
                 :style="{ left: `${Math.min(range.a, range.b) * dayWidth}px`, width: `${(Math.abs(range.b - range.a) + 1) * dayWidth}px` }"
               />
               <template v-if="row.kind === 'item' && bar(row.item)">
                 <div
                   v-if="row.item.is_milestone"
-                  class="absolute top-2 z-10 size-4 rotate-45 cursor-grab rounded-sm"
-                  :style="{ left: `${(bar(row.item).end + 0.5) * dayWidth - 8}px`, background: barColor(row.item) }"
+                  class="absolute top-2.5 z-10 size-3 rotate-45 cursor-grab rounded-sm"
+                  :style="{ left: `${(bar(row.item).end + 0.5) * dayWidth - 6}px`, background: barColor(row.item) }"
                   :title="row.item.subject"
                   @pointerdown.stop="startMove($event, row.item, 'move')"
                   @pointerup="finishLink(row.item)"
                   @click.stop="clickItem(row.item)"
                 />
+                <!-- a parent: a thin bracket over its sub-items' span -->
+                <div
+                  v-else-if="row.parent"
+                  class="group absolute top-3 z-10 h-2 cursor-grab rounded-sm"
+                  :style="{ ...barStyle(row.item), background: barColor(row.item), border: 0 }"
+                  :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
+                  @pointerdown.stop="startMove($event, row.item, 'move')"
+                  @pointerup="finishLink(row.item)"
+                  @click.stop="clickItem(row.item)"
+                >
+                  <span class="absolute -bottom-1 left-0 h-1.5 w-0.5" :style="{ background: barColor(row.item) }" />
+                  <span class="absolute -bottom-1 right-0 h-1.5 w-0.5" :style="{ background: barColor(row.item) }" />
+                </div>
                 <div
                   v-else
-                  class="group absolute top-1 z-10 flex h-7 cursor-grab items-center rounded-lg px-2.5 text-ink-gray-9 transition-shadow hover:shadow-md"
+                  class="group absolute top-1.5 z-10 flex h-5 cursor-grab items-center rounded-md px-2 text-xs font-medium text-ink-gray-9"
                   :class="dragging === row.item.name && 'ring-2 ring-outline-gray-4'"
                   :style="barStyle(row.item)"
                   :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
@@ -134,11 +141,12 @@
                   @click.stop="clickItem(row.item)"
                 >
                   <span v-if="ctx.can.write" class="absolute left-0 top-0 h-full w-2 cursor-ew-resize rounded-l-lg" @pointerdown.stop="startMove($event, row.item, 'start')" />
-                  <ItemCard :item="row.item" :fields="cardFields" compact class="min-w-0 flex-1" />
+                  <span v-if="barWidth(row.item) >= 72" class="min-w-0 flex-1 truncate">{{ row.item.subject }}</span>
+                  <span v-else class="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap font-normal text-ink-gray-7">{{ row.item.subject }}</span>
                   <span v-if="ctx.can.write" class="absolute right-0 top-0 h-full w-2 cursor-ew-resize rounded-r-lg" @pointerdown.stop="startMove($event, row.item, 'end')" />
                   <span
                     v-if="ctx.can.write"
-                    class="absolute -right-3.5 top-2 size-3 cursor-crosshair rounded-full border-2 border-white bg-surface-gray-7 opacity-0 group-hover:opacity-100"
+                    class="absolute -right-3.5 top-1 size-3 cursor-crosshair rounded-full border-2 border-white bg-surface-gray-7 opacity-0 group-hover:opacity-100"
                     title="Drag onto the work item that depends on this one"
                     @pointerdown.stop="startLink(row.item)"
                   />
@@ -148,11 +156,11 @@
 
             <svg class="pointer-events-none absolute left-0 top-0 z-0" :width="days.length * dayWidth" :height="rows.length * ROW">
               <defs>
-                <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="#9CA3AF" />
+                <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M0 0 8 4 0 8z" fill="#B8BFC8" />
                 </marker>
               </defs>
-              <path v-for="link in links" :key="link.key" :d="link.d" fill="none" stroke="#9CA3AF" stroke-width="1.4" marker-end="url(#arrow)" />
+              <path v-for="link in links" :key="link.key" :d="link.d" fill="none" stroke="#C9CFD6" stroke-width="1" marker-end="url(#arrow)" />
             </svg>
           </div>
         </div>
@@ -165,11 +173,9 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { Button, TabButtons, toast } from 'frappe-ui'
 import GroupLabel from '../components/GroupLabel.vue'
-import ItemCard from '../components/ItemCard.vue'
-import StateIcon from '../components/StateIcon.vue'
 import { GROUP_BY, grouper } from '../grouping'
 import { startDrag } from '../pointer'
-import { ctx, groupIndex, stateOf, typeIndex } from '../store'
+import { ctx, itemColor } from '../store'
 import { addDays, dayKey, diffDays, formatDate, groupItems, itemId, toDate, withDay } from '../utils'
 
 const props = defineProps({
@@ -180,7 +186,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'save', 'create', 'display'])
 
-const ROW = 36
+const ROW = 32
 const ZOOMS = [
   { label: 'Day', value: 'day' },
   { label: 'Week', value: 'week' },
@@ -210,18 +216,26 @@ const rows = computed(() => {
   const noGroups = props.groupBy === 'none'
   for (const [key, list] of groups.value) {
     if (!list.length && !noGroups && g.value.keys().length > 8) continue
-    if (!noGroups) out.push({ kind: 'group', key: `g:${key}`, group: key, count: list.length, summary: summary(list) })
+    if (!noGroups) out.push({ kind: 'group', key: `g:${key}`, group: key, count: list.length })
     if (collapsed.has(key) && !noGroups) continue
-    for (const item of list) out.push({ kind: 'item', key: `i:${key}:${item.name}`, item, group: key })
+    for (const { item, depth, parent } of tree(list)) out.push({ kind: 'item', key: `i:${key}:${item.name}`, item, group: key, depth, parent })
     if (ctx.can.write) out.push({ kind: 'add', key: `a:${key}`, group: key })
   }
   return out
 })
 
-function summary(list) {
-  const bars = list.map(bar).filter(Boolean)
-  if (!bars.length) return null
-  return { start: Math.min(...bars.map((b) => b.start)), end: Math.max(...bars.map((b) => b.end)) }
+/** A lane's items in outline order: each sub-item right under its parent, one step in per level. */
+function tree(list) {
+  const here = new Set(list.map((i) => i.name))
+  const children = {}
+  for (const item of list) if (item.parent_task && here.has(item.parent_task)) (children[item.parent_task] ||= []).push(item)
+  const out = []
+  const walk = (item, depth) => {
+    out.push({ item, depth, parent: Boolean(children[item.name]) })
+    for (const child of children[item.name] || []) walk(child, depth + 1)
+  }
+  for (const item of list) if (!item.parent_task || !here.has(item.parent_task)) walk(item, 0)
+  return out
 }
 
 // time axis
@@ -262,21 +276,19 @@ function bar(item) {
   return { start: Math.min(a, b), end: Math.max(a, b) }
 }
 
-const COLOR_BY = {
-  state: (item) => stateOf(item).color,
-  group: (item) => groupIndex.value[item.ep_action_category]?.color,
-  type: (item) => typeIndex.value[item.type]?.ep_color,
-  priority: (item) => ({ Urgent: '#EF4444', High: '#F59E0B', Medium: '#6B7280', Low: '#9CA3AF' })[item.priority],
+const barColor = (item) => itemColor(item, props.display.bar_color)
+const barWidth = (item) => {
+  const b = bar(item)
+  return b ? Math.max(1, b.end - b.start + 1) * dayWidth.value - 2 : 0
 }
-const barColor = (item) => (COLOR_BY[props.display.bar_color || 'state'] || COLOR_BY.state)(item) || '#6B7280'
 function barStyle(item) {
   const b = bar(item)
   const c = barColor(item)
   return {
     left: `${b.start * dayWidth.value + 1}px`,
-    width: `${Math.max(1, b.end - b.start + 1) * dayWidth.value - 2}px`,
-    background: `${c}24`,
-    border: `1px solid ${c}59`,
+    width: `${barWidth(item)}px`,
+    background: `${c}33`,
+    boxShadow: `inset 2px 0 0 ${c}`,
   }
 }
 

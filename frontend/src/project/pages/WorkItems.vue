@@ -48,8 +48,8 @@
                   </label>
                   <label class="flex items-center justify-between">Hide empty columns <Switch v-model="config.display.hide_empty" /></label>
                 </template>
-                <label v-if="config.layout === 'Gantt'" class="flex items-center justify-between gap-2">
-                  Bar colour
+                <label v-if="config.layout === 'Gantt' || config.layout === 'Calendar'" class="flex items-center justify-between gap-2">
+                  Colour by
                   <Select v-model="config.display.bar_color" :options="BAR_COLORS" size="sm" class="w-40" />
                 </label>
                 <label class="flex items-center justify-between">Show completed <Switch v-model="config.display.show_completed" /></label>
@@ -202,11 +202,12 @@ const groupBy = computed(() => (groupOptions.value.some((o) => o.value === confi
 const cardFieldOptions = computed(() => (singleType.value ? CARD_FIELDS : CARD_FIELDS.filter((f) => f.value !== 'properties')))
 const BAR_COLORS = [
   { value: 'state', label: 'State' },
-  { value: 'group', label: 'Group' },
+  { value: 'group', label: 'Category' },
   { value: 'type', label: 'Type' },
   { value: 'priority', label: 'Priority' },
+  { value: 'none', label: 'None' },
 ]
-const DEFAULT = { layout: 'List', filters: [], group_by: 'type', order_by: 'manual asc', display: { show_completed: true, show_sub: true, swimlanes: 'none', hide_empty: false, bar_color: 'state', zoom: 'week', cal_mode: 'month' } }
+const DEFAULT = { layout: 'List', filters: [], group_by: 'type', order_by: 'manual asc', display: { show_completed: true, show_sub: true, swimlanes: 'none', hide_empty: false, bar_color: 'type', zoom: 'week', cal_mode: 'month' } }
 
 const view = computed(() => ctx.views.find((v) => v.name === route.query.view) || null)
 // a type's page: the list is always this type's items (a saved view keeps its other filters)

@@ -46,13 +46,15 @@
           <div
             v-for="seg in week.segments"
             :key="seg.item.name + w"
-            class="absolute z-10 cursor-grab overflow-hidden rounded-md px-1.5"
+            class="absolute z-10 flex cursor-grab items-center gap-1.5 overflow-hidden rounded px-1.5 text-xs text-ink-gray-8"
             :class="dragging?.item.name === seg.item.name && 'opacity-60'"
             :style="segStyle(seg, 7, 24 + seg.lane * (LANE + 2))"
+            :title="seg.item.subject"
             @pointerdown.stop="startMove($event, seg.item, 'days')"
             @click.stop="clickItem(seg.item)"
           >
-            <ItemCard :item="seg.item" :fields="cardFields" compact />
+            <span v-if="timeOf(seg.item)" class="shrink-0 text-ink-gray-6">{{ timeOf(seg.item) }}</span>
+            <span class="truncate">{{ seg.item.subject }}</span>
             <span v-if="ctx.can.write && seg.isEnd" class="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize" @pointerdown.stop="startResize($event, seg.item, 'days')" />
           </div>
         </div>
@@ -92,12 +94,14 @@
           <div
             v-for="seg in allDay.segments"
             :key="seg.item.name"
-            class="absolute z-10 cursor-grab overflow-hidden rounded-md px-1.5"
+            class="absolute z-10 flex cursor-grab items-center overflow-hidden rounded px-1.5 text-xs text-ink-gray-8"
+            :class="dragging?.item.name === seg.item.name && 'opacity-60'"
             :style="segStyle(seg, days.length, 3 + seg.lane * (LANE + 2))"
+            :title="`${seg.item.subject} · drag into the hours to give it a time`"
             @pointerdown.stop="startMove($event, seg.item, 'days')"
             @click.stop="clickItem(seg.item)"
           >
-            <ItemCard :item="seg.item" :fields="cardFields" compact />
+            <span class="truncate">{{ seg.item.subject }}</span>
             <span v-if="ctx.can.write && seg.isEnd" class="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize" @pointerdown.stop="startResize($event, seg.item, 'days')" />
           </div>
         </div>
@@ -127,14 +131,15 @@
               <div
                 v-for="ev in timedByDay[c] || []"
                 :key="ev.item.name"
-                class="absolute z-10 cursor-grab overflow-hidden rounded-lg border-l-[3px] px-2 py-1 transition-shadow hover:shadow-md"
+                class="absolute z-10 cursor-grab overflow-hidden rounded-md border-l-2 px-1.5 py-0.5 text-xs text-ink-gray-9"
                 :class="dragging?.item.name === ev.item.name && 'opacity-60'"
                 :style="timedStyle(ev)"
+                :title="ev.item.subject"
                 @pointerdown.stop="startMove($event, ev.item, 'time')"
                 @click.stop="clickItem(ev.item)"
               >
-                <ItemCard :item="ev.item" :fields="cardFields" compact />
-                <div v-if="ev.height > 34" class="text-2xs opacity-70">{{ minLabel(ev.start) }}–{{ minLabel(ev.end) }}</div>
+                <div class="truncate font-medium">{{ ev.item.subject }}</div>
+                <div v-if="ev.height > 30" class="truncate text-ink-gray-6">{{ minLabel(ev.start) }} – {{ minLabel(ev.end) }}</div>
                 <span v-if="ctx.can.write" class="absolute bottom-0 left-0 h-1.5 w-full cursor-ns-resize" @pointerdown.stop="startResize($event, ev.item, 'time')" />
               </div>
             </div>
@@ -148,9 +153,8 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Button, TabButtons } from 'frappe-ui'
-import ItemCard from '../components/ItemCard.vue'
 import { startDrag } from '../pointer'
-import { ctx, stateOf } from '../store'
+import { ctx, itemColor } from '../store'
 import { addDays, dayKey, diffDays, toDate } from '../utils'
 
 const props = defineProps({
@@ -189,7 +193,12 @@ const minutesOf = (d) => d.getHours() * 60 + d.getMinutes()
 const stamp = (date, minutes = 0) => `${dayKey(date)} ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`
 const stampOf = (d) => stamp(d, minutesOf(d))
 const minLabel = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`
-const color = (item) => stateOf(item).color || '#6B7280'
+const color = (item) => itemColor(item, props.display.bar_color)
+// a one-day item's time of day, shown before its title in the month
+const timeOf = (item) => {
+  const sp = span(item)
+  return sp?.timed ? minLabel(minutesOf(sp.start)) : ''
+}
 const nowMinutes = minutesOf(new Date())
 
 function shift(step) {
@@ -276,8 +285,7 @@ function segStyle(seg, columns, top) {
     width: `calc(${((seg.end - seg.col + 1) / columns) * 100}% - 4px)`,
     top: `${top}px`,
     height: `${LANE}px`,
-    background: `${color(seg.item)}24`,
-    boxShadow: `inset 3px 0 0 ${color(seg.item)}`,
+    background: `${color(seg.item)}29`,
   }
 }
 
@@ -327,7 +335,7 @@ function timedStyle(ev) {
     height: `${Math.max(18, ev.height - 2)}px`,
     left: `calc(${(ev.col / ev.cols) * 100}% + 2px)`,
     width: `calc(${100 / ev.cols}% - 4px)`,
-    background: `${color(ev.item)}26`,
+    background: `${color(ev.item)}29`,
     borderColor: color(ev.item),
   }
 }
@@ -363,11 +371,25 @@ function startMove(event, item, kind) {
       }
       preview.value = { [item.name]: { start, end } }
     },
-    onEnd(dx, dy, moved) {
+    onEnd(dx, dy, moved, e) {
       dragging.value = null
-      if (moved) commit(item)
+      if (!moved) return
+      if (kind === 'days' && mode.value !== 'month' && dropIntoHours(item, e)) return
+      commit(item)
     },
   })
+}
+
+/** Dropped on the hour grid: the item happens on that day at that time, for an hour. */
+function dropIntoHours(item, e) {
+  const rect = gridEl.value?.getBoundingClientRect()
+  if (!rect || e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return false
+  const col = Math.min(days.value.length - 1, Math.floor(((e.clientX - rect.left) / rect.width) * days.value.length))
+  const minutes = Math.min(23 * 60, Math.max(0, Math.round(((e.clientY - rect.top) * 60) / HOUR / SNAP) * SNAP))
+  const day = days.value[col]
+  preview.value = { [item.name]: { start: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes), end: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes + 60) } }
+  commit(item)
+  return true
 }
 
 function startResize(event, item, kind) {
