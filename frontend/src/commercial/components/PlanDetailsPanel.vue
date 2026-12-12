@@ -6,7 +6,7 @@
     <div v-else class="flex flex-col divide-y divide-outline-gray-1">
       <section class="pb-5">
         <h2 class="mb-3 text-base font-semibold text-ink-gray-9">Details</h2>
-        <dl class="grid grid-cols-[88px_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
+        <dl class="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-sm">
           <dt class="text-ink-gray-6">Plan</dt>
           <dd class="font-mono text-ink-gray-8">{{ planName }}</dd>
           <dt class="text-ink-gray-6">Stage</dt>
@@ -16,7 +16,10 @@
           </dd>
           <dt class="text-ink-gray-6">Owner</dt>
           <dd>
-            <LinkField v-if="details.can.write" :model-value="details.owner?.user || ''" doctype="User" placeholder="Choose an owner…" @update:model-value="setOwner" />
+            <!-- the Combobox sizes to its text: stretch it to the column -->
+            <div v-if="details.can.write" class="[&_.relative.inline-flex]:w-full">
+              <Combobox :model-value="details.owner?.user || null" :options="userOptions" placeholder="Choose an owner…" open-on-focus open-on-click @update:model-value="setOwner" />
+            </div>
             <span v-else class="text-ink-gray-8">{{ details.owner?.full_name || '—' }}</span>
           </dd>
           <dt class="text-ink-gray-6">Created</dt>
@@ -60,10 +63,9 @@
 
 <script setup>
 import { inject, onMounted, ref } from 'vue'
-import { Avatar, Badge, Button, toast } from 'frappe-ui'
-import LinkField from './LinkField.vue'
+import { Avatar, Badge, Button, Combobox, toast } from 'frappe-ui'
 import { api } from '../api'
-import { details, loadDetails, runDetails } from '../details'
+import { details, loadDetails, loadUsers, runDetails, userOptions } from '../details'
 import { fullDate, timeAgo } from '../format'
 import { readError } from '../useWorkspace'
 
@@ -93,5 +95,8 @@ function removeFile(file) {
   if (window.confirm(`Remove ${file.file_name}?`)) runDetails(() => api.removeAttachment(planName, file.name))
 }
 
-onMounted(() => loadDetails(planName))
+onMounted(() => {
+  loadDetails(planName)
+  loadUsers()
+})
 </script>

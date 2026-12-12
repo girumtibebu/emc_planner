@@ -25,7 +25,10 @@ def get_details_data(plan):
 		order_by="creation desc",
 	)
 	return {
-		"assignees": [{**t, "full_name": full_name(t.allocated_to), "creation": str(t.creation)} for t in todos],
+		"assignees": [
+			{**t, "full_name": full_name(t.allocated_to), "image": frappe.db.get_value("User", t.allocated_to, "user_image"), "creation": str(t.creation)}
+			for t in todos
+		],
 		"attachments": [{**f, "creation": str(f.creation), "owner_full_name": full_name(f.owner)} for f in files],
 		"owner": {"user": doc.plan_owner, "full_name": full_name(doc.plan_owner)} if doc.plan_owner else None,
 		"created": {"by": doc.owner, "by_full_name": full_name(doc.owner), "on": str(doc.creation)},
@@ -55,6 +58,12 @@ def unassign(plan, user):
 	get_plan(plan, "write")
 	assign_to.remove(PLAN, plan, user)
 	return get_details_data(plan)
+
+
+@frappe.whitelist()
+def users():
+	"""The people a plan can be assigned to or owned by: enabled desk users, by name (as Desk's assign dialog offers)."""
+	return frappe.get_all("User", filters={"enabled": 1, "user_type": "System User"}, fields=["name", "full_name", "user_image"], order_by="full_name asc")
 
 
 @frappe.whitelist()

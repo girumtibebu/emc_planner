@@ -42,6 +42,7 @@ export const api = {
   changeLink: (plan, doctype, name) => call(PREFIX + 'linking.change_link', { plan, doctype, name }),
   assign: (plan, user) => call(PREFIX + 'details.assign', { plan, user }),
   unassign: (plan, user) => call(PREFIX + 'details.unassign', { plan, user }),
+  users: () => call(PREFIX + 'details.users'),
   setOwner: (plan, user) => call(PREFIX + 'details.set_owner', { plan, user }),
   removeAttachment: (plan, file) => call(PREFIX + 'details.remove_attachment', { plan, file }),
 
