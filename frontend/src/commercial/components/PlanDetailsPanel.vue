@@ -45,21 +45,24 @@
       </section>
 
       <section class="py-5">
-        <SectionHead title="Shared with" :count="details.shared.length" />
+        <SectionHead title="Shared with" :count="details.shared.length">
+          <Button size="sm" variant="ghost" icon-left="lucide-link" label="Copy link" @click="copyLink" />
+        </SectionHead>
+        <p class="mb-2 text-sm text-ink-gray-6">People you add get a notification with the plan; send them the link too.</p>
         <ul class="flex flex-col">
           <li v-for="person in details.shared" :key="person.user" class="group flex h-9 items-center gap-2.5 text-sm">
             <Avatar :label="person.full_name" size="sm" />
             <span class="flex-1 truncate text-ink-gray-8">{{ person.full_name }}</span>
-            <Badge :label="person.write ? 'Can edit' : 'Can view'" theme="gray" />
-            <Button v-if="details.can.share" variant="ghost" size="sm" :aria-label="`Stop sharing with ${person.full_name}`" class="opacity-0 group-hover:opacity-100 focus:opacity-100" @click="run(() => api.unshare(planName, person.user))">
-              <Icon name="close" :size="12" />
-            </Button>
+            <Dropdown v-if="details.can.share" :options="accessMenu(person)" align="end">
+              <Button size="sm" variant="ghost" :label="person.write ? 'Can edit' : 'Can view'" icon-right="lucide-chevron-down" />
+            </Dropdown>
+            <span v-else class="text-sm text-ink-gray-6">{{ person.write ? 'Can edit' : 'Can view' }}</span>
           </li>
           <li v-if="!details.shared.length" class="pb-2 text-sm text-ink-gray-6">Not shared with anyone.</li>
         </ul>
-        <div v-if="details.can.share" class="mt-2 flex flex-col gap-2">
-          <LinkField v-model="shareUser" label="Share with" doctype="User" placeholder="Search a user…" />
-          <Checkbox v-model="shareWrite" label="Can edit" />
+        <div v-if="details.can.share" class="mt-2 flex items-end gap-2">
+          <div class="min-w-0 flex-1"><LinkField v-model="shareUser" label="Share with" doctype="User" placeholder="Search a user…" /></div>
+          <div class="w-28"><Select v-model="shareAccess" :options="ACCESS" /></div>
         </div>
       </section>
 
@@ -108,7 +111,7 @@
 
 <script setup>
 import { h, inject, onMounted, ref, watch } from 'vue'
-import { Avatar, Badge, Button, Checkbox, TextInput, toast } from 'frappe-ui'
+import { Avatar, Badge, Button, Dropdown, Select, TextInput, toast } from 'frappe-ui'
 import Icon from './Icon.vue'
 import LinkField from './LinkField.vue'
 import { api } from '../api'
@@ -130,7 +133,8 @@ SectionHead.props = ['title', 'count']
 const details = ref(null)
 const assignee = ref('')
 const shareUser = ref('')
-const shareWrite = ref(false)
+const ACCESS = [{ label: 'Can view', value: 'view' }, { label: 'Can edit', value: 'edit' }]
+const shareAccess = ref('view')
 const tag = ref('')
 const picker = ref(null)
 const uploading = ref(false)
@@ -145,6 +149,17 @@ async function run(request) {
 
 const load = () => run(() => api.getDetails(planName))
 
+const accessMenu = (person) => [
+  { label: 'Can view', icon: person.write ? null : 'lucide-check', onClick: () => person.write && run(() => api.shareWith(planName, person.user, false)) },
+  { label: 'Can edit', icon: person.write ? 'lucide-check' : null, onClick: () => person.write || run(() => api.shareWith(planName, person.user, true)) },
+  { label: 'Remove access', theme: 'red', icon: 'lucide-user-x', onClick: () => run(() => api.unshare(planName, person.user)) },
+]
+
+async function copyLink() {
+  await navigator.clipboard.writeText(`${window.location.origin}/commercial-planning/plan/${encodeURIComponent(planName)}`)
+  toast.success('Link copied')
+}
+
 watch(assignee, (user) => {
   if (!user) return
   run(() => api.assign(planName, user))
@@ -153,7 +168,7 @@ watch(assignee, (user) => {
 
 watch(shareUser, (user) => {
   if (!user) return
-  run(() => api.shareWith(planName, user, shareWrite.value))
+  run(() => api.shareWith(planName, user, shareAccess.value === 'edit'))
   shareUser.value = ''
 })
 

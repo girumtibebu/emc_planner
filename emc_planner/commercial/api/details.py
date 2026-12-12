@@ -89,7 +89,8 @@ def remove_tag(plan, tag):
 @frappe.whitelist()
 def share_with(plan, user, write=0):
 	get_plan(plan, "share")
-	share.add(PLAN, plan, user, read=1, write=int(write), share=0, flags={"ignore_share_permission": True})
+	new = not frappe.db.exists("DocShare", {"share_doctype": PLAN, "share_name": plan, "user": user})
+	share.add(PLAN, plan, user, read=1, write=int(write), share=0, flags={"ignore_share_permission": True}, notify=int(new))
 	return get_details_data(plan)
 
 

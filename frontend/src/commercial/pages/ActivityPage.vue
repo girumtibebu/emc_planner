@@ -32,10 +32,7 @@
       <section>
         <div class="mb-4 flex items-center justify-between">
           <h2 class="text-base font-semibold text-ink-gray-9">Activity</h2>
-          <select v-model="scope" class="rounded-md border border-outline-gray-2 bg-surface-base px-2 py-1 text-sm text-ink-gray-7" @change="load">
-            <option value="">Whole plan</option>
-            <option v-for="ver in ws.versions" :key="ver.name" :value="ver.name">V{{ ver.version_no }} {{ ver.version_name }}</option>
-          </select>
+          <div class="w-48"><Select v-model="scope" size="sm" :options="scopes" @update:model-value="load" /></div>
         </div>
 
         <div v-if="failure" class="text-sm text-ink-red-6">{{ failure }}</div>
@@ -106,7 +103,7 @@ import PageFrame from '../components/PageFrame.vue'
 import Icon from '../components/Icon.vue'
 import PlanDetailsPanel from '../components/PlanDetailsPanel.vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Avatar, Button, toast } from 'frappe-ui'
+import { Avatar, Button, Select, toast } from 'frappe-ui'
 import { api } from '../api'
 import { fullDate, timeAgo } from '../format'
 import { readError } from '../useWorkspace'
@@ -117,7 +114,8 @@ const { ws, planName } = inject('cp')
 const me = ref({})
 const comments = ref([])
 const events = ref([])
-const scope = ref('')
+const scope = ref('all')
+const scopes = computed(() => [{ label: 'Whole plan', value: 'all' }, ...ws.value.versions.map((ver) => ({ label: `V${ver.version_no} ${ver.version_name}`, value: ver.name }))])
 const draft = ref('')
 const posting = ref(false)
 const loading = ref(true)
@@ -147,7 +145,7 @@ const whoOf = (item) => (item.owner === me.value.user ? 'You' : item.owner_full_
 async function load() {
   failure.value = ''
   try {
-    const [list, feed] = await Promise.all([api.getComments(planName), api.getActivity(planName, scope.value)])
+    const [list, feed] = await Promise.all([api.getComments(planName), api.getActivity(planName, scope.value === 'all' ? '' : scope.value)])
     comments.value = list
     events.value = feed
   } catch (err) {
