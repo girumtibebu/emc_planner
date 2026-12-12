@@ -9,7 +9,7 @@
         </span>
         <span v-if="people.length > 3" class="ml-1 text-sm text-ink-gray-6">+{{ people.length - 3 }}</span>
       </span>
-      <span v-else class="flex items-center gap-1.5 text-ink-gray-6"><span class="lucide-user-plus size-3.5" />Assign</span>
+      <span v-else class="flex items-center gap-1.5 text-ink-gray-6"><span class="lucide-user-plus size-3.5" /><span class="max-sm:hidden">Assign</span></span>
     </Button>
 
     <Dialog v-model="open" :options="{ title: 'Assign to', size: 'md' }">

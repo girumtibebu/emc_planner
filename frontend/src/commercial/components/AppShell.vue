@@ -36,14 +36,15 @@
 
     <div class="cp-col flex min-h-0 min-w-0 flex-1 flex-col">
       <!-- 48px top bar lines up with the sidebar header -->
-      <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 max-sm:h-auto max-sm:flex-wrap max-sm:py-2 sm:px-5">
+      <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 sm:px-5">
         <h1 class="sr-only">{{ ws?.plan.title || planName }}</h1>
         <!-- the crumb clips first, so the actions never sit on top of it -->
-        <Breadcrumbs :items="crumbs" class="min-w-0 flex-1 overflow-hidden max-sm:basis-full" />
+        <!-- phones: the app bar above already names the plan and the tabs name the page -->
+        <Breadcrumbs :items="crumbs" class="min-w-0 flex-1 overflow-hidden max-sm:hidden" />
 
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="ml-auto flex shrink-0 items-center gap-2">
           <AssignButton v-if="ws" />
-          <QuotationActions v-if="ws" />
+          <SaveStatus v-if="ws" />
           <template v-if="ws">
             <span
               v-if="ws.columns.length > 1"
@@ -86,7 +87,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Badge, Breadcrumbs, SidebarLabel, useTheme } from 'frappe-ui'
 import PlannerShell from '../../shell/PlannerShell.vue'
 import AssignButton from './AssignButton.vue'
-import QuotationActions from './QuotationActions.vue'
+import SaveStatus from './SaveStatus.vue'
 import VersionSwitcher from './VersionSwitcher.vue'
 import { PAGES } from '../router'
 

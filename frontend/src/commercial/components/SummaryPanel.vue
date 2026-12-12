@@ -76,7 +76,7 @@ import { computed } from 'vue'
 const props = defineProps({ summary: Object, fmt: Object })
 
 const reference = computed(() => props.summary.reference)
-const columns = computed(() => (props.summary.won ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'))
+const columns = computed(() => (props.summary.won ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'))
 const agreedVariations = computed(() => Object.values(props.summary.variations || {}).filter((v) => v.docstatus === 1).length)
 const signed = (value) => props.fmt.signed(value || 0)
 const tone = (value) => (value == null ? 'text-ink-gray-6' : value < 0 ? '!text-ink-red-6' : value > 0 ? '!text-ink-green-8' : '')
@@ -84,7 +84,7 @@ const tone = (value) => (value == null ? 'text-ink-gray-6' : value < 0 ? '!text-
 
 <style scoped>
 .stat {
-  @apply flex min-w-0 flex-col px-4 py-2.5 sm:border-r sm:border-outline-gray-1 sm:last:border-r-0;
+  @apply flex min-w-0 flex-col px-4 py-2.5 lg:border-r lg:border-outline-gray-1 lg:last:border-r-0; /* dividers once a row holds them all */
 }
 .stat-label {
   @apply truncate text-xs text-ink-gray-6;

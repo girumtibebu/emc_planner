@@ -1,15 +1,16 @@
 <template>
   <div ref="root" class="relative">
     <button
-      class="flex h-8 items-center gap-2 rounded-md bg-surface-gray-2 px-2.5 text-sm transition-colors hover:bg-surface-gray-3"
+      class="flex h-7 items-center gap-1.5 rounded-md bg-surface-gray-2 px-2 text-sm transition-colors hover:bg-surface-gray-3"
       :class="open ? '!bg-surface-gray-3' : ''"
       @click="open = !open"
     >
       <Icon name="layers" :size="14" class="text-ink-gray-6" />
       <template v-if="focusVersion">
         <span class="font-medium text-ink-gray-9">V{{ focusVersion.version_no }}</span>
-        <span class="max-w-[150px] truncate text-ink-gray-7">{{ focusVersion.version_name }}</span>
-        <span class="cp-chip" :class="focusVersion.status === 'Working' ? 'bg-surface-green-2 text-ink-green-8' : 'bg-surface-gray-3 text-ink-gray-7'">{{ focusVersion.status === 'Working' ? 'Editable' : 'Locked' }}</span>
+        <span class="max-w-[150px] truncate text-ink-gray-7 max-md:hidden">{{ focusVersion.version_name }}</span>
+        <span class="cp-chip max-sm:hidden" :class="focusVersion.status === 'Working' ? 'bg-surface-green-2 text-ink-green-8' : 'bg-surface-gray-3 text-ink-gray-7'">{{ focusVersion.status === 'Working' ? 'Editable' : 'Locked' }}</span>
+        <span v-if="focusVersion.status !== 'Working'" class="lucide-lock size-3 text-ink-gray-6 sm:hidden" aria-label="Locked" />
       </template>
       <Icon name="chevdown" :size="12" class="text-ink-gray-6" />
     </button>
