@@ -184,8 +184,8 @@ const columns = computed(() => {
   if (show('id')) cols.push({ key: 'id', label: 'ID', width: 72 })
   cols.push({ key: 'subject', label: 'Title', width: 300 })
   if (show('state')) cols.push({ key: 'state', label: 'State', kind: 'chip', width: 140 })
-  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: 180 })
-  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: 180 })
+  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: 140 })
+  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: 140 })
   if (show('assignees')) cols.push({ key: 'assignees', label: 'People', kind: 'chip', width: 110 })
   if (show('priority')) cols.push({ key: 'priority', label: 'Priority', kind: 'chip', width: 120 })
   if (show('properties')) {
