@@ -1,6 +1,6 @@
 <template>
   <!-- Saved boards to start a project from, as cards; Blank first. A saved one can be deleted, asked on the card itself. -->
-  <div class="grid gap-2 sm:grid-cols-3">
+  <div class="grid gap-3 sm:grid-cols-3">
     <div v-for="t in cards" :key="t.name" class="group relative min-w-0">
       <div v-if="confirming === t.name" class="card card-on justify-between">
         <span class="text-xs text-ink-gray-8">Delete <b>{{ t.template_name }}</b>? Projects made from it keep their content.</span>
@@ -10,10 +10,10 @@
         </span>
       </div>
       <button v-else class="card w-full" :class="modelValue === t.name && 'card-on'" @click="emit('update:modelValue', t.name)">
-        <span class="flex w-full min-w-0 items-center gap-2 pr-5 font-medium text-ink-gray-9">
-          <span :class="t.name ? 'lucide-layout-template' : 'lucide-file'" class="size-4 shrink-0 text-ink-gray-6" />
-          <span class="min-w-0 truncate" :title="t.template_name">{{ t.template_name }}</span>
+        <span class="flex size-8 items-center justify-center rounded-lg" :class="t.name ? 'bg-surface-blue-2 text-ink-blue-6' : 'bg-surface-gray-2 text-ink-gray-6'">
+          <span :class="t.name ? 'lucide-layout-template' : 'lucide-plus'" class="size-4" />
         </span>
+        <span class="mt-2 w-full min-w-0 truncate pr-5 font-medium text-ink-gray-9" :title="t.template_name">{{ t.template_name }}</span>
         <span class="line-clamp-2 w-full text-xs text-ink-gray-6">{{ t.description || (t.name ? 'Saved board' : 'Start empty and add parts from the sidebar.') }}</span>
       </button>
       <button
@@ -58,9 +58,9 @@ async function remove(name) {
 
 <style scoped>
 .card {
-  @apply flex min-h-[4.5rem] min-w-0 flex-col items-start gap-1 overflow-hidden rounded-lg border border-outline-gray-2 p-3 text-left text-sm hover:border-outline-gray-4 hover:bg-surface-gray-1;
+  @apply flex min-h-[7rem] min-w-0 flex-col items-start gap-1 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-base p-3 text-left text-sm shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-outline-gray-3 hover:shadow-md;
 }
 .card-on {
-  @apply border-outline-gray-8 bg-surface-gray-2 ring-1 ring-outline-gray-8;
+  @apply border-outline-gray-8 ring-1 ring-outline-gray-8;
 }
 </style>
