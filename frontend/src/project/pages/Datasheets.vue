@@ -162,7 +162,8 @@ async function load() {
           title: tpl.name,
           icon: tpl.icon || t.icon || 'lucide-package',
           tags: tagList(tpl.tags),
-          description: tpl.description || [tpl.department || t.name, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
+          category: t.name,
+          description: tpl.description || [tpl.department !== tpl.name && tpl.department, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines yet'].filter(Boolean).join(' · '),
         })),
       )
     }

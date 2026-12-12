@@ -17,7 +17,7 @@ BRIEF_TEMPLATE = "Events tech brief"
 
 # the list type every site starts with, with a list template per department
 TECH_BOM = "Tech BOM"
-DEPARTMENTS = {"Audio": "🎤", "Video": "📺", "Lighting": "💡", "Rigging": "🪝", "Power": "⚡"}
+DEPARTMENTS = {"Audio": "lucide-mic", "Video": "lucide-monitor", "Lighting": "lucide-lightbulb", "Rigging": "lucide-anchor", "Power": "lucide-zap"}
 
 BRIEF = {"key": "brief", "label": "Brief", "group": "Docs", "kind": "page"}
 VIEWS_AND_DEBRIEF = [
@@ -416,7 +416,7 @@ def ensure_list_types():
 			"doctype": "EMC Planner List Type",
 			"type_name": TECH_BOM,
 			"short_name": "BOM",
-			"icon": "📦",
+			"icon": "lucide-package",
 			"pickable": 1,
 			"description": "What each tech department needs from the warehouse.",
 		}
@@ -441,11 +441,11 @@ def ensure_starter_templates():
 
 
 PAGE_CATEGORIES = [
-	("Brief & scope", "📝", "The brief, the scope lock and the approvals."),
-	("Change control", "🔁", "Change requests and what they cost."),
-	("Risk & safety", "⚠️", "Risk assessment and the crisis contacts."),
-	("Debrief & closing", "✅", "Post-event report and reconciliation."),
-	("Notes", "🗒️", "Everything else."),
+	("Brief & scope", "lucide-notebook-pen", "The brief, the scope lock and the approvals."),
+	("Change control", "lucide-repeat", "Change requests and what they cost."),
+	("Risk & safety", "lucide-triangle-alert", "Risk assessment and the crisis contacts."),
+	("Debrief & closing", "lucide-circle-check", "Post-event report and reconciliation."),
+	("Notes", "lucide-sticky-note", "Everything else."),
 ]
 
 

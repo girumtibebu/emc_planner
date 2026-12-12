@@ -6,3 +6,21 @@ export function splitIcon(icon = '') {
 }
 export const joinIcon = (name, color) => (!name ? '' : color ? `${name}#${color}` : name)
 export const isLucide = (icon) => splitIcon(icon).name.startsWith('lucide-')
+
+// emoji saved before the icons were Lucide, shown as the Lucide icon closest to them
+const EMOJI = {
+  '🎤': 'mic', '📺': 'monitor', '💡': 'lightbulb', '⚡': 'zap', '🪝': 'anchor', '📦': 'package', '📝': 'notebook-pen', '🔁': 'repeat',
+  '✅': 'circle-check', '🗒': 'sticky-note', '⚠': 'triangle-alert', '📄': 'file-text', '📋': 'clipboard-list', '📅': 'calendar', '🗓': 'calendar-days',
+  '📊': 'chart-bar', '📈': 'chart-line', '📌': 'map-pin', '📎': 'paperclip', '📁': 'folder', '📂': 'folder-open', '🔊': 'volume-2', '🎧': 'headphones',
+  '🎥': 'video', '📷': 'camera', '🎬': 'clapperboard', '🎵': 'music', '🎶': 'music', '🔌': 'zap', '🔧': 'wrench', '🛠': 'hammer', '🚚': 'truck',
+  '🍽': 'utensils', '☕': 'coffee', '👥': 'users', '👤': 'user', '💰': 'banknote', '💵': 'banknote', '🧾': 'receipt', '⭐': 'star', '🔥': 'flame',
+  '🎯': 'target', '🏁': 'flag', '🚩': 'flag', '❗': 'circle-alert', '❓': 'circle-help', '🔒': 'lock', '🔑': 'key', '🏢': 'building-2', '🏠': 'house',
+  '📍': 'map-pin', '🗺': 'map', '✈': 'plane', '🚗': 'car', '📞': 'phone', '✉': 'mail', '📧': 'mail', '💬': 'message-square', '🖥': 'monitor',
+  '💻': 'laptop', '📱': 'smartphone', '🎉': 'party-popper', '🎪': 'tent', '🎭': 'sparkles', '🏆': 'trophy', '✏': 'pencil', '🗑': 'trash-2', '🔍': 'search',
+}
+/** The icon to draw: a Lucide icon as it is, a known emoji as its Lucide match, anything else unchanged. */
+export function lucideOf(icon) {
+  if (!icon || isLucide(icon)) return icon
+  const name = EMOJI[String(icon).replace(/[\uFE0F\u200D]/g, '')]
+  return name ? `lucide-${name}` : icon
+}

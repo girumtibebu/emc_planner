@@ -216,7 +216,7 @@ def create():
 	out["event"] = build_project(
 		"Coca-Cola Summer Launch", "Event", "CCL", start, -28, 26, "Skylight Hotel",
 		["Logistics", "Creative", "Production", "Technical", "Hospitality"], EVENT_PLAN,
-		[("Run sheet", "Run Sheet", "🎤", PAGE_RUN_SHEET)],
+		[("Run sheet", "Run Sheet", "lucide-mic", PAGE_RUN_SHEET)],
 		[("Run of show", "Gantt", "group", [["type", "in", ["Run of Show", "Milestone"]]], {"zoom": "day", "card_fields": ["time", "assignees"]}),
 		 ("Team board", "Kanban", "assignee", [], {"swimlanes": "group", "card_fields": ["id", "type", "priority", "due_date", "labels"]}),
 		 ("This month", "Calendar", "state", [], {"cal_mode": "month", "card_fields": ["type", "id"]})],
@@ -388,7 +388,7 @@ def build_project(name, project_type, key, base, first, last, location, groups, 
 	template = frappe.db.get_value("EMC Page Template", {"kind": "brief", "category": "Production"}) or frappe.db.get_value("EMC Page Template", {"kind": "brief"})
 	if template:
 		brief = create_page(project.name, template=template)
-		frappe.db.set_value("EMC Planner Page", brief["name"], "icon", "📝")
+		frappe.db.set_value("EMC Planner Page", brief["name"], "icon", "lucide-notebook-pen")
 	for title, kind, icon, html in pages:
 		page = frappe.get_doc({"doctype": "EMC Planner Page", "project": project.name, "title": title, "page_kind": kind, "icon": icon, "content": html}).insert()
 		frappe.get_doc({"doctype": "EMC Planner Page", "project": project.name, "title": "Open questions", "parent_page": page.name, "page_kind": "Notes", "icon": "❓",
