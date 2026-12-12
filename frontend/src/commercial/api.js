@@ -85,6 +85,7 @@ export const api = {
   recordExpense: (version, rowKey, amount, description, postingDate) =>
     call(PREFIX + 'finance.record_expense', { version, row_key: rowKey, amount, description, posting_date: postingDate }),
   addToSalesOrder: (version, rows, versions) => call(PREFIX + 'version.add_to_sales_order', { version, rows: json(rows), versions: json(versions) }),
+  getDocuments: (plan) => call(PREFIX + 'planning.get_documents', { plan }),
   newQuotation: (plan) => call(PREFIX + 'planning.new_quotation', { plan }),
   getQuotationState: (version) => call(PREFIX + 'sourcing.get_quotation_state', { version }),
   listSuppliers: () =>

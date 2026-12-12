@@ -205,7 +205,9 @@ def status_of(doctype, name):
 
 
 def documents_of(doc):
-	"""Every document this plan is linked to, with its type and status (the Documents tab)."""
+	"""Every commercial document of the plan, with its type and status (the Documents tab): its own links, the
+	documents of its project (on the document or on its rows), those its rows link to, then the ones made from
+	them, such as an invoice from an order or a payment against an invoice."""
 	found, seen = [], set()
 
 	def add(doctype, name):
@@ -214,25 +216,63 @@ def documents_of(doc):
 		seen.add((doctype, name))
 		found.append({"doctype": doctype, "name": name, "status": status_of(doctype, name)})
 
+	types = [doctype for doctype in DOCUMENT_TYPES if frappe.db.exists("DocType", doctype)]  # an app may be missing
 	add("CRM Deal", doc.get("crm_deal"))
 	add("Quotation", doc.get("quotation"))
 	add("Sales Order", doc.get("sales_order"))
-	for doctype in DOCUMENT_TYPES:
-		if not frappe.db.exists("DocType", doctype):  # an app this site does not have
-			continue
-		if doc.get("project") and frappe.get_meta(doctype).has_field("project"):
-			for name in frappe.get_all(doctype, {"project": doc.project}, pluck="name", limit=500):
+	if doc.get("project"):
+		for doctype in types:
+			for name in names_with(doctype, "project", [doc.project]):
 				add(doctype, name)
 	for link in doc.get("item_links") or []:
 		add(link.link_doctype, link.link_name)
+	for _ in range(3):  # order -> receipt / invoice -> payment: three steps reach the end of a chain
+		before = len(found)
+		by_type = {}
+		for row in list(found):
+			by_type.setdefault(row["doctype"], []).append(row["name"])
+		for doctype in types:
+			for source, names in by_type.items():
+				for name in made_from(doctype, source, names):
+					add(doctype, name)
+		if len(found) == before:
+			break
 	return found
+
+
+def names_with(doctype, field, values):
+	"""Documents of this type whose header or rows have `field` in `values`."""
+	meta = frappe.get_meta(doctype)
+	names = set(frappe.get_all(doctype, {field: ["in", values]}, pluck="name", limit=500)) if meta.has_field(field) else set()
+	for table in meta.get_table_fields():
+		if frappe.get_meta(table.options).has_field(field):
+			names.update(frappe.get_all(table.options, {field: ["in", values], "parenttype": doctype}, pluck="parent", limit=500))
+	return names
+
+
+def made_from(doctype, source, names):
+	"""Documents of this type whose header or rows link to these `source` documents (Link or Dynamic Link)."""
+	result = set()
+	tables = [(doctype, "name")] + [(table.options, "parent") for table in frappe.get_meta(doctype).get_table_fields()]
+	for part, pick in tables:
+		meta = frappe.get_meta(part)
+		for df in meta.fields:
+			if df.fieldtype == "Link" and df.options == source:
+				filters = {df.fieldname: ["in", names]}
+			elif df.fieldtype == "Dynamic Link" and meta.has_field(df.options):
+				filters = {df.fieldname: ["in", names], df.options: source}
+			else:
+				continue
+			if part != doctype:
+				filters["parenttype"] = doctype
+			result.update(frappe.get_all(part, filters, pluck=pick, limit=500))
+	return result
 
 
 def plan_header(doc):
 	header = {field: doc.get(field) for field in PLAN_FIELDS}
 	header["can_write"] = bool(frappe.has_permission("Commercial Planner", "write", doc=doc))
 	header["linked"] = linked_documents(doc)
-	header["documents"] = documents_of(doc)
 	header["owner"] = doc.owner
 	return header
 

@@ -44,7 +44,8 @@
         </ul>
       </section>
 
-      <div v-if="!documents.length" class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-outline-gray-3 px-6 py-12 text-center">
+      <div v-if="loadingDocs" class="py-8 text-center text-sm text-ink-gray-6">Finding documents…</div>
+      <div v-else-if="!documents.length" class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-outline-gray-3 px-6 py-12 text-center">
         <span class="lucide-files size-8 text-ink-gray-5" />
         <p class="text-sm font-medium text-ink-gray-8">Nothing is linked yet</p>
         <p class="max-w-sm text-sm text-ink-gray-6">Quotations, orders, purchases and payments appear here as they are made.</p>
@@ -92,7 +93,7 @@ import LinkInput from '../components/LinkInput.vue'
 import { api } from '../api'
 import { readError } from '../useWorkspace'
 
-const { ws, planName, deskPath, openPanel, load: reloadPlan } = inject('cp')
+const { planName, deskPath, openPanel, load: reloadPlan } = inject('cp')
 
 // the plan's links (Quotation, Sales Order, ...): change or unlink each one
 const links = ref([])
@@ -138,9 +139,21 @@ async function apply() {
   }
   changing.value = false
   editing.value = null
-  await Promise.all([loadLinks(), reloadPlan()])
+  await Promise.all([loadLinks(), reloadPlan(), loadDocuments()])
 }
-const documents = computed(() => ws.value?.plan?.documents || [])
+// loaded with the tab: the search follows document chains, too slow for every plan load
+const documents = ref([])
+const loadingDocs = ref(true)
+async function loadDocuments() {
+  try {
+    documents.value = await api.getDocuments(planName)
+  } catch (err) {
+    toast.error(readError(err))
+  } finally {
+    loadingDocs.value = false
+  }
+}
+onMounted(loadDocuments)
 
 // the document types in the order a job moves through them
 const ORDER = ['CRM Deal', 'Quotation', 'Sales Order', 'Material Request', 'Request for Quotation', 'Supplier Quotation', 'Purchase Order', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Sales Invoice', 'Payment Entry', 'Journal Entry']

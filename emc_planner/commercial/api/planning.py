@@ -89,6 +89,14 @@ def apply_ops(version, ops, expected_modified=None, versions=None):
 
 
 @frappe.whitelist()
+def get_documents(plan):
+	"""The plan's commercial documents for the Documents tab (searched on demand: it follows document chains)."""
+	doc = frappe.get_doc(PLAN, plan)
+	doc.check_permission("read")
+	return workspace.documents_of(doc)
+
+
+@frappe.whitelist()
 def new_quotation(plan):
 	"""Values for a new Desk Quotation that joins this plan, which has none yet."""
 	from emc_planner.commercial.services import job
