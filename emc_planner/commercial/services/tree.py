@@ -188,7 +188,7 @@ def op_add(revision, tree, op, created):
 	tree.rows[row.row_key] = row
 	tree.attach(row, op.get("parent_key"), op.get("before_key"))
 	normalise_row(row)
-	if row.row_type == CATEGORY:
+	if row.row_type == CATEGORY and row.item_code:  # by hand: empty, the grid offers "+ Add cost line"
 		add_default_line(revision, tree, row)
 	if op.get("temp_id"):
 		created[op["temp_id"]] = row.row_key

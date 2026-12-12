@@ -30,6 +30,16 @@ class TestCostTemplate(IntegrationTestCase):
 		category = next(r for r in frappe.get_doc(VERSION, version).items if r.row_type == "Category")
 		return version, category
 
+	def test_only_a_quoted_client_line_starts_with_a_cost_line(self):
+		version, quoted = self.client_line(make_item("CP-TEST-STAND", rate=0))
+		doc = frappe.get_doc(VERSION, version)
+		tree.apply_ops(doc, [{"op": "add", "values": {"row_type": "Category", "description": "By hand"}}])
+		doc.save()
+		rows = frappe.get_doc(VERSION, version).items
+		by_hand = next(r for r in rows if r.description == "By hand")
+		self.assertTrue([r for r in rows if r.parent_key == quoted.row_key])  # the quoted item is its own first line
+		self.assertFalse([r for r in rows if r.parent_key == by_hand.row_key])  # empty: the grid offers "+ Add cost line"
+
 	def test_template_lines_are_priced_from_the_item_and_scale_with_the_client_line(self):
 		part = make_item("CP-TEST-PANEL", rate=40)
 		template = self.make_template([{"item_code": part, "qty": 3}])

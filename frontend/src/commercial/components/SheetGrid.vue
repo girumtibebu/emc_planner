@@ -174,6 +174,14 @@
             <span class="truncate" :title="lockedHint(row, col)">{{ display(row, col) }}</span>
           </template>
         </div>
+        <div
+          v-if="canEdit && !filtering && row.row_type === 'Category' && !row.hasChildren"
+          class="sheet-cell sticky left-0 cursor-pointer text-sm text-ink-gray-5 hover:bg-surface-gray-1 hover:text-ink-gray-8"
+          :style="{ gridColumn: '1 / -1', paddingLeft: '52px' }"
+          @mousedown.prevent="act(row, addLine)"
+        >
+          <span class="lucide-plus mr-1.5 size-3.5" />Add cost line
+        </div>
       </template>
 
       <!-- totals -->
@@ -231,6 +239,7 @@ const router = useRouter()
 const gridEl = ref(null)
 const editor = ref(null)
 const collapsed = ref(new Set())
+const COLLAPSE_KEY = () => 'cp-collapsed:' + props.ws.plan?.name
 const active = ref({ key: null, col: 'description' })
 const editing = ref(false)
 const draft = ref('')
@@ -426,8 +435,26 @@ const announcement = computed(() => {
 function toggle(key) {
   const next = new Set(collapsed.value)
   next.has(key) ? next.delete(key) : next.add(key)
-  collapsed.value = next
+  setCollapsed(next)
 }
+
+// Expand / collapse: remembered per plan in this browser; a locked version opens as a summary of its client lines
+const categoryKeys = () => props.ws.rows.filter((row) => row.row_type === 'Category').map((row) => row.row_key)
+const allCollapsed = computed(() => categoryKeys().length > 0 && categoryKeys().every((key) => collapsed.value.has(key)))
+function setCollapsed(keys) {
+  collapsed.value = keys
+  localStorage.setItem(COLLAPSE_KEY(), JSON.stringify([...keys]))
+}
+const setAllCollapsed = (on) => setCollapsed(new Set(on ? categoryKeys() : []))
+watch(
+  () => props.ws.plan?.name,
+  (plan) => {
+    if (!plan) return
+    const saved = localStorage.getItem(COLLAPSE_KEY())
+    collapsed.value = new Set(saved ? JSON.parse(saved) : canEdit.value ? [] : categoryKeys())
+  },
+  { immediate: true },
+)
 
 
 /* ------------------------------------------------------------------ values */
@@ -970,7 +997,7 @@ async function addRow(values, { asChild, topLevel } = {}) {
     if (!categories.length) return toast.error(hasQuotation.value ? 'Add a category first: lines go inside a category.' : 'Create the Quotation first: cost lines go inside its lines')
     parent_key = categories[categories.length - 1]
   }
-  if (parent_key) collapsed.value.delete(parent_key)
+  if (parent_key && collapsed.value.has(parent_key)) toggle(parent_key)
   const created = await props.send(focusName.value, [{ op: 'add', temp_id: temp, parent_key, before_key, values }])
   const key = created[temp]
   if (!key) return
@@ -1062,6 +1089,8 @@ defineExpose({
   activeRow,
   addLine,
   addCategory,
+  allCollapsed,
+  setAllCollapsed,
   focus: () => gridEl.value?.focus(),
 })
 </script>

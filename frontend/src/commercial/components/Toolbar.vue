@@ -11,7 +11,11 @@
       </details>
     </template>
     <span v-else class="text-xs text-ink-gray-6">This version is locked. To keep planning, make a new version from it.</span>
-    <ColumnPicker v-if="grid?.columns" :columns="grid.columns" class="ml-auto" />
+    <Button v-if="grid" size="sm" variant="ghost" class="ml-auto" :title="grid.allCollapsed ? 'Show every cost line' : 'Show only the client lines and their totals'" @click="grid.setAllCollapsed(!grid.allCollapsed)">
+      <template #prefix><span :class="grid.allCollapsed ? 'lucide-chevrons-up-down' : 'lucide-chevrons-down-up'" class="size-3.5" /></template>
+      {{ grid.allCollapsed ? 'Expand all' : 'Collapse all' }}
+    </Button>
+    <ColumnPicker v-if="grid?.columns" :columns="grid.columns" />
     <Button
       v-if="actuals"
       size="sm"
