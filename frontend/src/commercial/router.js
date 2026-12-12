@@ -4,7 +4,6 @@ const C = '/commercial-planning'
 const PlanPage = () => import('./pages/PlanPage.vue')
 const VersionsPage = () => import('./pages/VersionsPage.vue')
 const ActivityPage = () => import('./pages/ActivityPage.vue')
-const DetailsPage = () => import('./pages/DetailsPage.vue')
 const SourcingPage = () => import('./pages/SourcingPage.vue')
 const FinancePage = () => import('./pages/FinancePage.vue')
 
@@ -15,7 +14,6 @@ export const PAGES = [
   { key: 'documents', label: 'Documents', icon: 'lucide-files' },
   { key: 'versions', label: 'Versions', icon: 'lucide-layers' },
   { key: 'activity', label: 'Activity', icon: 'lucide-history' },
-  { key: 'details', label: 'Details', icon: 'lucide-info' },
 ]
 
 export const routes = [
@@ -29,6 +27,6 @@ export const routes = [
   { path: `${C}/plan/:plan/activity`, name: 'activity', component: ActivityPage },
   { path: `${C}/plan/:plan/comments`, redirect: (to) => `${C}/plan/${to.params.plan}/activity` },
   { path: `${C}/plan/:plan/documents`, name: 'documents', component: () => import('./pages/DocumentsPage.vue') },
-  { path: `${C}/plan/:plan/details`, name: 'details', component: DetailsPage },
+  { path: `${C}/plan/:plan/details`, redirect: (to) => `${C}/plan/${to.params.plan}/activity` },
 ]
 

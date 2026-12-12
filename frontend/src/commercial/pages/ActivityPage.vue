@@ -1,6 +1,7 @@
 <template>
-  <PageFrame subtitle="Discuss this plan and follow what changed.">
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-7 pb-8">
+  <PageFrame subtitle="Discuss this plan, follow what changed, and see who works on it.">
+    <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
+    <div class="flex min-w-0 max-w-3xl flex-1 flex-col gap-7 pb-8">
 
       <!-- Comments: the composer; the posts themselves sit in the timeline, as in Desk -->
       <section>
@@ -93,12 +94,17 @@
         </ol>
       </section>
     </div>
+    <aside class="border-t border-outline-gray-2 pt-6 lg:sticky lg:top-0 lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+      <PlanDetailsPanel />
+    </aside>
+    </div>
   </PageFrame>
 </template>
 
 <script setup>
 import PageFrame from '../components/PageFrame.vue'
 import Icon from '../components/Icon.vue'
+import PlanDetailsPanel from '../components/PlanDetailsPanel.vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Avatar, Button, toast } from 'frappe-ui'
 import { api } from '../api'

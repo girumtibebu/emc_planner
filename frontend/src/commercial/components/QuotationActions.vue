@@ -16,17 +16,6 @@
       <span class="font-mono">{{ state.name }}</span>
       <Badge :label="state.syncing ? 'In sync' : state.status" size="sm" :theme="state.syncing ? 'green' : 'gray'" />
     </a>
-    <!-- no Quotation yet: its place offers to make one in the desk; its lines become the plan's categories -->
-    <button
-      v-else-if="ws && !ws.plan.quotation && ws.plan.can_write"
-      type="button"
-      class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-8"
-      title="Make this plan's Quotation in the desk: its lines become the categories here"
-      @click="newQuotation"
-    >
-      <span class="lucide-file-plus size-3.5" />
-      Create quotation
-    </button>
   </div>
 </template>
 
@@ -35,7 +24,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Badge, Button, toast } from 'frappe-ui'
 import { api } from '../api'
 
-const { ws, focusVersion, saving, flush, deskPath, openPanel, newQuotation } = inject('cp')
+const { focusVersion, saving, flush, deskPath, openPanel } = inject('cp')
 
 const state = ref(null)
 const flushing = ref(false)

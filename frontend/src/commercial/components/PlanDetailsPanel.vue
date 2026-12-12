@@ -1,12 +1,12 @@
 <template>
-  <PageFrame>
-    <div v-if="!details" class="p-10 text-center text-sm text-ink-gray-6">Loading…</div>
+  <div>
+    <div v-if="!details" class="py-6 text-sm text-ink-gray-6">Loading…</div>
 
-    <!-- one column of plain sections, as on a frappe-ui side panel; links and documents live in the Documents tab -->
-    <div v-else class="mx-auto flex w-full max-w-3xl flex-col divide-y divide-outline-gray-1">
-      <section class="pb-6">
-        <h2 class="mb-3 text-base font-semibold text-ink-gray-9">About</h2>
-        <dl class="grid grid-cols-[140px_1fr] items-center gap-x-4 gap-y-3 text-base">
+    <!-- the plan's people, tags and files beside its activity, as in Frappe CRM; links live in the Documents tab -->
+    <div v-else class="flex flex-col divide-y divide-outline-gray-1">
+      <section class="pb-5">
+        <h2 class="mb-3 text-base font-semibold text-ink-gray-9">Details</h2>
+        <dl class="grid grid-cols-[88px_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
           <dt class="text-ink-gray-6">Plan</dt>
           <dd class="font-mono text-sm text-ink-gray-8">{{ planName }}</dd>
           <dt class="text-ink-gray-6">Stage</dt>
@@ -29,25 +29,25 @@
         </dl>
       </section>
 
-      <section class="py-6">
+      <section class="py-5">
         <SectionHead title="Assigned to" :count="details.assignees.length" />
         <ul class="flex flex-col">
-          <li v-for="person in details.assignees" :key="person.name" class="group flex h-10 items-center gap-2.5 text-base">
+          <li v-for="person in details.assignees" :key="person.name" class="group flex h-9 items-center gap-2.5 text-sm">
             <Avatar :label="person.full_name" size="sm" />
             <span class="flex-1 truncate text-ink-gray-8">{{ person.full_name }}</span>
             <Button v-if="details.can.write" variant="ghost" size="sm" :aria-label="`Unassign ${person.full_name}`" class="opacity-0 group-hover:opacity-100 focus:opacity-100" @click="run(() => api.unassign(planName, person.allocated_to))">
               <Icon name="close" :size="12" />
             </Button>
           </li>
-          <li v-if="!details.assignees.length" class="pb-2 text-base text-ink-gray-6">Not assigned to anyone.</li>
+          <li v-if="!details.assignees.length" class="pb-2 text-sm text-ink-gray-6">Not assigned to anyone.</li>
         </ul>
-        <div v-if="details.can.write" class="mt-2 max-w-sm"><LinkField v-model="assignee" label="Assign to" doctype="User" placeholder="Search a user…" /></div>
+        <div v-if="details.can.write" class="mt-2"><LinkField v-model="assignee" label="Assign to" doctype="User" placeholder="Search a user…" /></div>
       </section>
 
-      <section class="py-6">
+      <section class="py-5">
         <SectionHead title="Shared with" :count="details.shared.length" />
         <ul class="flex flex-col">
-          <li v-for="person in details.shared" :key="person.user" class="group flex h-10 items-center gap-2.5 text-base">
+          <li v-for="person in details.shared" :key="person.user" class="group flex h-9 items-center gap-2.5 text-sm">
             <Avatar :label="person.full_name" size="sm" />
             <span class="flex-1 truncate text-ink-gray-8">{{ person.full_name }}</span>
             <Badge :label="person.write ? 'Can edit' : 'Can view'" theme="gray" />
@@ -55,15 +55,15 @@
               <Icon name="close" :size="12" />
             </Button>
           </li>
-          <li v-if="!details.shared.length" class="pb-2 text-base text-ink-gray-6">Not shared with anyone.</li>
+          <li v-if="!details.shared.length" class="pb-2 text-sm text-ink-gray-6">Not shared with anyone.</li>
         </ul>
-        <div v-if="details.can.share" class="mt-2 flex max-w-md items-end gap-3">
-          <div class="flex-1"><LinkField v-model="shareUser" label="Share with" doctype="User" placeholder="Search a user…" /></div>
-          <div class="flex h-7 items-center"><Checkbox v-model="shareWrite" label="Can edit" /></div>
+        <div v-if="details.can.share" class="mt-2 flex flex-col gap-2">
+          <LinkField v-model="shareUser" label="Share with" doctype="User" placeholder="Search a user…" />
+          <Checkbox v-model="shareWrite" label="Can edit" />
         </div>
       </section>
 
-      <section class="py-6">
+      <section class="py-5">
         <SectionHead title="Tags" :count="details.tags.length" />
         <div class="flex flex-wrap items-center gap-1.5">
           <Badge v-for="name in details.tags" :key="name" theme="gray" size="lg">
@@ -74,14 +74,14 @@
               </button>
             </template>
           </Badge>
-          <span v-if="!details.tags.length && !details.can.write" class="text-base text-ink-gray-6">No tags.</span>
+          <span v-if="!details.tags.length && !details.can.write" class="text-sm text-ink-gray-6">No tags.</span>
           <form v-if="details.can.write" class="w-40" @submit.prevent="addTag">
             <TextInput v-model="tag" size="sm" variant="ghost" placeholder="Add a tag…" aria-label="Add a tag" />
           </form>
         </div>
       </section>
 
-      <section class="pt-6">
+      <section class="pt-5">
         <SectionHead title="Attachments" :count="details.attachments.length">
           <Button v-if="details.can.write" size="sm" :loading="uploading" @click="picker.click()">
             <template #prefix><Icon name="plus" :size="12" /></template>
@@ -90,7 +90,7 @@
           <input ref="picker" type="file" class="hidden" @change="upload" />
         </SectionHead>
         <ul class="flex flex-col">
-          <li v-for="file in details.attachments" :key="file.name" class="group flex h-10 items-center gap-2.5 text-base">
+          <li v-for="file in details.attachments" :key="file.name" class="group flex h-9 items-center gap-2.5 text-sm">
             <Icon name="paperclip" :size="14" class="shrink-0 text-ink-gray-5" />
             <a :href="file.file_url" target="_blank" class="flex-1 truncate text-ink-gray-8 hover:underline">{{ file.file_name }}</a>
             <Badge v-if="file.is_private" label="Private" theme="gray" />
@@ -99,19 +99,18 @@
               <Icon name="trash" :size="13" />
             </Button>
           </li>
-          <li v-if="!details.attachments.length" class="text-base text-ink-gray-6">No attachments.</li>
+          <li v-if="!details.attachments.length" class="text-sm text-ink-gray-6">No attachments.</li>
         </ul>
       </section>
     </div>
-  </PageFrame>
+  </div>
 </template>
 
 <script setup>
-import PageFrame from '../components/PageFrame.vue'
 import { h, inject, onMounted, ref, watch } from 'vue'
 import { Avatar, Badge, Button, Checkbox, TextInput, toast } from 'frappe-ui'
-import Icon from '../components/Icon.vue'
-import LinkField from '../components/LinkField.vue'
+import Icon from './Icon.vue'
+import LinkField from './LinkField.vue'
 import { api } from '../api'
 import { fullDate, timeAgo } from '../format'
 import { readError } from '../useWorkspace'
