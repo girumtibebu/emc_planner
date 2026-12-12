@@ -24,3 +24,15 @@ export function lucideOf(icon) {
   const name = EMOJI[String(icon).replace(/[\uFE0F\u200D]/g, '')]
   return name ? `lucide-${name}` : icon
 }
+
+// a page with no icon of its own shows its kind's; pages are violet and lists amber, in the sidebar and the page header alike
+export const PAGE_KIND_ICON = {
+  List: 'lucide-table',
+  Notes: 'lucide-file-text',
+  Brief: 'lucide-notebook-pen',
+  Debrief: 'lucide-clipboard-check',
+  'Call Sheet': 'lucide-phone-call',
+  'Run Sheet': 'lucide-list-ordered',
+}
+export const pageKindIcon = (page) => PAGE_KIND_ICON[page?.page_kind] || 'lucide-file-text'
+export const pageColor = (page) => (page?.page_kind === 'List' ? 'text-ink-amber-7' : 'text-ink-violet-7')

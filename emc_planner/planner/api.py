@@ -499,13 +499,14 @@ def create_item_list(project, item_type=None):
 @frappe.whitelist(methods=["POST"])
 def create_page(project, title=None, parent_page=None, template=None, page_kind="Notes"):
 	check_project(project, "write")
-	content, kind, category = "", page_kind, None
+	content, kind, category, icon = "", page_kind, None, None
 	if template:
 		tpl = frappe.get_doc("EMC Page Template", template)
 		content = to_html(tpl.content)
 		kind = "Debrief" if tpl.kind == "debrief" else "Brief"
 		title = title or tpl.template_name
 		category = tpl.page_category
+		icon = tpl.icon  # the page starts with its template's icon
 	doc = frappe.get_doc(
 		{
 			"doctype": "EMC Planner Page",
@@ -515,6 +516,7 @@ def create_page(project, title=None, parent_page=None, template=None, page_kind=
 			"page_kind": kind,
 			"template": template,
 			"page_category": category,
+			"icon": icon,
 			"content": content,
 			"sort_order": cint(frappe.db.count("EMC Planner Page", {"project": project})),
 		}

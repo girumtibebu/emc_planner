@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import { pageColor, pageKindIcon } from '../icons'
 import { tabletRail } from '../../shell/appearance'
 const IconField = defineAsyncComponent(() => import('./IconField.vue'))
 import { TextInput } from 'frappe-ui'
@@ -166,14 +167,6 @@ const mobileTabs = computed(() => [
 const collapsed = tabletRail()
 const LOGO = '/assets/emc_planner/images/project-planner.svg'
 const LAYOUT_ICON = { List: 'lucide-list', Table: 'lucide-table', Kanban: 'lucide-square-kanban', Gantt: 'lucide-chart-gantt', Calendar: 'lucide-calendar' }
-const PAGE_ICON = {
-  List: 'lucide-table',
-  Brief: 'lucide-notebook-pen',
-  Debrief: 'lucide-clipboard-check',
-  'Call Sheet': 'lucide-phone-call',
-  'Run Sheet': 'lucide-list-ordered',
-  Notes: 'lucide-file-text',
-}
 
 // ── dialogs ───────────────────────────────────────────────────────────────────
 const setupOpen = ref(false)
@@ -414,8 +407,7 @@ const viewRow = (view, icon) => ({
 })
 const pageRow = (page, label, icon, emoji) => ({
   kind: 'page',
-  // lists are amber, pages violet: the sidebar reads at a glance
-  color: page.page_kind === 'List' ? 'text-ink-amber-7' : 'text-ink-violet-7',
+  color: pageColor(page),
   source: page,
   name: page.name,
   parent: page.parent_page || '',
@@ -482,7 +474,7 @@ const pageSections = computed(() => [
     label: 'Pages',
     empty: ' ',
     newPage: true,
-    rows: pageTree.value.map((p) => pageRow(p, p.title, PAGE_ICON[p.page_kind] || 'lucide-file-text', p.icon)),
+    rows: pageTree.value.map((p) => pageRow(p, p.title, pageKindIcon(p), p.icon)),
   },
 ])
 const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets']

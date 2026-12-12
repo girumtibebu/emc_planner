@@ -45,8 +45,8 @@
         <div class="mx-auto flex max-w-6xl gap-10 px-6">
           <article class="wiki mx-auto min-w-0 flex-1 py-12" :class="isList ? 'max-w-6xl' : 'max-w-3xl'">
             <!-- icon -->
-            <IconField v-if="!readOnly" class="mb-3" size="lg" :model-value="page.icon" @update:model-value="setIcon" />
-            <ItemIcon v-else :icon="page.icon || 'lucide-file-text'" class="mb-3 size-10" />
+            <IconField v-if="!readOnly" class="mb-3" size="lg" :model-value="page.icon" :fallback="pageKindIcon(page)" :fallback-color="pageColor(page)" @update:model-value="setIcon" />
+            <ItemIcon v-else :icon="page.icon || pageKindIcon(page)" :fallback-color="pageColor(page)" class="mb-3 size-10" />
 
             <textarea
               v-model="page.title"
@@ -64,7 +64,7 @@
               </span>
               <Dropdown v-else-if="ctx.can.write" :options="kindOptions">
                 <button class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2.5 py-0.5 text-xs hover:bg-surface-gray-2">
-                  <span :class="KIND_ICON[page.page_kind]" class="size-3.5" /> {{ page.page_kind }}
+                  <span :class="pageKindIcon(page)" class="size-3.5" /> {{ page.page_kind }}
                 </button>
               </Dropdown>
               <span v-if="!isList">{{ words }} words · {{ Math.max(1, Math.round(words / 200)) }} min read · v{{ page.version }}</span>
@@ -88,7 +88,7 @@
                   :to="{ name: 'pages', params: { project: ctx.project.name, page: child.name } }"
                   class="flex items-center gap-2 rounded-lg border border-outline-gray-1 px-3 py-2.5 text-sm hover:border-outline-gray-3 hover:bg-surface-gray-1"
                 >
-                  <ItemIcon :icon="child.icon || 'lucide-file-text'" class="size-5 text-ink-gray-6" />
+                  <ItemIcon :icon="child.icon || pageKindIcon(child)" :fallback-color="pageColor(child)" class="size-5" />
                   <span class="truncate text-ink-gray-8">{{ child.title }}</span>
                 </router-link>
                 <button
@@ -123,7 +123,7 @@ import ShareDialog from '../components/ShareDialog.vue'
 import SavePageTemplateDialog from '../components/SavePageTemplateDialog.vue'
 const IconField = defineAsyncComponent(() => import('../components/IconField.vue'))
 import ItemIcon from '../components/ItemIcon.vue'
-import { isLucide } from '../icons'
+import { PAGE_KIND_ICON, isLucide, pageColor, pageKindIcon } from '../icons'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Breadcrumbs, Button, Dropdown, LoadingIndicator, Popover, TextEditor, toast } from 'frappe-ui'
@@ -156,7 +156,7 @@ const pageCards = computed(() =>
   templates.value.map((t) => ({
     key: t.name,
     title: t.template_name,
-    icon: t.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen',
+    icon: t.icon || (t.kind === 'debrief' ? 'lucide-clipboard-check' : 'lucide-notebook-pen'),
     description: t.description,
     category: t.page_category,
     tags: tagsOf(t),
@@ -178,13 +178,6 @@ const active = ref(0)
 const editorKey = ref(0) // bumps to show a version someone else saved
 
 const KINDS = ['Notes', 'Brief', 'Debrief', 'Call Sheet', 'Run Sheet']
-const KIND_ICON = {
-  Notes: 'lucide-file-text',
-  Brief: 'lucide-notebook-pen',
-  Debrief: 'lucide-clipboard-check',
-  'Call Sheet': 'lucide-phone-call',
-  'Run Sheet': 'lucide-list-ordered',
-}
 
 const listTypes = ref([])
 // the sidebar's New list row of a list type opens just that type's templates
@@ -424,7 +417,7 @@ function setIcon(icon) {
 const kindOptions = computed(() =>
   KINDS.map((kind) => ({
     label: kind,
-    icon: KIND_ICON[kind],
+    icon: PAGE_KIND_ICON[kind],
     onClick: () => {
       page.value.page_kind = kind
       saveField('page_kind', kind)

@@ -8,7 +8,7 @@
         :class="size === 'lg' ? 'size-12' : 'size-8'"
         :title="modelValue ? 'Change icon' : 'Add icon'"
       >
-        <ItemIcon :icon="modelValue || fallback" :class="size === 'lg' ? 'size-7' : 'size-4'" />
+        <ItemIcon :icon="modelValue || fallback" :fallback-color="fallbackColor" :class="size === 'lg' ? 'size-7' : 'size-4'" />
       </button>
     </template>
     <template #default="{ close }">
@@ -28,6 +28,7 @@ import { splitIcon } from '../icons'
 const props = defineProps({
   modelValue: { type: String, default: '' },
   fallback: { type: String, default: 'lucide-file-text' },
+  fallbackColor: { type: String, default: '' }, // the icon's colour when it has none of its own
   size: { type: String, default: 'sm' },
 })
 const emit = defineEmits(['update:modelValue'])
