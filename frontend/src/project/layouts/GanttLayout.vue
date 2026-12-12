@@ -55,7 +55,7 @@
               <div
                 v-for="m in months"
                 :key="m.key"
-                class="absolute top-0 h-6 truncate border-l border-outline-gray-1 px-2 text-xs font-medium leading-6 text-ink-gray-7"
+                class="absolute top-0 h-6 truncate px-2 text-sm font-medium leading-6 text-ink-gray-8"
                 :style="{ left: `${m.start * dayWidth}px`, width: `${m.length * dayWidth}px` }"
               >{{ m.label }}</div>
             </div>
@@ -64,10 +64,12 @@
                 v-for="(d, i) in days"
                 v-show="dayWidth >= 20 || d.getDay() === 1"
                 :key="i"
-                class="absolute top-0 h-6 text-center text-2xs leading-6"
-                :class="dayKey(d) === today ? 'font-semibold text-ink-blue-5' : 'text-ink-gray-6'"
+                class="absolute top-0 flex h-6 items-center justify-center text-xs"
+                :class="isWeekend(d) ? 'text-ink-gray-4' : 'text-ink-gray-6'"
                 :style="{ left: `${i * dayWidth}px`, width: `${Math.max(dayWidth, 20)}px` }"
-              >{{ dayWidth >= 40 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) + ' ' : '' }}{{ d.getDate() }}</div>
+              >
+                <span :class="dayKey(d) === today && 'rounded bg-surface-gray-7 px-1 font-medium text-ink-white'">{{ dayWidth >= 40 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) + ' ' : '' }}{{ d.getDate() }}</span>
+              </div>
             </div>
           </div>
 
@@ -92,7 +94,7 @@
               :style="{ left: `${(projectEnd + 1) * dayWidth}px` }"
               title="Project end"
             />
-            <div class="absolute top-0 z-20 h-full w-px bg-surface-red-5" :style="{ left: `${(todayIndex + 0.5) * dayWidth}px` }" />
+            <div class="absolute top-0 h-full bg-surface-gray-2" :style="{ left: `${todayIndex * dayWidth}px`, width: `${Math.max(dayWidth, 2)}px` }" title="Today" />
 
             <div
               v-for="(row, r) in rows"
@@ -121,7 +123,7 @@
                 <div
                   v-else-if="row.parent"
                   class="absolute top-0 z-10 flex h-full cursor-grab items-center"
-                  :style="barStyle(row.item)"
+                  :style="{ ...barStyle(row.item), background: 'transparent' }"
                   :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
                   @pointerdown.stop="startMove($event, row.item, 'move')"
                   @pointerup="finishLink(row.item)"
@@ -132,7 +134,7 @@
                 <!-- a work item: a chip like frappe-ui's outline button, with the "Colour by" dot -->
                 <div
                   v-else
-                  class="group absolute top-1 z-10 flex h-6 cursor-grab items-center gap-1.5 rounded border border-outline-gray-2 bg-surface-white px-1.5 text-sm text-ink-gray-8 shadow-sm hover:border-outline-gray-3"
+                  class="group absolute top-1 z-10 flex h-6 cursor-grab items-center rounded-md px-2 text-sm text-ink-gray-9 hover:brightness-95"
                   :class="dragging === row.item.name && 'ring-2 ring-outline-gray-3'"
                   :style="barStyle(row.item)"
                   :title="`${row.item.subject}: ${formatDate(row.item.exp_start_date)} – ${formatDate(row.item.exp_end_date)}`"
@@ -141,8 +143,12 @@
                   @click.stop="clickItem(row.item)"
                 >
                   <span v-if="ctx.can.write" class="absolute left-0 top-0 h-full w-2 cursor-ew-resize rounded-l-lg" @pointerdown.stop="startMove($event, row.item, 'start')" />
-                  <span v-if="display.bar_color !== 'none'" class="size-2 shrink-0 rounded-full" :style="{ background: barColor(row.item) }" />
-                  <span v-if="barWidth(row.item) >= 72" class="min-w-0 flex-1 truncate">{{ row.item.subject }}</span>
+                  <span
+                    v-if="row.item.progress > 0"
+                    class="pointer-events-none absolute inset-y-0 left-0 rounded-md"
+                    :style="{ width: `${Math.min(100, row.item.progress)}%`, background: `${barColor(row.item)}59` }"
+                  />
+                  <span v-if="barWidth(row.item) >= 72" class="relative min-w-0 flex-1 truncate">{{ row.item.subject }}</span>
                   <span v-else class="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap text-ink-gray-6">{{ row.item.subject }}</span>
                   <span v-if="ctx.can.write" class="absolute right-0 top-0 h-full w-2 cursor-ew-resize rounded-r-lg" @pointerdown.stop="startMove($event, row.item, 'end')" />
                   <span
@@ -155,13 +161,13 @@
               </template>
             </div>
 
-            <svg class="pointer-events-none absolute left-0 top-0 z-0" :width="days.length * dayWidth" :height="rows.length * ROW">
+            <svg class="pointer-events-none absolute left-0 top-0 z-0 text-ink-gray-4" :width="days.length * dayWidth" :height="rows.length * ROW">
               <defs>
                 <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="#B8BFC8" />
+                  <path d="M0 0 8 4 0 8z" fill="currentColor" />
                 </marker>
               </defs>
-              <path v-for="link in links" :key="link.key" :d="link.d" fill="none" stroke="#C9CFD6" stroke-width="1" marker-end="url(#arrow)" />
+              <path v-for="link in links" :key="link.key" :d="link.d" fill="none" stroke="currentColor" stroke-width="1.25" marker-end="url(#arrow)" />
             </svg>
           </div>
         </div>
@@ -273,7 +279,7 @@ const barWidth = (item) => {
 }
 function barStyle(item) {
   const b = bar(item)
-  return { left: `${b.start * dayWidth.value + 1}px`, width: `${barWidth(item)}px` }
+  return { left: `${b.start * dayWidth.value + 1}px`, width: `${barWidth(item)}px`, background: `${barColor(item)}2e` }
 }
 
 // move / resize
@@ -386,12 +392,32 @@ const links = computed(() => {
       const y1 = fromRow * ROW + ROW / 2
       const x2 = to.start * dayWidth.value
       const y2 = r * ROW + ROW / 2
-      const mid = Math.max(x1 + 8, x2 - 8)
-      out.push({ key: `${dep}>${row.item.name}`, d: `M${x1} ${y1} H${mid} V${y2} H${x2}` })
+      const mid = Math.max(x1 + 10, x2 - 10)
+      out.push({ key: `${dep}>${row.item.name}`, d: rounded([[x1, y1], [mid, y1], [mid, y2], [x2, y2]]) })
     }
   })
   return out
 })
+
+/** An SVG path through the points, with each corner rounded. */
+function rounded(points, r = 5) {
+  let d = `M${points[0][0]} ${points[0][1]}`
+  for (let i = 1; i < points.length - 1; i++) {
+    const [px, py] = points[i - 1]
+    const [x, y] = points[i]
+    const [nx, ny] = points[i + 1]
+    const a = Math.min(r, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2)
+    const toward = (fx, fy) => {
+      const len = Math.hypot(fx - x, fy - y) || 1
+      return [x + ((fx - x) / len) * a, y + ((fy - y) / len) * a]
+    }
+    const [bx, by] = toward(px, py)
+    const [ax, ay] = toward(nx, ny)
+    d += ` L${bx} ${by} Q${x} ${y} ${ax} ${ay}`
+  }
+  const [lx, ly] = points[points.length - 1]
+  return `${d} L${lx} ${ly}`
+}
 
 // scrolling
 const leftScroll = ref(null)
