@@ -11,6 +11,7 @@ const SCHEDULE = 'emc_planner.planner.schedule.'
 const json = (value) => (value == null ? undefined : JSON.stringify(value))
 
 export const api = {
+  customiseStates: (projectType) => call('emc_planner.planner.work_items.customise_states', { project_type: projectType }),
   schedule: (project) => call(SCHEDULE + 'get_schedule', { project }),
   saveSchedule: (project, data) =>
     call(SCHEDULE + 'save_schedule', {

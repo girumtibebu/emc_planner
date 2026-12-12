@@ -28,6 +28,17 @@
         <div v-if="!type" class="rounded border border-outline-amber-2 bg-surface-amber-1 p-3 text-sm text-ink-amber-4">
           This project has no Project Type, so it uses the ERPNext task statuses. Set a Project Type on the project in desk to use your own states.
         </div>
+        <template v-else-if="!states.length">
+          <p class="mb-2 text-sm text-ink-gray-6">
+            {{ type }} uses the standard ERPNext task statuses. Customise them to rename, recolour, reorder or add states; work items keep their place.
+          </p>
+          <div v-for="s in ctx.states" :key="s.name" class="row">
+            <StateIcon :state="s" />
+            <span class="flex-1 text-sm text-ink-gray-8">{{ s.title }}</span>
+            <span class="text-xs text-ink-gray-6">{{ s.state_group }}</span>
+          </div>
+          <Button class="mt-2" size="sm" label="Customise states" :loading="customising" @click="customiseStates" />
+        </template>
         <template v-else>
           <div v-for="group in STATE_GROUPS" :key="group" class="mb-3">
             <div class="mb-1 flex items-center gap-2 text-sm text-ink-gray-6">
@@ -189,6 +200,20 @@ async function saveKey() {
     toast.success('Key saved')
   } catch (err) {
     fail(err)
+  }
+}
+
+const customising = ref(false)
+async function customiseStates() {
+  customising.value = true
+  try {
+    await api.customiseStates(type.value)
+    await refresh()
+    toast.success('States are now editable')
+  } catch (err) {
+    fail(err)
+  } finally {
+    customising.value = false
   }
 }
 

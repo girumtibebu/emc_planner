@@ -49,6 +49,27 @@ def get_states(project_type):
 	return [frappe._dict(state) for state in FALLBACK_STATES]
 
 
+@frappe.whitelist(methods=["POST"])
+def customise_states(project_type):
+	"""Give a type its own states: the ERPNext statuses it used so far, now editable.
+	Its projects' tasks get the matching state, so none moves column."""
+	frappe.has_permission("EMC Planner State", "create", throw=True)
+	if not frappe.db.exists("Project Type", project_type):
+		frappe.throw(_("Project Type {0} does not exist.").format(frappe.bold(project_type)))
+	if frappe.db.exists("EMC Planner State", {"project_type": project_type}):
+		frappe.throw(_("{0} already has its own states.").format(frappe.bold(project_type)))
+	for order, state in enumerate(FALLBACK_STATES):
+		fields = {key: state[key] for key in ("title", "state_group", "color", "is_default", "is_review")}
+		frappe.get_doc({"doctype": "EMC Planner State", "project_type": project_type, "sort_order": order, **fields}).insert()
+	states = get_states(project_type)
+	projects = frappe.get_all("Project", filters={"project_type": project_type}, pluck="name")
+	if projects:
+		for status in frappe.get_all("Task", filters={"project": ["in", projects]}, pluck="status", distinct=True):
+			state = state_for_status(states, status)["name"]
+			frappe.db.set_value("Task", {"project": ["in", projects], "status": status}, "ep_state", state, update_modified=False)
+	return states
+
+
 def project_type_of(project):
 	return project and frappe.get_cached_value("Project", project, "project_type")
 
