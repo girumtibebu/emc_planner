@@ -66,6 +66,17 @@
                     >{{ f.label }}</button>
                   </div>
                 </div>
+                <div v-if="config.layout === 'Table' && layoutRef?.columns?.length">
+                  <div class="mb-1 flex items-center justify-between text-ink-gray-6">
+                    Column order
+                    <Button v-if="config.display.col_order || config.display.col_widths" size="sm" variant="ghost" label="Reset" title="Reset order and widths" @click="Object.assign(config.display, { col_order: null, col_widths: null })" />
+                  </div>
+                  <div v-for="(col, i) in layoutRef.columns" :key="col.key" class="flex h-7 items-center gap-1 rounded px-1 hover:bg-surface-gray-2">
+                    <span class="min-w-0 flex-1 truncate text-ink-gray-8">{{ col.label }}</span>
+                    <Button size="sm" variant="ghost" icon="lucide-arrow-up" :disabled="i === 0" :aria-label="`Move ${col.label} left`" @click="layoutRef.moveColumn(i, -1)" />
+                    <Button size="sm" variant="ghost" icon="lucide-arrow-down" :disabled="i === layoutRef.columns.length - 1" :aria-label="`Move ${col.label} right`" @click="layoutRef.moveColumn(i, 1)" />
+                  </div>
+                </div>
               </div>
             </template>
           </Popover>
@@ -97,6 +108,7 @@
         <component
           :is="LAYOUT_COMPONENT[config.layout]"
           v-else
+          ref="layoutRef"
           :items="visible"
           :group-by="groupBy"
           :selected="selected"
@@ -359,6 +371,7 @@ function onDeleted(name) {
 }
 
 // selection and bulk edit
+const layoutRef = ref(null) // the shown layout; the Table one lists its columns for the Display menu
 const selected = ref([])
 const select = (name, on) => (selected.value = on ? [...selected.value, name] : selected.value.filter((n) => n !== name))
 async function bulk(patch) {
