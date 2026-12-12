@@ -1,7 +1,7 @@
 <template>
-  <!-- One gallery for every "new" or template picker: a title with Blank and search beside it, filters, then compact cards grouped by category -->
+  <!-- One gallery for every "new" or template picker: a title with the tag filter and Blank beside it, category pills, then compact cards grouped by category -->
   <div class="mx-auto flex w-full max-w-5xl flex-col gap-5" :class="title ? 'px-6 py-8' : ''">
-    <header v-if="title || searchable || showBlank" class="flex flex-wrap items-center justify-between gap-3">
+    <header v-if="title || tags.length || showBlank" class="flex flex-wrap items-center justify-between gap-3">
       <div v-if="title" class="min-w-0">
         <h1 class="flex items-center gap-2 text-xl font-semibold text-ink-gray-9">
           <ItemIcon :icon="icon" class="size-5 text-ink-gray-6" />{{ title }}
@@ -9,14 +9,16 @@
         <p v-if="subtitle" class="mt-1.5 text-base text-ink-gray-6">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2">
-        <TextInput v-if="searchable" v-model="query" type="search" placeholder="Search templates" aria-label="Search templates" class="w-52">
-          <template #prefix><span class="lucide-search size-4 text-ink-gray-5" /></template>
-        </TextInput>
+        <Dropdown v-if="tags.length" :options="tagMenu" align="end">
+          <Button icon-left="lucide-tag" :variant="tag ? 'subtle' : 'ghost'" :label="tag ? `#${tag}` : 'Filter by tag'">
+            <template v-if="tag" #suffix><span class="lucide-x size-3.5 text-ink-gray-5" role="button" aria-label="Clear tag filter" @click.stop="tag = ''" /></template>
+          </Button>
+        </Dropdown>
         <Button v-if="showBlank" icon-left="lucide-plus" :label="blankTitle" :title="blankDescription" :disabled="!canWrite" @click="emit('blank')" />
       </div>
     </header>
 
-    <div v-if="categories.length > 1 || tags.length" class="flex flex-wrap items-center gap-1.5">
+    <div v-if="categories.length > 1" class="flex flex-wrap items-center gap-1.5">
       <template v-if="categories.length > 1">
         <button
           v-for="c in ['', ...categories]"
@@ -27,15 +29,6 @@
           @click="category = c"
         >{{ c || 'All' }}</button>
       </template>
-      <span v-if="categories.length > 1 && tags.length" class="mx-1 h-4 w-px bg-outline-gray-2" />
-      <button
-        v-for="t in tags"
-        :key="t"
-        class="h-7 rounded-full border px-2.5 text-sm transition"
-        :class="tag === t ? 'border-outline-gray-8 bg-surface-gray-7 text-ink-white' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
-        :aria-pressed="tag === t"
-        @click="tag = tag === t ? '' : t"
-      >#{{ t }}</button>
     </div>
 
     <section v-for="g in groups" :key="g.name" class="flex flex-col gap-2">
@@ -53,7 +46,7 @@
           @keydown.enter.prevent="emit('pick', c.key)"
         >
           <span class="tile" :class="tint(c).bg"><ItemIcon :icon="c.icon || 'lucide-file-text'" :fallback-color="tint(c).ink" class="size-[18px]" /></span>
-          <span class="flex min-w-0 flex-1 flex-col">
+          <span class="flex min-w-0 flex-1 flex-col self-stretch">
             <span class="flex min-w-0 items-center gap-1">
               <span class="min-w-0 flex-1 truncate text-base font-medium text-ink-gray-9" :title="c.title">{{ c.title }}</span>
               <Button
@@ -68,15 +61,35 @@
               />
             </span>
             <span v-if="c.description" class="mt-0.5 line-clamp-2 text-sm leading-5 text-ink-gray-6">{{ c.description }}</span>
-            <span v-if="c.tags?.length" class="mt-2 flex flex-wrap gap-1">
+            <!-- tags at the bottom; a manager adds or removes them here -->
+            <span v-if="tagsOf(c).length || canTag" class="mt-auto flex flex-wrap items-center gap-1 pt-2">
               <button
-                v-for="t in c.tags"
+                v-for="t in tagsOf(c)"
                 :key="t"
                 class="pointer-events-auto rounded px-1.5 py-0.5 text-xs"
                 :class="tag === t ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-6 hover:bg-surface-gray-3'"
                 :title="`Show templates tagged ${t}`"
                 @click.stop="tag = tag === t ? '' : t"
               >#{{ t }}</button>
+              <Popover v-if="canTag" align="start" @click.stop>
+                <template #trigger>
+                  <button
+                    class="pointer-events-auto rounded px-1.5 py-0.5 text-xs text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-7"
+                    :class="!tagsOf(c).length && 'opacity-0 focus:opacity-100 group-hover:opacity-100'"
+                    :aria-label="`Tags of ${c.title}`"
+                    @click.stop="draftTags = [...tagsOf(c)]"
+                  >+ Tag</button>
+                </template>
+                <template #default="{ close }">
+                  <div class="flex w-64 flex-col gap-3 p-3" @click.stop @keydown.stop>
+                    <TagInput v-model="draftTags" />
+                    <div class="flex justify-end gap-2">
+                      <Button size="sm" label="Cancel" @click="close()" />
+                      <Button size="sm" variant="solid" label="Save tags" :loading="savingTags" @click="saveTags(c, close)" />
+                    </div>
+                  </div>
+                </template>
+              </Popover>
             </span>
           </span>
         </div>
@@ -87,8 +100,11 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { Button, TextInput } from 'frappe-ui'
+import { computed, reactive, ref } from 'vue'
+import { Button, Dropdown, Popover } from 'frappe-ui'
+import { api } from '../api'
+import { fail } from '../store'
+import TagInput from './TagInput.vue'
 import ItemIcon from './ItemIcon.vue'
 
 const props = defineProps({
@@ -102,24 +118,40 @@ const props = defineProps({
   canWrite: Boolean,
   canDelete: Boolean,
   showBlank: { type: Boolean, default: true },
+  tagKind: { type: String, default: '' }, // page, item, list or project: lets managers tag a card in place
+  canTag: Boolean,
 })
 const emit = defineEmits(['blank', 'pick', 'remove'])
 
-const query = ref('')
 const category = ref('')
 const tag = ref('')
-const searchable = computed(() => props.cards.length > 6)
 const categories = computed(() => [...new Set(props.cards.map((c) => c.category).filter(Boolean))])
-const tags = computed(() => [...new Set(props.cards.flatMap((c) => c.tags || []))].sort((a, b) => a.localeCompare(b)))
-const visible = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  return props.cards.filter(
-    (c) =>
-      (!category.value || c.category === category.value) &&
-      (!tag.value || (c.tags || []).includes(tag.value)) &&
-      (!q || [c.title, c.description, c.category, ...(c.tags || [])].some((v) => String(v || '').toLowerCase().includes(q))),
-  )
-})
+// tags saved from a card here show at once, before the page's list is loaded again
+const saved = reactive({})
+const tagsOf = (c) => saved[c.key] ?? c.tags ?? []
+const tags = computed(() => [...new Set(props.cards.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b)))
+const visible = computed(() =>
+  props.cards.filter((c) => (!category.value || c.category === category.value) && (!tag.value || tagsOf(c).includes(tag.value))),
+)
+const tagMenu = computed(() => [
+  { label: 'All templates', icon: tag.value ? 'lucide-circle' : 'lucide-circle-check', onClick: () => (tag.value = '') },
+  ...tags.value.map((t) => ({ label: `#${t}`, icon: tag.value === t ? 'lucide-circle-check' : 'lucide-circle', onClick: () => (tag.value = t) })),
+])
+
+// tagging a card in place: the tags are saved on the template and shown on the card at once
+const draftTags = ref([])
+const savingTags = ref(false)
+async function saveTags(card, close) {
+  savingTags.value = true
+  try {
+    saved[card.key] = await api.setTemplateTags(props.tagKind, card.key, draftTags.value)
+    close()
+  } catch (err) {
+    fail(err)
+  } finally {
+    savingTags.value = false
+  }
+}
 // one section per category (when there are several and none is picked); templates with none come last, under "Other"
 const groups = computed(() => {
   if (categories.value.length < 2 || category.value) return visible.value.length ? [{ name: '', cards: visible.value }] : []

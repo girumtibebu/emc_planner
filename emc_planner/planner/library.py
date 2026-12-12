@@ -227,6 +227,24 @@ def save_template_tags(tags):
 	return chosen
 
 
+TAG_KINDS = {"page": "EMC Page Template", "item": "EMC Planner Item Template", "list": "EMC Planner List Template", "project": "EMC Planner Template"}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_template_tags(kind, name, tags):
+	"""Tag a template from its card: kind is page, item, list or project."""
+	_manager()
+	doctype = TAG_KINDS.get(kind)
+	if not doctype:
+		frappe.throw(_("Unknown kind of template: {0}").format(kind))
+	if not isinstance(name, str) or not name or not frappe.db.exists(doctype, name):
+		frappe.throw(_("Template {0} not found.").format(name))
+	value = clean_tags(frappe.parse_json(tags) if isinstance(tags, str) and tags.startswith("[") else tags)
+	frappe.db.set_value(doctype, name, "tags", value)
+	remember_tags(value)
+	return (value or "").splitlines()
+
+
 def clean_tags(value):
 	"""Tags one per line: a list or a string both work."""
 	items = value if isinstance(value, list) else str(value or "").splitlines()

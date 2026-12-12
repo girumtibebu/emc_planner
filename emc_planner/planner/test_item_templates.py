@@ -79,6 +79,17 @@ class TestItemTemplates(IntegrationTestCase):
 		library.save_template_tags([t for t in library.template_tags() if t != "_Gala"])
 		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"), "_Outdoor")
 
+	def test_tags_set_from_the_card(self):
+		from emc_planner.planner import library
+
+		item_templates.save_item_template(self.root, NAME)
+		self.assertEqual(library.set_template_tags("item", NAME, '["_Night", "_Night"]'), ["_Night"])
+		self.assertEqual(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"), "_Night")
+		self.assertIsNone(library.set_template_tags("item", NAME, "[]") or None)
+		self.assertFalse(frappe.db.get_value(item_templates.DOCTYPE, NAME, "tags"))
+		with self.assertRaises(frappe.ValidationError):
+			library.set_template_tags("Task", NAME, "[]")  # only the four template kinds
+
 	def test_only_owner_or_manager_deletes(self):
 		item_templates.save_item_template(self.root, NAME)
 		user = "_tpl_other@example.com"

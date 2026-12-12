@@ -94,6 +94,8 @@
         blank-description="An empty datasheet. Add a table when you need one."
         :can-write="canWrite"
         :can-delete="false"
+        tag-kind="list"
+        :can-tag="ctx.can.manage"
         @blank="createBlank"
         @pick="createFromTemplate"
       />

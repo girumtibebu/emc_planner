@@ -8,6 +8,8 @@
       blank-description="Notes, a run sheet or a call sheet from scratch."
       :can-write="ctx.can.write"
       :can-delete="false"
+      tag-kind="page"
+      :can-tag="ctx.can.manage"
       @blank="create(null)"
       @pick="create"
     />

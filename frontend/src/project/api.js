@@ -86,6 +86,7 @@ export const api = {
   deleteListTemplate: (name) => call(LIB + 'delete_list_template', { name }),
   saveTemplateTags: (tags) => call(LIB + 'save_template_tags', { tags: json(tags) }),
   templateTags: () => call(LIB + 'template_tag_list'),
+  setTemplateTags: (kind, name, tags) => call(LIB + 'set_template_tags', { kind, name, tags: json(tags) }),
   deleteProjectTemplate: (name) => call(LIB + 'delete_project_template', { name }),
   createList: (project, template, list_type) => call(PARTS + 'create_list', { project, template, list_type }),
   listRequest: (page) => call('emc_planner.planner.requests.list_request', { page }),

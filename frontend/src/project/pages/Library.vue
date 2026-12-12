@@ -12,6 +12,8 @@
       <TemplateChooser
         v-if="tab === 'pages'"
         title="Page templates"
+        tag-kind="page"
+        :can-tag="ctx.can.manage"
         icon="lucide-file-text"
         :cards="pageCards"
         :show-blank="false"
@@ -25,6 +27,8 @@
           v-for="t in lib.list_types"
           :key="t.name"
           :title="t.name"
+          tag-kind="list"
+          :can-tag="ctx.can.manage"
           :icon="t.icon || 'lucide-package'"
           :cards="listCards(t)"
           :show-blank="false"
@@ -38,6 +42,8 @@
       <template v-else-if="tab === 'items'">
         <TemplateChooser
           title="Work item templates"
+        tag-kind="item"
+        :can-tag="ctx.can.manage"
           icon="lucide-layout-template"
           :cards="itemCards"
           :show-blank="false"
@@ -50,6 +56,8 @@
       <TemplateChooser
         v-else
         title="Project templates"
+        tag-kind="project"
+        :can-tag="ctx.can.manage"
         icon="lucide-folder-kanban"
         :cards="projectCards"
         :show-blank="false"
