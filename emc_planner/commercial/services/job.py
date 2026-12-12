@@ -165,11 +165,28 @@ def job_company():
 
 # ------------------------------------------------------- Quotation and Sales Order
 def bid_plan(quotation):
-	"""The plan of the Deal this quotation was made from, while it has no quotation of its own yet."""
+	"""The plan this quotation joins while that plan has no quotation of its own yet: the one it was made for
+	from the planner (cp_plan), else the plan of its Deal."""
+	waiting = {"quotation": ["is", "not set"], "status": ["!=", "Cancelled"]}
+	own = quotation.get("cp_plan") and frappe.db.get_value(PLAN, {"name": quotation.cp_plan, **waiting}, "name")
+	if own:
+		return own
 	deal = quotation.get("crm_deal")
 	if not deal:
 		return None
-	return frappe.db.get_value(PLAN, {"crm_deal": deal, "quotation": ["is", "not set"], "status": ["!=", "Cancelled"]}, "name")
+	return frappe.db.get_value(PLAN, {"crm_deal": deal, **waiting}, "name")
+
+
+def new_quotation_values(plan):
+	"""The values a new Desk Quotation starts with, so it joins this plan, which has none yet."""
+	doc = frappe.get_doc(PLAN, plan)
+	doc.check_permission("write")
+	if doc.quotation:
+		frappe.throw(_("Plan {0} already has Quotation {1}.").format(plan, doc.quotation))
+	values = {"cp_plan": doc.name, "company": doc.company, "currency": doc.currency, "crm_deal": doc.get("crm_deal")}
+	if doc.customer:
+		values.update(quotation_to="Customer", party_name=doc.customer)
+	return {key: value for key, value in values.items() if value}
 
 
 def adopt_bid_project(order):

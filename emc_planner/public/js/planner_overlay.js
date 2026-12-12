@@ -42,6 +42,12 @@ window.addEventListener("message", (e) => {
 		window.planner_overlay.close();
 		frappe.set_route("Form", doctype, name);
 	}
+	// a new document, filled in by the planner (a plan's first Quotation): show its form under the overlay
+	if (e.data?.type === "planner:new-doc" && typeof e.data.doctype === "string" && e.data.doctype) {
+		const values = e.data.values && typeof e.data.values === "object" ? e.data.values : {};
+		window.planner_overlay.close();
+		frappe.new_doc(e.data.doctype, values);
+	}
 });
 
 // The planner moves between pages inside the frame (e.g. Commercial -> Technical) without telling the desk:

@@ -188,8 +188,15 @@
     </div>
 
     <div v-if="!rows.length" class="flex flex-col items-center gap-2 p-10 text-center text-ink-gray-6">
-      <span>{{ filtering ? 'No rows match the filter.' : 'No rows yet.' }}</span>
-      <Button v-if="canEdit && !filtering" size="sm" @click="addCategory">Add a category to start planning</Button>
+      <template v-if="!hasQuotation && !filtering">
+        <span class="font-medium text-ink-gray-8">No Quotation yet</span>
+        <span class="max-w-sm text-sm">Its lines become the categories of this plan. Make it in the desk; it joins this plan when saved.</span>
+        <Button v-if="ws.plan.can_write" size="sm" variant="solid" icon-left="lucide-file-plus" label="Create quotation" @click="newQuotation" />
+      </template>
+      <template v-else>
+        <span>{{ filtering ? 'No rows match the filter.' : 'No rows yet.' }}</span>
+        <Button v-if="canEdit && !filtering" size="sm" @click="addCategory">Add a category to start planning</Button>
+      </template>
     </div>
     <div class="sr-only" aria-live="polite">{{ announcement }}</div>
   </div>
@@ -218,7 +225,7 @@ const props = defineProps({
   costType: { type: String, default: '' },
 })
 const emit = defineEmits(['details', 'expense'])
-const { openPanel, revisionAction } = inject('cp')
+const { openPanel, revisionAction, newQuotation } = inject('cp')
 const router = useRouter()
 
 const gridEl = ref(null)
@@ -960,7 +967,7 @@ async function addRow(values, { asChild, topLevel } = {}) {
   } else if (values.row_type !== 'Category') {
     // nothing selected: a line goes into the last category (lines always live inside one)
     const categories = (index.value.children.get('') || []).filter((key) => index.value.byKey.get(key)?.row_type === 'Category')
-    if (!categories.length) return toast.error('Add a category first: lines go inside a category.')
+    if (!categories.length) return toast.error(hasQuotation.value ? 'Add a category first: lines go inside a category.' : 'Create the Quotation first: cost lines go inside its lines')
     parent_key = categories[categories.length - 1]
   }
   if (parent_key) collapsed.value.delete(parent_key)
@@ -974,7 +981,10 @@ async function addRow(values, { asChild, topLevel } = {}) {
 }
 
 const addLine = () => addRow({ row_type: 'Cost Item' })
+// categories are the Quotation's lines: a plan without one gets them from the Quotation made for it in the desk
+const hasQuotation = computed(() => Boolean(props.ws.plan?.quotation))
 const addCategory = () => {
+  if (!hasQuotation.value) return toast.error('Create the Quotation first: its lines become the categories')
   if (props.focus?.syncs_quotation) return toast.error('Client lines come from the Quotation: add them there, then Sync')
   addRow({ row_type: 'Category' }, { topLevel: true })
 }

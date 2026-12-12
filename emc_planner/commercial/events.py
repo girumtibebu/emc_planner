@@ -114,6 +114,8 @@ def quotation_created(doc, method=None):
 
 	if doc.get("amended_from") or doc.get("revision_of"):
 		guarded(lambda: version_service.follow_amendment(doc.name))
+	elif doc.get("cp_plan") and job.bid_plan(doc):  # made from its plan in the planner: the quotation joins it
+		guarded(lambda: version_service.create_plan_from_quotation(doc.name))
 	elif doc.get("crm_deal") and job.project_flow():  # Deal -> Quotation -> Project: the first quotation makes both
 		guarded(lambda: job.create_planner(doc))
 	elif job.bid_plan(doc):  # made from a Deal whose bid job is open: the quotation joins that plan

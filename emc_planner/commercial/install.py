@@ -107,14 +107,20 @@ def ensure_quotation_fields():
 	"""Hidden links on Quotation: its Commercial Planner plan, and the cost template of a quotation made from a
 	Document Template. Sites that never ran the old patch get them here."""
 	fields = [
+		# copied freely: a new Quotation started from the planner carries it in; one copied from another quotation
+		# loses it in validate (quote_templates.clear_foreign_plan)
 		{"fieldname": "cp_plan", "label": "Commercial Planner", "fieldtype": "Link", "options": "Commercial Planner",
-		 "hidden": 1, "read_only": 1, "no_copy": 1, "print_hide": 1},
+		 "hidden": 1, "read_only": 1, "no_copy": 0, "print_hide": 1},
 		{"fieldname": "cp_cost_template", "label": "Commercial Cost Template", "fieldtype": "Link",
 		 "options": "Commercial Cost Template", "hidden": 1, "print_hide": 1},
 	]
 	for field in fields:
-		if not frappe.db.exists("Custom Field", f"Quotation-{field['fieldname']}"):
+		name = f"Quotation-{field['fieldname']}"
+		if not frappe.db.exists("Custom Field", name):
 			frappe.get_doc({"doctype": "Custom Field", "dt": "Quotation", "insert_after": "company", **field}).insert(ignore_permissions=True)
+		elif "no_copy" in field and frappe.db.get_value("Custom Field", name, "no_copy") != field["no_copy"]:
+			frappe.db.set_value("Custom Field", name, "no_copy", field["no_copy"])
+			frappe.clear_cache(doctype="Quotation")
 
 
 def ensure_roles():

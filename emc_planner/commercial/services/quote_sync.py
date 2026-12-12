@@ -59,6 +59,15 @@ def check_client_lines_untouched(version, ops):
 			frappe.throw(_("Client lines follow the Quotation: change them there, then Sync here"))
 
 
+def check_no_new_client_lines(version, ops):
+	"""A plan with no Quotation yet takes its client lines from the one made for it in Desk."""
+	categories = {row.row_key for row in version.items if row.row_type == CATEGORY}
+	for op in ops:
+		kind = op.get("op")
+		if (kind == "add" and (op.get("values") or {}).get("row_type") == CATEGORY) or (kind == "duplicate" and op.get("row_key") in categories):
+			frappe.throw(_("This plan has no Quotation yet. Create one in Desk: its lines become the categories here."))
+
+
 def is_line_item(item):
 	"""Section headers and alternatives are not client lines."""
 	return not item.get("is_section") and not item.get("is_alternative")

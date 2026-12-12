@@ -3,6 +3,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
 
 from emc_planner.commercial.api import planning as planning_api
+from emc_planner.commercial.services import tree
 from emc_planner.commercial.tests.test_finance import cost_lines, latest_version, make_item
 from emc_planner.commercial.tests.test_projects import make_project
 
@@ -22,7 +23,10 @@ class TestCostTemplate(IntegrationTestCase):
 	def client_line(self, item, qty=2):
 		plan = planning_api.open_for("Project", make_project(name=f"Template {frappe.generate_hash(length=6)}").name)
 		version = latest_version(plan)
-		planning_api.apply_ops(version, [{"op": "add", "values": {"row_type": "Category", "description": "Stand", "item_code": item, "qty": qty}}])
+		# the client line a Quotation brings (the planner itself adds none to a plan without one)
+		doc = frappe.get_doc(VERSION, version)
+		tree.apply_ops(doc, [{"op": "add", "values": {"row_type": "Category", "description": "Stand", "item_code": item, "qty": qty}}])
+		doc.save()
 		category = next(r for r in frappe.get_doc(VERSION, version).items if r.row_type == "Category")
 		return version, category
 

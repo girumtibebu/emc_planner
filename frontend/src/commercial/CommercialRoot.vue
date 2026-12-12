@@ -18,7 +18,8 @@
 
 <script setup>
 // The Commercial Planner's root, shown inside the merged app. Was App.vue of the commercial frontend.
-import { computed, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { toast } from 'frappe-ui'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from './components/AppShell.vue'
 import CreateVersionDialog from './components/CreateVersionDialog.vue'
@@ -72,13 +73,28 @@ function openPanel(doctype, name) {
   window.open(deskPath(doctype, name), '_blank')
 }
 
+/** A plan with no Quotation: start one in the desk, filled in from the plan so it joins it; its lines become the categories. */
+async function newQuotation() {
+  try {
+    const values = await api.newQuotation(planName)
+    if (embedded) return window.parent.postMessage({ type: 'planner:new-doc', doctype: 'Quotation', values }, window.location.origin)
+    window.open(`/desk/quotation/new?${new URLSearchParams(values)}`, '_blank')
+  } catch (err) {
+    toast.error(err.messages?.[0] || 'Could not start a Quotation')
+  }
+}
+// back from the desk: a Quotation made there may have joined the plan
+const reloadIfWaiting = () => ws.value && !ws.value.plan.quotation && load()
+
 const settingsOpen = ref(false)
 const openSettings = () => (settingsOpen.value = true)
 
-provide('cp', { planName, origin, fmt, openCreate, goToDesk, deskPath, openPanel, openSettings, ...workspace })
+provide('cp', { planName, origin, fmt, openCreate, goToDesk, deskPath, openPanel, openSettings, newQuotation, ...workspace })
 
 onMounted(async () => {
+  window.addEventListener('focus', reloadIfWaiting)
   await load()
   if (ws.value) api.logView(planName).catch(() => {})
 })
+onBeforeUnmount(() => window.removeEventListener('focus', reloadIfWaiting))
 </script>

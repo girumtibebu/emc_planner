@@ -54,6 +54,10 @@ def template_rows(plan):
 
 
 def clear_foreign_plan(doc, method=None):
-	"""A template's stored plan link (from Update, which skips the save hook) must not point at another quotation's plan."""
-	if doc.get("cp_plan") and frappe.db.get_value("Commercial Planner", doc.cp_plan, "quotation") != doc.name:
+	"""A template's stored plan link (from Update, which skips the save hook) must not point at another quotation's plan.
+	A plan with no quotation yet keeps the link: the quotation was made for it from the planner and joins it."""
+	if not doc.get("cp_plan"):
+		return
+	plan = frappe.db.get_value("Commercial Planner", doc.cp_plan, ["name", "quotation"], as_dict=True)
+	if not plan or (plan.quotation and plan.quotation != doc.name):
 		doc.cp_plan = None

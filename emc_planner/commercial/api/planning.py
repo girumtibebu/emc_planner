@@ -81,9 +81,19 @@ def apply_ops(version, ops, expected_modified=None, versions=None):
 	ops = parse_list(ops) or []
 	if quote_sync.active_quotation(doc):
 		quote_sync.check_client_lines_untouched(doc, ops)  # client lines are the Quotation's; the planner only costs them
+	elif not frappe.db.get_value(PLAN, doc.planning, "quotation"):
+		quote_sync.check_no_new_client_lines(doc, ops)
 	created = tree.apply_ops(doc, ops)
 	doc.save(ignore_version=False)  # row edits feed the activity log, also under the test runner
 	return {"created": created, "workspace": workspace.get_workspace(doc.planning, parse_list(versions))}
+
+
+@frappe.whitelist()
+def new_quotation(plan):
+	"""Values for a new Desk Quotation that joins this plan, which has none yet."""
+	from emc_planner.commercial.services import job
+
+	return job.new_quotation_values(plan)
 
 
 @frappe.whitelist(methods=["POST"])
