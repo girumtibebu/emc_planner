@@ -11,6 +11,7 @@ export const ctx = reactive({
   types: [],
   properties: [],
   groups: [],
+  departments: [],
   members: [],
   views: [],
   parts: [], // part keys this project has

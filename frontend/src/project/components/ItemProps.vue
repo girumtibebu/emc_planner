@@ -54,6 +54,22 @@
           </template>
         </Picker>
       </Row>
+      <Row label="Department" vertical>
+        <Picker
+          :model-value="item.department"
+          :options="departmentOptions"
+          clearable
+          label="Department"
+          @change="(v) => save({ department: v || null })"
+        >
+          <template #default="{ toggle }">
+            <button class="chip" :disabled="!canWrite" @click.stop="toggle">
+              <span class="lucide-users size-4" />
+              <span>{{ item.department || 'No department' }}</span>
+            </button>
+          </template>
+        </Picker>
+      </Row>
       <Row label="Category" vertical>
         <Picker
           :model-value="item.ep_action_category"
@@ -141,6 +157,7 @@ const stateOptions = computed(() => ctx.states.map((s) => ({ value: s.name, labe
 const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: p, iconClass: `${PRIORITY_ICON[p]} ${PRIORITY_COLOR[p]}` }))
 const memberOptions = computed(() => ctx.members.map((m) => ({ value: m.name, label: m.full_name || m.name, image: m.user_image })))
 const typeOptions = computed(() => ctx.types.map((t) => ({ value: t.name, label: t.name, iconClass: t.ep_icon || 'lucide-square-check', color: t.ep_color })))
+const departmentOptions = computed(() => ctx.departments.map((d) => ({ value: d, label: d })))
 const groupOptions = computed(() => ctx.groups.map((g) => ({ value: g.name, label: g.title, iconClass: 'lucide-boxes', color: g.color })))
 </script>
 
