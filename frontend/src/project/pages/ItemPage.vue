@@ -1,9 +1,9 @@
 <template>
-  <!-- Full page work item: /project-planner/<project>/item/EVT-12 (or the Task name) -->
+  <!-- Full page task: /project-planner/<project>/item/EVT-12 (or the Task name) -->
   <div v-if="name" class="h-full">
     <ItemDetail :name="name" :items="items" mode="page" @navigate="go" @deleted="back" />
   </div>
-  <div v-else-if="missing" class="p-10 text-center text-sm text-ink-gray-6">Work item {{ route.params.id }} not found in this project.</div>
+  <div v-else-if="missing" class="p-10 text-center text-sm text-ink-gray-6">Task {{ route.params.id }} not found in this project.</div>
   <div v-else class="flex h-full items-center justify-center"><LoadingIndicator class="size-5" /></div>
 </template>
 

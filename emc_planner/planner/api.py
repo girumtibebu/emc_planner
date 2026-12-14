@@ -23,6 +23,7 @@ ITEM_FIELDS = [
 	"priority",
 	"type",
 	"ep_action_category",
+	"department",
 	"parent_task",
 	"is_group",
 	"is_milestone",
@@ -113,7 +114,7 @@ def get_project(project):
 		"groups": frappe.get_all(
 			"EMC Action Category",
 			filters={"project": project},
-			fields=["name", "title", "icon", "color", "description", "sort_order"],
+			fields=["name", "title", "icon", "color", "description", "sort_order", "department"],
 			order_by="sort_order asc, creation asc",
 		),
 		"members": frappe.get_all(

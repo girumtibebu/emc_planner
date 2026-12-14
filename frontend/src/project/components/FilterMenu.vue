@@ -123,6 +123,8 @@ const ATTRS = [
   { value: 'assignee', label: 'Assignee', ops: [...IS, { value: 'is', label: 'is' }], options: members },
   { value: 'type', label: 'Type', ops: IS, multiple: true, options: () => ctx.types.map((t) => ({ value: t.name, label: t.name })) },
   { value: 'group', label: 'Category', ops: IS, multiple: true, options: () => ctx.groups.map((g) => ({ value: g.name, label: g.title })) },
+  // departments that have a category in this job: a department's tasks are filed under its category
+  { value: 'department', label: 'Department', ops: IS, multiple: true, options: () => ctx.groups.filter((g) => g.department).map((g) => ({ value: g.department, label: g.title })) },
   { value: 'label', label: 'Label', ops: [{ value: 'like', label: 'has' }, { value: 'not like', label: 'has not' }] },
   { value: 'due_date', label: 'Due date', ops: DATE_OPS, input: 'date' },
   { value: 'start_date', label: 'Start date', ops: DATE_OPS, input: 'date' },

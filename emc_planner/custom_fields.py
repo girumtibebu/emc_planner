@@ -115,6 +115,14 @@ CUSTOM_FIELDS = {
             "no_copy": 1,
         },
         {
+            "fieldname": "ep_access",
+            "fieldtype": "Table",
+            "label": "Job Access",
+            "options": "EMC Planner Job Access",
+            "insert_after": "ep_parts",
+            "description": "Who may open this job when they use the restricted Planner Department role.",
+        },
+        {
             "fieldname": "ep_parts",
             "fieldtype": "JSON",
             "label": "Planner Parts",
@@ -245,3 +253,14 @@ CUSTOM_FIELDS = {
 PROJECT_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Project"]]
 TASK_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Task"]]
 TASK_TYPE_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Task Type"]]
+
+# Department: the head who is told when a task is given to the department
+CUSTOM_FIELDS.setdefault("Department", []).append(
+    {
+        "fieldname": "ep_department_head",
+        "fieldtype": "Link",
+        "label": "Department Head",
+        "options": "User",
+        "insert_after": "department_name",
+    }
+)

@@ -1,4 +1,4 @@
-/** The open project: its settings (states, types, members, views, pages) and its work items. */
+/** The open project: its settings (states, types, members, views, pages) and its tasks. */
 
 import { computed, reactive } from 'vue'
 import { toast } from 'frappe-ui'
@@ -87,7 +87,7 @@ export async function deleteCategory(name) {
   const cat = ctx.groups.find((g) => g.name === name)
   const ok = await confirmAction({
     title: `Delete the category "${cat?.title}"?`,
-    message: 'Its work items stay, without a category. This cannot be undone.',
+    message: 'Its tasks stay, without a category. This cannot be undone.',
     action: 'Delete',
     danger: true,
   })

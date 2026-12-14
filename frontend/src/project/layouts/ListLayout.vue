@@ -82,7 +82,7 @@
         @keydown.enter="addGroup"
       />
     </div>
-    <div v-else-if="!items.length" class="p-10 text-center text-sm text-ink-gray-6">No work items match this view.</div>
+    <div v-else-if="!items.length" class="p-10 text-center text-sm text-ink-gray-6">No tasks match this view.</div>
   </div>
 </template>
 

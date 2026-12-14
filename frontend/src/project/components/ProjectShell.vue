@@ -67,7 +67,7 @@
               />
               <SidebarRow
                 v-if="group.newList && ctx.can.write && (ctx.task_types || []).length"
-                :row="{ name: 'new-work-item', label: 'New work item', icon: 'lucide-plus', to: link('new-work-item'), active: route.name === 'new-work-item' }"
+                :row="{ name: 'new-work-item', label: 'New task', icon: 'lucide-plus', to: link('new-work-item'), active: route.name === 'new-work-item' }"
                 :collapsed="collapsed"
               />
               <SidebarRow
@@ -161,7 +161,7 @@ const router = useRouter()
 const drawerOpen = ref(false)
 watch(() => route.fullPath, () => (drawerOpen.value = false))
 const mobileTabs = computed(() => [
-  { name: 'items', label: 'Work items', icon: 'lucide-list-checks', to: link('items') },
+  { name: 'items', label: 'Tasks', icon: 'lucide-list-checks', to: link('items') },
   { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule') },
 ])
 const collapsed = tabletRail()
@@ -234,7 +234,7 @@ const rank = (name) => {
 }
 const byRank = (rows) => [...rows].sort((a, b) => rank(a.name) - rank(b.name)) // stable: unranked keep their order
 
-// a list is a list or table view that picks work items by type (Action plan, Run of show, Crew call sheet…)
+// a list is a list or table view that picks tasks by type (Action plan, Run of show, Crew call sheet…)
 const typeFilter = (view) => {
   try {
     const filters = typeof view.filters === 'string' ? JSON.parse(view.filters || '[]') : view.filters
@@ -243,9 +243,9 @@ const typeFilter = (view) => {
     return null
   }
 }
-// a view tied to one work item type is a list of that type, whatever its layout
+// a view tied to one task type is a list of that type, whatever its layout
 const isList = (view) => Boolean(typeFilter(view))
-// a list made from New work item is one of the Work items; a view saved from one is not
+// a list made from New task is one of the Tasks; a view saved from one is not
 const isWorkList = (view) => Boolean(view.is_work_list)
 function listIcon(view) {
   const [, operator, value] = typeFilter(view)
@@ -381,13 +381,13 @@ const navRows = computed(() => [
   { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule'), active: route.name === 'schedule' },
 ])
 
-// All items: every work item of the project, the default template of the Plan group
+// All items: every task of the project, the default template of the Plan group
 const allItemsRow = computed(() => ({
   kind: 'items',
   color: 'text-ink-blue-7',
   source: {},
   name: 'items',
-  label: 'All work items',
+  label: 'All tasks',
   icon: 'lucide-list-checks',
   to: link('items'),
   active: ['items', 'item'].includes(route.name) && !route.query.view,
@@ -479,17 +479,17 @@ const pageSections = computed(() => [
 ])
 const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets']
 
-// the four groups: work item lists, views, documents (pages and spreadsheets), Tech BOM
+// the four groups: task lists, views, documents (pages and spreadsheets), Tech BOM
 const sections = computed(() => [
   {
     key: 'lists',
-    label: 'Work items',
-    empty: 'Add a work item list with New work item',
+    label: 'Tasks',
+    empty: 'Add a task list with New task',
     newList: true,
     rows: [allItemsRow.value, ...byRank(ctx.views.filter(isWorkList)).map((v) => viewRow(v, listIcon(v)))],
   },
-  // saved views sit here, including one saved from a work item list; only New work item adds to Work items
-  { key: 'views', label: 'Views', empty: 'Save a view from Work items', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
+  // saved views sit here, including one saved from a task list; only New task adds to Tasks
+  { key: 'views', label: 'Views', empty: 'Save a view from Tasks', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
   ...pageSections.value,
   datasheetSection.value,
 ])
@@ -587,7 +587,7 @@ async function remove(row) {
     title: `Delete "${row.label}"?`,
     message: page
       ? `The page${row.source.page_kind === 'List' ? ' and all its list lines' : ''} will be deleted.${children ? ' Its sub-pages move up one level.' : ''} This cannot be undone.`
-      : 'The view will be deleted. Its work items stay.',
+      : 'The view will be deleted. Its tasks stay.',
     action: 'Delete',
     danger: true,
   })

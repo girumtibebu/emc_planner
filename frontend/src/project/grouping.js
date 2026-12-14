@@ -117,6 +117,6 @@ export function grouper(by) {
         patch: () => null,
       }
     default:
-      return { keyOf: () => 'all', keys: () => ['all'], label: () => 'All work items', patch: () => ({}) }
+      return { keyOf: () => 'all', keys: () => ['all'], label: () => 'All tasks', patch: () => ({}) }
   }
 }

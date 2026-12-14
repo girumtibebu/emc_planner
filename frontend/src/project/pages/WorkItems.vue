@@ -5,7 +5,7 @@
       <header class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-4">
         <ItemIcon v-if="view?.icon" :icon="view.icon" class="size-4" />
         <span v-else :class="LAYOUT_ICON[config.layout]" class="size-4 text-ink-gray-6" />
-        <h1 class="truncate text-base font-semibold text-ink-gray-9">{{ view?.title || typeName || 'Work items' }}</h1>
+        <h1 class="truncate text-base font-semibold text-ink-gray-9">{{ view?.title || typeName || 'Tasks' }}</h1>
         <Badge v-if="view?.is_locked" label="Locked" theme="gray" size="sm" />
         <Badge v-if="dirty" label="Unsaved" theme="orange" size="sm" />
         <div class="ml-4 hidden md:block">
@@ -14,7 +14,7 @@
         <Button v-if="dirty && (!view || !canUpdateView)" size="sm" variant="solid" label="Save as view" @click="openSaveAs" />
         <div class="ml-auto flex items-center gap-2">
           <div class="hidden md:block"><PresenceBar :scope="presenceScope" /></div>
-          <TextInput v-model="search" size="sm" placeholder="Search" aria-label="Search work items by title or ID" class="hidden w-48 lg:block">
+          <TextInput v-model="search" size="sm" placeholder="Search" aria-label="Search tasks by title or ID" class="hidden w-48 lg:block">
             <template #prefix><span class="lucide-search size-3.5 text-ink-gray-5" /></template>
           </TextInput>
           <FilterMenu v-model="config.filters" :type-name="singleType" />
@@ -53,7 +53,7 @@
                   <Select v-model="config.display.bar_color" :options="BAR_COLORS" size="sm" class="w-40" />
                 </label>
                 <label class="flex items-center justify-between">Show completed <Switch v-model="config.display.show_completed" /></label>
-                <label class="flex items-center justify-between">Show sub-work items <Switch v-model="config.display.show_sub" /></label>
+                <label class="flex items-center justify-between">Show sub-tasks <Switch v-model="config.display.show_sub" /></label>
                 <div>
                   <div class="mb-1.5 text-ink-gray-6">{{ { List: 'Rows show', Table: 'Columns' }[config.layout] || 'Cards show' }}</div>
                   <div class="flex flex-wrap gap-1">
@@ -143,7 +143,7 @@
     <!-- create -->
     <CreateDialog v-model="createOpen" :defaults="createDefaults" @created="onCreatedFromDialog" />
     <ItemTemplateDialog v-model="templateOpen" :defaults="listDefaults" @created="onCreatedFromTemplate" />
-    <SaveItemTemplateDialog v-model="saveTemplateOpen" :view-config="{ ...payload(), title: view?.title || typeName || 'Work items' }" :project="ctx.project.name" :sub-count="items.length" />
+    <SaveItemTemplateDialog v-model="saveTemplateOpen" :view-config="{ ...payload(), title: view?.title || typeName || 'Tasks' }" :project="ctx.project.name" :sub-count="items.length" />
 
     <!-- save view -->
     <Dialog v-model="saveOpen" title="Save view">
@@ -377,7 +377,7 @@ const select = (name, on) => (selected.value = on ? [...selected.value, name] : 
 async function bulk(patch) {
   try {
     for (const item of await api.bulkUpdate(selected.value, patch)) upsert(item)
-    toast.success(`${selected.value.length} work items updated`)
+    toast.success(`${selected.value.length} tasks updated`)
     selected.value = []
   } catch (err) {
     fail(err)
@@ -463,7 +463,7 @@ const viewMenu = computed(() => [
   { label: 'Save as new view', icon: 'lucide-bookmark-plus', onClick: () => Object.assign(saveForm, { title: '', is_personal: false, for_type: false }) && (saveOpen.value = true) },
   ...(canUpdateView.value && dirty.value ? [{ label: `Update "${view.value.title}"`, icon: 'lucide-save', onClick: updateView }] : []),
   ...(dirty.value ? [{ label: 'Reset changes', icon: 'lucide-undo-2', onClick: applyView }] : []),
-  // the view and the work items it shows, to add to other projects
+  // the view and the tasks it shows, to add to other projects
   { label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (saveTemplateOpen.value = true) },
   // the owner locks a view so others only read it
   ...(canUpdateView.value ? [{ label: view.value.is_locked ? 'Unlock view' : 'Lock view', icon: view.value.is_locked ? 'lucide-lock-open' : 'lucide-lock', onClick: toggleLock }] : []),
@@ -523,7 +523,7 @@ async function updateView() {
 async function deleteView() {
   const ok = await confirmAction({
     title: `Delete the view "${view.value.title}"?`,
-    message: 'Its work items stay.',
+    message: 'Its tasks stay.',
     action: 'Delete',
     danger: true,
   })

@@ -10,7 +10,7 @@ export const PRIORITY_ICON = {
 }
 export const PRIORITY_COLOR = { Urgent: 'text-ink-red-5', High: 'text-ink-amber-7', Medium: 'text-ink-gray-7', Low: 'text-ink-gray-5' }
 
-// The icons a work item type may use. Listed here as literals so Tailwind builds their mask classes.
+// The icons a task type may use. Listed here as literals so Tailwind builds their mask classes.
 export const TYPE_ICONS = [
   'lucide-square-check', 'lucide-flag', 'lucide-milestone', 'lucide-calendar-clock', 'lucide-truck',
   'lucide-video', 'lucide-camera', 'lucide-clapperboard', 'lucide-mic', 'lucide-music', 'lucide-lightbulb',

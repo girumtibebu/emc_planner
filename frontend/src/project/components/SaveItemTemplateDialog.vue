@@ -1,6 +1,6 @@
 <template>
-  <!-- Keep a work item and its sub-items as a template: New → From template makes them again in any project -->
-  <Dialog :model-value="modelValue" :options="{ title: viewConfig ? 'Save view as template' : 'Save as work item template' }" @update:model-value="(v) => emit('update:modelValue', v)">
+  <!-- Keep a task and its sub-items as a template: New → From template makes them again in any project -->
+  <Dialog :model-value="modelValue" :options="{ title: viewConfig ? 'Save view as template' : 'Save as task template' }" @update:model-value="(v) => emit('update:modelValue', v)">
     <template #body-content>
       <div class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
@@ -10,11 +10,11 @@
         <TextInput v-model="description" size="sm" placeholder="Description, shown on the card" aria-label="Description" />
         <TagInput v-model="tags" />
         <p v-if="viewConfig" class="text-sm text-ink-gray-6">
-          Saves the view (layout, filters, grouping and fields) and the {{ subCount }} work item{{ subCount === 1 ? '' : 's' }} it shows, with their sub-items:
+          Saves the view (layout, filters, grouping and fields) and the {{ subCount }} task{{ subCount === 1 ? '' : 's' }} it shows, with their sub-items:
           titles, types, priorities, categories and properties. Dates, people and comments are not saved. Using the template adds the view and its items to a project.
         </p>
         <p v-else class="text-sm text-ink-gray-6">
-          Saves this work item<template v-if="subCount"> and its {{ subCount }} sub-item{{ subCount === 1 ? '' : 's' }}</template>:
+          Saves this task<template v-if="subCount"> and its {{ subCount }} sub-item{{ subCount === 1 ? '' : 's' }}</template>:
           titles, types, priorities, categories and properties. Dates, people and comments are not saved.
         </p>
         <p v-if="exists" class="text-sm text-ink-amber-7">A template called {{ name.trim() }} already exists. Saving replaces it.</p>
@@ -40,7 +40,7 @@ import { fail } from '../store'
 const props = defineProps({
   modelValue: Boolean,
   item: { type: Object, default: null },
-  subCount: { type: Number, default: 0 }, // a view: the work items it shows
+  subCount: { type: Number, default: 0 }, // a view: the tasks it shows
   viewConfig: { type: Object, default: null }, // saving a view: its setup, title included
   project: { type: String, default: '' },
 })
@@ -85,7 +85,7 @@ async function save() {
   try {
     if (props.viewConfig) await api.saveViewTemplate(props.project, props.viewConfig, name.value.trim(), description.value.trim(), exists.value, tags.value, icon.value)
     else await api.saveItemTemplate(props.item.name, name.value.trim(), description.value.trim(), exists.value, tags.value, icon.value)
-    toast.success('Work item template saved')
+    toast.success('Task template saved')
     emit('update:modelValue', false)
   } catch (err) {
     fail(err)

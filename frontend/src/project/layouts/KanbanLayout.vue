@@ -37,7 +37,7 @@
               <GroupHeader :grouper="g" :group-by="groupBy" :k="col" :count="cards(lane, col).length" />
               <div class="ml-auto flex items-center opacity-0 group-hover:opacity-100">
                 <Tooltip text="Fold column"><Button size="sm" variant="ghost" icon="lucide-fold-horizontal" @click="folded.add(col)" /></Tooltip>
-                <Tooltip v-if="ctx.can.write" text="New work item here">
+                <Tooltip v-if="ctx.can.write" text="New task here">
                   <Button size="sm" variant="ghost" icon="lucide-plus" @click="emit('create', defaults(col, lane.key))" />
                 </Tooltip>
               </div>

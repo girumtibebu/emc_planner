@@ -1,5 +1,5 @@
 <template>
-  <!-- Compact property controls for one work item; used in list rows, cards and the detail panel -->
+  <!-- Compact property controls for one task; used in list rows, cards and the detail panel -->
   <div class="flex items-center" :class="vertical ? 'flex-col items-stretch gap-1' : 'gap-1'">
     <Row v-if="show('state')" label="State" :vertical="vertical">
       <Picker :model-value="item.ep_state || `status:${item.status}`" :options="stateOptions" label="State" @change="(v) => save({ ep_state: v })">

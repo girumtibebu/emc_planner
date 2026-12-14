@@ -1,5 +1,5 @@
 <template>
-  <!-- Spreadsheet of work items on frappe-ui's ListView: its header (select all, resizable columns),
+  <!-- Spreadsheet of tasks on frappe-ui's ListView: its header (select all, resizable columns),
        rows in its own row style, cells edited in place -->
   <div class="flex h-full min-h-0 flex-col">
     <div v-if="clashLines.length" class="shrink-0 px-3 pt-2">

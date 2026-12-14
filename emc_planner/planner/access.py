@@ -15,6 +15,8 @@ MANAGER = "Planner Manager"
 ROLES = (TECHNICAL, MANAGER)
 MANAGERS = (MANAGER, "System Manager")
 TECHNICAL_ROLES = (TECHNICAL, MANAGER, "System Manager")
+# opt-in: a user with this role sees only the jobs their department or they are listed on (see job_access)
+DEPARTMENT_ROLE = "Planner Department"
 
 API_PREFIX = "emc_planner.planner."
 # a public share link works for anyone who has it, signed in or not
@@ -60,6 +62,19 @@ def gate_technical_api():
 
 
 def ensure_roles():
-	for role in ROLES:
+	for role in (*ROLES, DEPARTMENT_ROLE):
 		if not frappe.db.exists("Role", role):
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
+	ensure_department_permissions()
+
+
+def ensure_department_permissions():
+	"""Planner Department reads and edits Projects. A controller can only deny, so the job check decides which ones."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	if frappe.db.exists("Custom DocPerm", {"parent": "Project", "role": DEPARTMENT_ROLE, "permlevel": 0, "if_owner": 0}):
+		return
+	add_permission("Project", DEPARTMENT_ROLE, 0)
+	for ptype in ("read", "write"):
+		update_permission_property("Project", DEPARTMENT_ROLE, 0, ptype, 1, validate=False)
+	frappe.clear_cache(doctype="Project")

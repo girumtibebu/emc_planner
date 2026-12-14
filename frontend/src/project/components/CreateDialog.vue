@@ -1,6 +1,6 @@
 <template>
-  <!-- New work item; views open it with values already filled in (dates, state, group, assignee…) -->
-  <Dialog :model-value="modelValue" title="New work item" :options="{ size: 'xl' }" @update:model-value="(v) => emit('update:modelValue', v)">
+  <!-- New task; views open it with values already filled in (dates, state, group, assignee…) -->
+  <Dialog :model-value="modelValue" title="New task" :options="{ size: 'xl' }" @update:model-value="(v) => emit('update:modelValue', v)">
     <div class="flex flex-col gap-3">
       <FormControl ref="titleInput" v-model="draft.subject" label="Title" placeholder="What needs doing?" autofocus @keydown.enter="create" />
       <div class="grid grid-cols-2 gap-3">

@@ -1,5 +1,5 @@
 <template>
-  <!-- One work item as a card; `fields` decides what it shows. `compact` is one line for calendar and timeline. -->
+  <!-- One task as a card; `fields` decides what it shows. `compact` is one line for calendar and timeline. -->
   <div v-if="compact" class="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-xs leading-5">
     <StateIcon v-if="has('state')" :state="stateOf(item)" :size="12" />
     <span v-if="has('type')" :class="typeIcon" class="size-3 shrink-0" :style="{ color: typeIndex[item.type]?.ep_color }" />

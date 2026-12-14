@@ -8,11 +8,16 @@ const ITEM_TPL = 'emc_planner.planner.item_templates.'
 const SHARE = 'emc_planner.planner.share.'
 const DATASHEETS = 'emc_planner.planner.datasheets.'
 const SCHEDULE = 'emc_planner.planner.schedule.'
+const DEPT = 'emc_planner.planner.department_tasks.'
 const json = (value) => (value == null ? undefined : JSON.stringify(value))
 // a template's tags are stored one per line
 export const tagList = (value) => (Array.isArray(value) ? value : String(value || '').split('\n')).map((t) => t.trim()).filter(Boolean)
 
 export const api = {
+  headDepartments: () => call(DEPT + 'my_head_departments'),
+  departmentMembers: (department) => call(DEPT + 'department_members_for_head', { department }),
+  assignTask: (task, user) => call(DEPT + 'assign_task', { task, user }),
+  completeTask: (task) => call(DEPT + 'complete_task', { task }),
   customiseStates: (project) => call('emc_planner.planner.work_items.customise_states', { project }),
   setProjectTypes: (project, types) => call(P + 'set_project_types', { project, types: JSON.stringify(types) }),
   schedule: (project) => call(SCHEDULE + 'get_schedule', { project }),

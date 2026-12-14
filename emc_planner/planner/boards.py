@@ -162,7 +162,7 @@ def take(project):
 	)
 	return {
 		"parts": parts.view_parts(project),
-		"categories": frappe.get_all("EMC Action Category", filters={"project": project}, fields=["name", "title", "color", "sort_order"], order_by="sort_order asc, creation asc"),
+		"categories": frappe.get_all("EMC Action Category", filters={"project": project}, fields=["name", "title", "color", "sort_order", "department"], order_by="sort_order asc, creation asc"),
 		"pages": pages,
 		"views": frappe.get_all("EMC Planner View", filters={"project": project, "is_personal": 0}, fields=VIEW_FIELDS, order_by="sort_order asc, creation asc"),
 		"items": [{k: v for k, v in item.items() if v not in (None, "")} for item in items],

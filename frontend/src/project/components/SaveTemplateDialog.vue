@@ -21,7 +21,7 @@
       <FormControl v-model="description" type="textarea" label="Description" placeholder="When to use it. Shown on the template card." />
       <TagInput v-model="tags" />
       <p class="text-xs text-ink-gray-6">
-        Keeps categories, work items as a checklist (no dates or people), pages, list lines (warehouse columns empty), views and the sidebar order.
+        Keeps categories, tasks as a checklist (no dates or people), pages, list lines (warehouse columns empty), views and the sidebar order.
         <template v-if="mode === 'replace'"><br /><b class="text-ink-gray-7">The template's old content is replaced.</b> Projects already made from it don't change.</template>
       </p>
     </div>

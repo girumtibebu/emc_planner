@@ -48,7 +48,7 @@
         <!-- sub-items -->
         <section class="mt-6">
           <div class="mb-1 flex items-center gap-2 text-sm font-medium text-ink-gray-7">
-            <span class="lucide-list-tree size-4" /> Sub-work items
+            <span class="lucide-list-tree size-4" /> Sub-tasks
             <span class="text-ink-gray-5">{{ doneSubs }}/{{ data.sub_items.length }}</span>
           </div>
           <div
@@ -76,13 +76,30 @@
             </button>
             <button v-if="data.can.write" class="lucide-x size-4 text-ink-gray-5 opacity-0 group-hover:opacity-100" @click="removeDep(dep)" />
           </div>
-          <Picker v-if="data.can.write" :model-value="null" :options="depOptions" label="Work items" @change="addDep">
+          <Picker v-if="data.can.write" :model-value="null" :options="depOptions" label="Tasks" @change="addDep">
             <template #default="{ toggle }">
               <button class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" @click="toggle">
-                <span class="lucide-plus size-4" /> Add blocking work item
+                <span class="lucide-plus size-4" /> Add blocking task
               </button>
             </template>
           </Picker>
+        </section>
+
+        <!-- department: the head gives the task to a member, or marks it done -->
+        <section v-if="isHead" class="mt-6">
+          <div class="mb-1 text-sm font-medium text-ink-gray-7">{{ item.department }}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Picker :model-value="null" :options="memberOptions" label="Assign to" @change="assignMember">
+              <template #default="{ toggle }">
+                <button class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" @click="toggle">
+                  <span class="lucide-user-plus size-4" /> Assign to a member
+                </button>
+              </template>
+            </Picker>
+            <button v-if="item.status !== 'Completed'" class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" @click="markDone">
+              <span class="lucide-check size-4" /> Mark done
+            </button>
+          </div>
         </section>
 
         <!-- attachments -->
@@ -282,6 +299,39 @@ function onSubCreated(sub) {
   load()
 }
 
+// the department head acts on the department's tasks; the department's members are offered for assignment
+const headOf = ref([])
+const members = ref([])
+api.headDepartments().then((list) => (headOf.value = list)).catch(() => {})
+const isHead = computed(() => !!item.value && headOf.value.includes(item.value.department))
+watch(
+  isHead,
+  async (yes) => {
+    if (yes) members.value = await api.departmentMembers(item.value.department).catch(() => [])
+  },
+  { immediate: true },
+)
+const memberOptions = computed(() => members.value.map((m) => ({ value: m, label: m })))
+async function assignMember(user) {
+  if (!user) return
+  try {
+    await api.assignTask(item.value.name, user)
+    toast.success(`Assigned to ${user}`)
+    emit('changed')
+  } catch (e) {
+    fail(e)
+  }
+}
+async function markDone() {
+  try {
+    const done = await api.completeTask(item.value.name)
+    data.value.item = { ...data.value.item, status: done.status }
+    toast.success('Marked done')
+    emit('changed')
+  } catch (e) {
+    fail(e)
+  }
+}
 const addDep = (name) => name && save({ depends_on: [...item.value.depends_on, name] })
 const removeDep = (name) => save({ depends_on: item.value.depends_on.filter((d) => d !== name) })
 
@@ -313,13 +363,13 @@ const subCount = computed(() => {
 const moreMenu = [
   { label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (saveTemplateOpen.value = true) },
   {
-    label: 'Delete work item',
+    label: 'Delete task',
     icon: 'lucide-trash-2',
     theme: 'red',
     onClick: async () => {
       const ok = await confirmAction({
         title: `Delete "${item.value.subject}"?`,
-        message: 'The work item, its comments and attachments will be deleted. This cannot be undone.',
+        message: 'The task, its comments and attachments will be deleted. This cannot be undone.',
         action: 'Delete',
         danger: true,
       })
