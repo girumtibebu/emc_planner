@@ -209,7 +209,7 @@ const title = ref('')
 const comment = ref('')
 const commentKey = ref(0)
 const posting = ref(false)
-const item = computed(() => data.value.item)
+const item = computed(() => data.value?.item)
 
 async function load() {
   try {
