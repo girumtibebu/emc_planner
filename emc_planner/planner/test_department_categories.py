@@ -96,3 +96,19 @@ class TestMovingBetweenDepartments(IntegrationTestCase):
 		task.department = EVENTS
 		task.save()
 		self.assertEqual(self.reload().ep_action_category, generic.name)
+
+
+class TestTaskFollowsProjectDepartment(IntegrationTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.project = make_project()
+		frappe.db.set_value("Project", self.project, "department", STUDIO)
+
+	def test_a_new_task_takes_the_projects_department(self):
+		task = frappe.get_doc({"doctype": "Task", "subject": "Follows", "project": self.project}).insert()
+		self.assertEqual(task.department, STUDIO)
+		self.assertEqual(task.ep_action_category, frappe.db.get_value("EMC Action Category", {"project": self.project, "department": STUDIO}))
+
+	def test_a_task_can_have_another_department(self):
+		task = frappe.get_doc({"doctype": "Task", "subject": "Other", "project": self.project, "department": EVENTS}).insert()
+		self.assertEqual(task.department, EVENTS)

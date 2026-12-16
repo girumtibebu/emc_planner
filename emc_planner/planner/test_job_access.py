@@ -107,7 +107,7 @@ class TestJobAccessOnProject(IntegrationTestCase):
 		self.assertFalse(self.can("read", self.project, {"Events - EMC"}))
 
 	def test_list_holds_only_the_open_jobs(self):
-		self.grant(self.project, {"access_type": "Department", "department": "Studio - EMC", "level": "View"})
+		self.grant(self.project, {"access_type": "Department", "department": "Studio - EMC", "level": "Edit"})
 		frappe.set_user(self.email)
 		try:
 			with patch.object(job_access, "user_departments", return_value={"Studio - EMC"}):
@@ -121,3 +121,13 @@ class TestJobAccessOnProject(IntegrationTestCase):
 		self.addCleanup(lambda: frappe.delete_doc("User", plain, force=True, ignore_permissions=True))
 		self.assertFalse(job_access.is_restricted(plain))
 		self.assertTrue(job_access.is_restricted(self.email))
+
+	def test_a_view_row_does_not_list_the_job(self):
+		self.grant(self.project, {"access_type": "Department", "department": "Studio - EMC", "level": "View"})
+		frappe.set_user(self.email)
+		try:
+			with patch.object(job_access, "user_departments", return_value={"Studio - EMC"}):
+				names = frappe.get_list("Project", filters={"name": ["in", [self.project, self.other]]}, pluck="name")
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(names, [])

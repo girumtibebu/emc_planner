@@ -31,6 +31,9 @@ def before_validate_task(doc, method=None):
 	"""Task before_validate: keep a task's department and its department category in step."""
 	if not doc.project:
 		return
+	if doc.is_new() and not doc.department and not doc.ep_action_category:
+		# a new task follows its project's department; a task can still be given another one
+		doc.department = frappe.db.get_value("Project", doc.project, "department") or None
 	moved = not doc.is_new() and doc.has_value_changed("department")
 	filed_under = category_department(doc.ep_action_category)
 	if doc.department:

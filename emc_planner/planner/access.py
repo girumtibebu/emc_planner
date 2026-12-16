@@ -69,12 +69,13 @@ def ensure_roles():
 
 
 def ensure_department_permissions():
-	"""Planner Department reads and edits Projects. A controller can only deny, so the job check decides which ones."""
+	"""Planner Department reads and edits Projects and Tasks. A controller can only deny, so the job check decides which ones."""
 	from frappe.permissions import add_permission, update_permission_property
 
-	if frappe.db.exists("Custom DocPerm", {"parent": "Project", "role": DEPARTMENT_ROLE, "permlevel": 0, "if_owner": 0}):
-		return
-	add_permission("Project", DEPARTMENT_ROLE, 0)
-	for ptype in ("read", "write"):
-		update_permission_property("Project", DEPARTMENT_ROLE, 0, ptype, 1, validate=False)
-	frappe.clear_cache(doctype="Project")
+	for doctype in ("Project", "Task"):
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": DEPARTMENT_ROLE, "permlevel": 0, "if_owner": 0}):
+			continue
+		add_permission(doctype, DEPARTMENT_ROLE, 0)
+		for ptype in ("read", "write"):
+			update_permission_property(doctype, DEPARTMENT_ROLE, 0, ptype, 1, validate=False)
+		frappe.clear_cache(doctype=doctype)
