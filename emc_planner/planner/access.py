@@ -66,6 +66,19 @@ def ensure_roles():
 		if not frappe.db.exists("Role", role):
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
 	ensure_department_permissions()
+	ensure_manager_read()
+
+
+def ensure_manager_read():
+	"""Planner Manager reads every Project and Task. Its rights are plain Frappe role rights, so no app check is needed."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for doctype in ("Project", "Task"):
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": MANAGER, "permlevel": 0, "if_owner": 0}):
+			continue
+		add_permission(doctype, MANAGER, 0)
+		update_permission_property(doctype, MANAGER, 0, "read", 1, validate=False)
+		frappe.clear_cache(doctype=doctype)
 
 
 def ensure_department_permissions():

@@ -8,7 +8,6 @@ import { access, plannerOf } from './shell/access'
 const routes = [
   { path: '/emc-planner', name: 'dashboard', component: Dashboard },
   ...commercialRoutes,
-  { path: '/project-planner/my-workspace', name: 'my-workspace', component: () => import('./pages/MyWorkspace.vue') },
   ...projectRoutes,
   { path: '/no-access', name: 'no-access', component: () => import('./pages/NoAccess.vue') },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./pages/NotFound.vue') },
