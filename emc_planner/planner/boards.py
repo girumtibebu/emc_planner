@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 
 from emc_planner.planner import access
+from emc_planner.planner import job_access
 from emc_planner.planner import parts
 
 PAGE_FIELDS = ["name", "title", "icon", "parent_page", "page_kind", "page_category", "list_type", "list_template", "list_section", "content", "sort_order", "is_locked"]
@@ -150,21 +151,23 @@ def take(project):
 	from emc_planner.planner.api import property_fieldnames
 
 	props = property_fieldnames()
-	pages = frappe.get_all("EMC Planner Page", filters={"project": project}, fields=PAGE_FIELDS, order_by="sort_order asc, creation asc")
+	limited = job_access.task_only(project)
+	pages = [] if limited else frappe.get_all("EMC Planner Page", filters={"project": project}, fields=PAGE_FIELDS, order_by="sort_order asc, creation asc")
 	for page in pages:
 		if page.page_kind == "List":
 			page["lines"] = tech_lines(page)
 	items = frappe.get_all(
 		"Task",
 		filters={"project": project, "status": ["!=", "Cancelled"]},
+		or_filters=job_access.task_or_filters(project),
 		fields=[*ITEM_FIELDS, *props],
 		order_by="lft asc",  # parents before their sub-items
 	)
 	return {
-		"parts": parts.view_parts(project),
-		"categories": frappe.get_all("EMC Action Category", filters={"project": project}, fields=["name", "title", "color", "sort_order"], order_by="sort_order asc, creation asc"),
+		"parts": [] if limited else parts.view_parts(project),
+		"categories": frappe.get_all("EMC Action Category", filters={"project": project}, fields=["name", "title", "color", "sort_order", "department"], order_by="sort_order asc, creation asc"),
 		"pages": pages,
-		"views": frappe.get_all("EMC Planner View", filters={"project": project, "is_personal": 0}, fields=VIEW_FIELDS, order_by="sort_order asc, creation asc"),
+		"views": [] if limited else frappe.get_all("EMC Planner View", filters={"project": project, "is_personal": 0}, fields=VIEW_FIELDS, order_by="sort_order asc, creation asc"),
 		"items": [{k: v for k, v in item.items() if v not in (None, "")} for item in items],
 		"sidebar": sidebar(project),
 		"states": frappe.get_all(  # only its own: a project on shared or standard states passes none on

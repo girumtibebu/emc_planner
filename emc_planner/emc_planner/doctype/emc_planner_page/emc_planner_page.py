@@ -39,4 +39,8 @@ class EMCPlannerPage(Document):
 
 
 def has_permission(doc, ptype=None, user=None):
+	from emc_planner.planner import job_access
+
+	if job_access.task_only(doc.project, user):
+		return False
 	return frappe.has_permission("Project", "read" if ptype in ("read", "print") else "write", doc.project, user=user)

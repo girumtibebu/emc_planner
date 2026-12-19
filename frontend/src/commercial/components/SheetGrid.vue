@@ -359,6 +359,7 @@ function expand(col) {
     case 'selling': return [{ ...base, key: 'selling', number: true, align: 'right', band: 'selling' }]
     case 'profit': return [{ ...base, key: 'profit', number: true, align: 'right', band: 'result' }]
     case 'margin': return [{ ...base, key: 'margin', number: true, band: 'result' }]
+    case 'division_share': return [{ ...base, key: 'division_share', field: 'division_share', type: 'readonly', number: true, align: 'right', band: 'result' }]
     case 'notes': return [{ ...base, key: 'notes', field: 'notes', type: 'text', align: 'left', band: 'notes' }]
     default: // a Quotation Item field from Settings
       return [{ ...base, key: 'item:' + col.key, itemField: col.key, type: col.editable ? 'text' : 'readonly', band: 'selling' }]
@@ -608,6 +609,10 @@ function totalFor(col) {
   if (col.key === 'committed') return fmt.number(recorded.value.Committed) || ''
   if (col.key === 'profit') return fmt.number(latest?.total_profit)
   if (col.key === 'margin') return fmt.percent(latest?.margin_pct)
+  if (col.key === 'division_share') {
+    const total = props.ws.rows.reduce((sum, row) => sum + (row.row_type === 'Cost Item' ? valuesIn(row, focusName.value)?.division_share || 0 : 0), 0)
+    return total ? fmt.number(total) : ''
+  }
   return ''
 }
 

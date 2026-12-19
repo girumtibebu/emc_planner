@@ -1,14 +1,14 @@
 <template>
-  <!-- New work item: a card per work item template. Picking one makes a work item list of the project and opens it. -->
+  <!-- New task: a card per task template. Picking one makes a task list of the project and opens it. -->
   <div class="h-full overflow-y-auto">
     <TemplateChooser
-      title="New work item"
+      title="New task"
       icon="lucide-plus"
-      subtitle="Pick the kind of work item. It becomes a list in Work items, with its own columns and layout."
+      subtitle="Pick the kind of task. It becomes a list in Tasks, with its own columns and layout."
       :cards="cards"
       blank-title="Blank"
-      blank-description="An empty work item list of the default kind."
-      empty-text="No work item templates yet. Set them up in the Library."
+      blank-description="An empty task list of the default kind."
+      empty-text="No task templates yet. Set them up in the Library."
       :can-write="ctx.can.write && !busy"
       @blank="create(null)"
       @pick="create"
@@ -28,7 +28,7 @@ const router = useRouter()
 const busy = ref(false)
 const iconOf = (t) => ((t.ep_icon || '').startsWith('lucide-') ? t.ep_icon : `lucide-${t.ep_icon || 'list-todo'}`)
 const cards = computed(() =>
-  (ctx.task_types || []).map((t) => ({ key: t.name, title: t.name, icon: iconOf(t), description: t.description || 'Work items of this kind.' })),
+  (ctx.task_types || []).map((t) => ({ key: t.name, title: t.name, icon: iconOf(t), description: t.description || 'Tasks of this kind.' })),
 )
 
 async function create(itemType) {

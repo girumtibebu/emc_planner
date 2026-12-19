@@ -1,5 +1,5 @@
 <template>
-  <!-- frappe-ui's own Calendar. Work items become its events: a timed item is one event,
+  <!-- frappe-ui's own Calendar. Tasks become its events: a timed item is one event,
        an all-day item is one all-day event per day it spans. -->
   <div class="flex h-full min-h-0 flex-col px-4 pb-2 pt-3">
     <Calendar
@@ -39,7 +39,7 @@ const config = computed(() => ({
   timeFormat: '24h',
   scrollToHour: 7,
   hourHeight: 44,
-  // its shortcuts include Delete/Backspace on the selected event, which here is a work item
+  // its shortcuts include Delete/Backspace on the selected event, which here is a task
   enableShortcuts: false,
   weekends: ['saturday', 'sunday'],
   noBorder: true,
@@ -117,7 +117,7 @@ function moved(ev) {
   emit('save', item, patch)
 }
 
-/** A click on an empty cell: a new work item that day, at that hour for an hour, or all day. */
+/** A click on an empty cell: a new task that day, at that hour for an hour, or all day. */
 function createAt({ date, time, isFullDay }) {
   if (justMoved) return
   const day = clampSpan({}, ctx.project, toDate(dayKey(date)), toDate(dayKey(date)), 'span').start

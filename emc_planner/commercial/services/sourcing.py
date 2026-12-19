@@ -279,7 +279,7 @@ def enter_bid(version_name, rfq, supplier, rates, valid_till=None, submit=False,
 
 
 def mapped_bid(version, rfq, supplier):
-	from erpnext.buying.doctype.request_for_quotation.mapper import make_supplier_quotation_from_rfq
+	from erpnext.buying.doctype.request_for_quotation.request_for_quotation import make_supplier_quotation_from_rfq
 
 	if rfq not in set(rfq_parents(version).values()):
 		frappe.throw(_("{0} was not sent from this cost plan").format(rfq))
@@ -339,9 +339,13 @@ def send_rfq(version_name, row_keys, suppliers, message=None):
 			"doctype": "Request for Quotation",
 			"company": plan.company,
 			"transaction_date": nowdate(),
+			"division_rfq": int(all(supplier in divisions(conf) for supplier in suppliers)),
 			"schedule_date": due,
 			"message_for_supplier": message or _("Please quote for {0}").format(plan.title),
-			"suppliers": [{"supplier": supplier, "send_email": 0} for supplier in dict.fromkeys(suppliers)],
+			"suppliers": [
+				{"supplier": supplier, "email_id": frappe.db.get_value("Supplier", supplier, "email_id"), "send_email": 0}
+				for supplier in dict.fromkeys(suppliers)
+			],
 			"items": [rfq_item(row, conf, due, plan) for row in rows],
 		}
 	)
@@ -350,7 +354,17 @@ def send_rfq(version_name, row_keys, suppliers, message=None):
 	for row, item in zip(rows, rfq.items):
 		# a line sent out for bids is priced from a bid; earlier RFQs stay listed so their bids stay comparable
 		set_links(row, rfq=rfq.name, rfq_item=item.name, rfq_items=",".join(rfq_items_of(row) + [item.name]), pricing_basis="Requirement")
+	draft_division_bids(rfq.name, suppliers, conf)
 	return rfq.name
+
+
+def draft_division_bids(rfq_name, suppliers, conf):
+	"""An internal division prices its own bid: it gets a draft Supplier Quotation to fill in."""
+	from erpnext.buying.doctype.request_for_quotation.request_for_quotation import make_supplier_quotation_from_rfq
+
+	for supplier in dict.fromkeys(suppliers):
+		if supplier in divisions(conf):
+			make_supplier_quotation_from_rfq(rfq_name, for_supplier=supplier).insert()
 
 
 def line_units(row, doctype):

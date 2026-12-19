@@ -47,10 +47,13 @@ website_route_rules = [
 doc_events = {
     # project planner: Task and Project follow the planner's data
     "Task": {
-        "before_validate": "emc_planner.planner.work_items.before_validate_task",
+        "before_validate": [
+            "emc_planner.planner.work_items.before_validate_task",
+            "emc_planner.planner.department_categories.before_validate_task",
+        ],
         "before_insert": "emc_planner.planner.work_items.before_insert_task",
-        "after_insert": "emc_planner.planner.live.notify_change",
-        "on_update": "emc_planner.planner.live.notify_change",
+        "after_insert": ["emc_planner.planner.live.notify_change", "emc_planner.planner.department_tasks.on_task_insert"],
+        "on_update": ["emc_planner.planner.live.notify_change", "emc_planner.planner.department_tasks.on_task_update"],
         "on_trash": "emc_planner.planner.live.notify_change",
     },
     # Project: the planner's validation and the commercial plan follow the project
@@ -63,6 +66,7 @@ doc_events = {
         ],
     },
     # live project data: every page, view and list row change reaches the others' screens
+    "EMC Action Category": {"validate": "emc_planner.planner.department_categories.validate_category"},
     "EMC Planner Page": {"after_insert": "emc_planner.planner.live.notify_change", "on_update": "emc_planner.planner.live.notify_change", "on_trash": "emc_planner.planner.live.notify_change"},
     "EMC Planner View": {"after_insert": "emc_planner.planner.live.notify_change", "on_update": "emc_planner.planner.live.notify_change", "on_trash": "emc_planner.planner.live.notify_change"},
     "EMC Planner List Line": {"after_insert": "emc_planner.planner.live.notify_line_change", "on_update": "emc_planner.planner.live.notify_line_change", "on_trash": "emc_planner.planner.live.notify_line_change"},
@@ -93,12 +97,16 @@ doc_events = {
 }
 
 has_permission = {
+    "Project": "emc_planner.planner.job_access.has_project_permission",
+    "Task": "emc_planner.planner.job_access.has_task_permission",
     "EMC Planner Page": "emc_planner.emc_planner.doctype.emc_planner_page.emc_planner_page.has_permission",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.has_permission",
     "EMC Planner List Line": "emc_planner.emc_planner.doctype.emc_planner_list_line.emc_planner_list_line.has_permission",
 }
 
 permission_query_conditions = {
+    "Project": "emc_planner.planner.job_access.project_conditions",
+    "Task": "emc_planner.planner.job_access.task_conditions",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.get_permission_query_conditions",
 }
 

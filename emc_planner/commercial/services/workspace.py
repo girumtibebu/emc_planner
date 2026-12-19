@@ -3,7 +3,7 @@
 import frappe
 from frappe.utils import flt
 
-from emc_planner.commercial.services import change_requests, finance
+from emc_planner.commercial.services import change_requests, finance, profit_share
 from emc_planner.commercial.services import columns as grid_columns
 from emc_planner.commercial.services import permissions, quote_sync, revisions
 from emc_planner.commercial.services import sync as sync_service
@@ -326,11 +326,13 @@ def merged_rows(selected):
 	for ver in priority:
 		rows = version_rows(ver.name)
 		doc = frappe.get_doc(VERSION, ver.name)
+		shares = profit_share.division_shares(ver.name)
 		linked = {link.row_key for link in doc.item_links}
 		items = grid_columns.item_values(doc, fields)
 		for row in rows:
 			row.linked = row.row_key in linked
 			row.item = items.get(row.row_key)
+			row.division_share = shares.get(row.row_key)
 		per_version[ver.name] = {row.row_key: row for row in rows}
 		children[ver.name] = {}
 		for row in rows:
@@ -375,7 +377,7 @@ def walk(parent_key, depth, priority, per_version, children, output):
 
 
 def strip_identity(row):
-	return {field: row.get(field) for field in VALUE_FIELDS + ("linked", "item")}
+	return {field: row.get(field) for field in VALUE_FIELDS + ("linked", "item", "division_share")}
 
 
 def actual_totals(doc, selected):

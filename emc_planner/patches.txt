@@ -5,3 +5,6 @@ emc_planner.patches.drop_assigned_to_mirror
 emc_planner.patches.relink_commercial_planner
 emc_planner.patches.load_planner_templates
 emc_planner.patches.grant_planner_roles
+emc_planner.patches.department_home_page
+emc_planner.patches.set_division_profit_share
+emc_planner.patches.create_division_rfq_notification

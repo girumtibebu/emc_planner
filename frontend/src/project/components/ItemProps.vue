@@ -1,5 +1,5 @@
 <template>
-  <!-- Compact property controls for one work item; used in list rows, cards and the detail panel -->
+  <!-- Compact property controls for one task; used in list rows, cards and the detail panel -->
   <div class="flex items-center" :class="vertical ? 'flex-col items-stretch gap-1' : 'gap-1'">
     <Row v-if="show('state')" label="State" :vertical="vertical">
       <Picker :model-value="item.ep_state || `status:${item.status}`" :options="stateOptions" label="State" @change="(v) => save({ ep_state: v })">
@@ -50,6 +50,22 @@
             <button class="chip" :disabled="!canWrite" @click.stop="toggle">
               <span :class="typeIndex[item.type]?.ep_icon || 'lucide-square-check'" class="size-4" :style="{ color: typeIndex[item.type]?.ep_color }" />
               <span>{{ item.type || 'No type' }}</span>
+            </button>
+          </template>
+        </Picker>
+      </Row>
+      <Row label="Department" vertical>
+        <Picker
+          :model-value="item.department"
+          :options="departmentOptions"
+          clearable
+          label="Department"
+          @change="(v) => save({ department: v || null })"
+        >
+          <template #default="{ toggle }">
+            <button class="chip" :disabled="!canWrite" @click.stop="toggle">
+              <span class="lucide-users size-4" />
+              <span>{{ item.department || 'No department' }}</span>
             </button>
           </template>
         </Picker>
@@ -141,6 +157,7 @@ const stateOptions = computed(() => ctx.states.map((s) => ({ value: s.name, labe
 const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: p, iconClass: `${PRIORITY_ICON[p]} ${PRIORITY_COLOR[p]}` }))
 const memberOptions = computed(() => ctx.members.map((m) => ({ value: m.name, label: m.full_name || m.name, image: m.user_image })))
 const typeOptions = computed(() => ctx.types.map((t) => ({ value: t.name, label: t.name, iconClass: t.ep_icon || 'lucide-square-check', color: t.ep_color })))
+const departmentOptions = computed(() => ctx.departments.map((d) => ({ value: d, label: d })))
 const groupOptions = computed(() => ctx.groups.map((g) => ({ value: g.name, label: g.title, iconClass: 'lucide-boxes', color: g.color })))
 </script>
 

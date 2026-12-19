@@ -23,6 +23,7 @@ ITEM_FIELDS = [
 	"priority",
 	"type",
 	"ep_action_category",
+	"department",
 	"parent_task",
 	"is_group",
 	"is_milestone",
@@ -46,6 +47,7 @@ EDITABLE = {
 	"priority",
 	"type",
 	"ep_action_category",
+	"department",
 	"parent_task",
 	"is_group",
 	"is_milestone",
@@ -113,9 +115,10 @@ def get_project(project):
 		"groups": frappe.get_all(
 			"EMC Action Category",
 			filters={"project": project},
-			fields=["name", "title", "icon", "color", "description", "sort_order"],
+			fields=["name", "title", "icon", "color", "description", "sort_order", "department"],
 			order_by="sort_order asc, creation asc",
 		),
+		"departments": frappe.get_all("Department", filters={"is_group": 0, "disabled": 0}, pluck="name", order_by="name asc"),
 		"members": frappe.get_all(
 			"User",
 			filters={"enabled": 1, "user_type": "System User", "name": ["not in", ["Administrator", "Guest"]]},

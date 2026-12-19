@@ -10,7 +10,7 @@
     </div>
 
     <div class="flex min-h-0 flex-1">
-      <!-- left: lanes and work items -->
+      <!-- left: lanes and tasks -->
       <div class="w-80 shrink-0 overflow-hidden border-r border-outline-gray-1">
         <div class="h-12 border-b border-outline-gray-1 px-3 pt-4 text-xs text-ink-gray-6">{{ groupLabel }}</div>
         <div ref="leftScroll" class="h-[calc(100%-3rem)] overflow-hidden">
@@ -40,7 +40,7 @@
               :style="{ height: `${ROW}px` }"
               @click="emit('create', g.patch(row.group, {}, null) || {})"
             >
-              <span class="lucide-plus size-3.5" /> Add work item
+              <span class="lucide-plus size-3.5" /> Add task
             </button>
           </template>
         </div>
@@ -131,7 +131,7 @@
                 >
                   <div class="h-1 w-full rounded-full bg-surface-gray-5" />
                 </div>
-                <!-- a work item: a chip like frappe-ui's outline button, with the "Colour by" dot -->
+                <!-- a task: a chip like frappe-ui's outline button, with the "Colour by" dot -->
                 <div
                   v-else
                   class="group absolute top-1 z-10 flex h-6 cursor-grab items-center rounded-md px-2 text-sm text-ink-gray-9 hover:brightness-95"
@@ -154,7 +154,7 @@
                   <span
                     v-if="ctx.can.write"
                     class="absolute -right-3.5 top-1 size-3 cursor-crosshair rounded-full border-2 border-white bg-surface-gray-7 opacity-0 group-hover:opacity-100"
-                    title="Drag onto the work item that depends on this one"
+                    title="Drag onto the task that depends on this one"
                     @pointerdown.stop="startLink(row.item)"
                   />
                 </div>
@@ -206,7 +206,7 @@ const dayWidth = computed(() => WIDTH[zoom.value] || 30)
 const today = dayKey(new Date())
 
 const g = computed(() => grouper(props.groupBy))
-const groupLabel = computed(() => (props.groupBy === 'none' ? 'Work items' : `Lanes by ${GROUP_BY.find((x) => x.value === props.groupBy)?.label.toLowerCase()}`))
+const groupLabel = computed(() => (props.groupBy === 'none' ? 'Tasks' : `Lanes by ${GROUP_BY.find((x) => x.value === props.groupBy)?.label.toLowerCase()}`))
 
 // lanes
 const collapsed = reactive(new Set())

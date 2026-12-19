@@ -41,6 +41,10 @@ def has_permission(doc, ptype=None, user=None):
 	if doc.is_personal and doc.owner != user:
 		return False
 	if doc.project:
+		from emc_planner.planner import job_access
+
+		if job_access.task_only(doc.project, user):
+			return False
 		return frappe.has_permission("Project", "read" if ptype == "read" else "write", doc.project, user=user)
 	# template views are shared configuration
 	return ptype == "read" or access.is_manager(user)

@@ -50,13 +50,14 @@ def sales_order_submitted(doc, method=None):
 		guarded(lambda: variation_submitted(doc))
 		return
 	guarded(lambda: lifecycle.sales_order_submitted(doc))  # Agreed budget + Project first
-	from emc_planner.commercial.services import job
+	from emc_planner.commercial.services import job, profit_share
 
 	guarded(lambda: job.deal_won(doc))
 	guarded(lambda: sourcing.orders_for_sales_order(doc.name))
 	plan = version_service.get_plan_for("Sales Order", doc.name)
 	guarded(lambda: set_default_contingency(plan))
 	guarded(lambda: push_agreed_budget(plan))
+	guarded(lambda: profit_share.lock_rates(plan))
 	guarded(lambda: invoice_due_terms(plan))
 
 

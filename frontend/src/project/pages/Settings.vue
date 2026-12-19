@@ -3,7 +3,7 @@
     <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
       <span class="lucide-settings size-4 text-ink-gray-6" />
       <h1 class="text-base font-semibold text-ink-gray-9">Settings</h1>
-      <span class="text-sm text-ink-gray-6">Everything here is this project's own, except the shared list of work item types.</span>
+      <span class="text-sm text-ink-gray-6">Everything here is this project's own, except the shared list of task types.</span>
     </header>
     <SaveTemplateDialog v-model="templateOpen" />
     <div class="mx-auto flex max-w-4xl flex-col gap-8 p-6">
@@ -16,7 +16,7 @@
       <section>
         <h2 class="title">Project</h2>
         <div class="flex items-end gap-2">
-          <FormControl v-model="key" label="Work item key" class="w-40" placeholder="EVT" />
+          <FormControl v-model="key" label="Task key" class="w-40" placeholder="EVT" />
           <Button label="Save key" @click="saveKey" />
           <span class="pb-1.5 text-sm text-ink-gray-6">Items show as {{ key || 'KEY' }}-12.</span>
         </div>
@@ -28,7 +28,7 @@
         <template v-if="!ctx.own_states">
           <p class="mb-2 text-sm text-ink-gray-6">
             {{ inherited ? `This project uses the states shared by ${type} projects.` : 'This project uses the standard ERPNext task statuses.' }}
-            Customise them to rename, recolour, reorder or add states for this project only; work items keep their place.
+            Customise them to rename, recolour, reorder or add states for this project only; tasks keep their place.
           </p>
           <div v-for="s in ctx.states" :key="s.name" class="row">
             <StateIcon :state="s" />
@@ -67,7 +67,7 @@
       <section>
         <h2 class="title">Categories in this project</h2>
         <p class="mb-2 text-sm text-ink-gray-6">
-          Categories sort work items by area (Pre-production, Logistics, Creative…). Each item is in one. Work items can be grouped by category from the Display menu.
+          Categories sort tasks by area (Pre-production, Logistics, Creative…). Each item is in one. Tasks can be grouped by category from the Display menu.
         </p>
         <div v-for="grp in ctx.groups" :key="grp.name" class="row mb-1 flex-wrap">
           <ColorPicker :model-value="grp.color" :label="grp.title" :disabled="!ctx.can.write" @change="(color) => updateCategory(grp.name, { color })" />
@@ -99,10 +99,10 @@
 
       <!-- types -->
       <section>
-        <h2 class="title">Work item types</h2>
+        <h2 class="title">Task types</h2>
         <p class="mb-2 text-sm text-ink-gray-6">
           Types and their properties are shared by all projects, so reports can compare them.
-          Tick the ones this project uses: only those are offered on new work items.
+          Tick the ones this project uses: only those are offered on new tasks.
           <template v-if="!ctx.can.manage">Planner managers add and edit types.</template>
         </p>
         <div v-for="t in types" :key="t.name" class="row mb-1">

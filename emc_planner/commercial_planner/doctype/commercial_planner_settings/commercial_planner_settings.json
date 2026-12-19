@@ -29,7 +29,10 @@
   "budget_on_purchase_order",
   "auto_push_budget",
   "change_section",
-  "default_contingency_pct"
+  "default_contingency_pct",
+  "profit_share_section",
+  "margin_floor_pct",
+  "division_share_pct"
  ],
  "fields": [
   {
@@ -184,6 +187,24 @@
    "fieldtype": "Percent",
    "label": "Default contingency (% of the agreed cost)",
    "description": "Set on a plan when its Sales Order is submitted. Change requests draw from it before they need approval"
+  },
+  {
+   "fieldname": "profit_share_section",
+   "fieldtype": "Section Break",
+   "label": "Division profit share"
+  },
+  {
+   "fieldname": "margin_floor_pct",
+   "fieldtype": "Percent",
+   "label": "Margin floor (% of the sale)",
+   "description": "Below this margin a line needs CBO approval. Only the margin above it is shared with the division."
+  },
+  {
+   "fieldname": "division_share_pct",
+   "fieldtype": "Percent",
+   "label": "Division share of margin above the floor",
+   "default": "50",
+   "description": "Starting value; Group BD confirms or changes it."
   }
  ],
  "permissions": [

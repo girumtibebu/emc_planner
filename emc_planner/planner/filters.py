@@ -17,6 +17,7 @@ ATTRIBUTES = {
 	"priority": "priority",
 	"type": "type",
 	"group": "ep_action_category",
+	"department": "department",
 	"parent": "parent_task",
 	"start_date": "exp_start_date",
 	"due_date": "exp_end_date",

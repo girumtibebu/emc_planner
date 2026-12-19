@@ -5,7 +5,7 @@
       class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-7"
       @click="start"
     >
-      <span class="lucide-plus size-4" /> New work item
+      <span class="lucide-plus size-4" /> New task
     </button>
     <div v-else class="flex items-center gap-2 rounded-xl border border-outline-gray-2 bg-surface-base px-2.5 py-1 shadow-sm">
       <span class="lucide-circle-dashed size-4 text-ink-gray-5" />
@@ -13,7 +13,7 @@
         ref="input"
         v-model="title"
         class="h-7 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0"
-        placeholder="Work item title, Enter to add, Esc to stop"
+        placeholder="Task title, Enter to add, Esc to stop"
         @keydown.enter.prevent="submit"
         @keydown.esc="open = false"
         @blur="!title && (open = false)"

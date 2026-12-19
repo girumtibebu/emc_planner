@@ -48,7 +48,7 @@
         <!-- sub-items -->
         <section class="mt-6">
           <div class="mb-1 flex items-center gap-2 text-sm font-medium text-ink-gray-7">
-            <span class="lucide-list-tree size-4" /> Sub-work items
+            <span class="lucide-list-tree size-4" /> Sub-tasks
             <span class="text-ink-gray-5">{{ doneSubs }}/{{ data.sub_items.length }}</span>
           </div>
           <div
@@ -76,10 +76,10 @@
             </button>
             <button v-if="data.can.write" class="lucide-x size-4 text-ink-gray-5 opacity-0 group-hover:opacity-100" @click="removeDep(dep)" />
           </div>
-          <Picker v-if="data.can.write" :model-value="null" :options="depOptions" label="Work items" @change="addDep">
+          <Picker v-if="data.can.write" :model-value="null" :options="depOptions" label="Tasks" @change="addDep">
             <template #default="{ toggle }">
               <button class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink-gray-6 hover:bg-surface-gray-2" @click="toggle">
-                <span class="lucide-plus size-4" /> Add blocking work item
+                <span class="lucide-plus size-4" /> Add blocking task
               </button>
             </template>
           </Picker>
@@ -176,7 +176,7 @@ import Picker from './Picker.vue'
 import QuickAdd from './QuickAdd.vue'
 import StateIcon from './StateIcon.vue'
 import { api } from '../api'
-import { ctx, fail, memberIndex, memberName, stateIndex, stateOf, typeIndex } from '../store'
+import { ctx, fail, memberIndex, memberName, reloadQuietly, stateIndex, stateOf, typeIndex } from '../store'
 import { confirmAction } from '../confirm'
 import { formatDate, itemId, timeAgo, toDate } from '../utils'
 
@@ -192,7 +192,7 @@ const title = ref('')
 const comment = ref('')
 const commentKey = ref(0)
 const posting = ref(false)
-const item = computed(() => data.value.item)
+const item = computed(() => data.value?.item)
 
 async function load() {
   try {
@@ -233,6 +233,7 @@ const hasComment = computed(() => stripHtml(comment.value).trim().length > 0)
 async function save(patch) {
   try {
     const updated = await api.updateItem(item.value.name, patch)
+    if ('department' in patch) reloadQuietly()
     data.value.item = { ...data.value.item, ...updated }
     emit('changed', updated)
     if (!('description' in patch)) refreshActivity()
@@ -313,13 +314,13 @@ const subCount = computed(() => {
 const moreMenu = [
   { label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (saveTemplateOpen.value = true) },
   {
-    label: 'Delete work item',
+    label: 'Delete task',
     icon: 'lucide-trash-2',
     theme: 'red',
     onClick: async () => {
       const ok = await confirmAction({
         title: `Delete "${item.value.subject}"?`,
-        message: 'The work item, its comments and attachments will be deleted. This cannot be undone.',
+        message: 'The task, its comments and attachments will be deleted. This cannot be undone.',
         action: 'Delete',
         danger: true,
       })

@@ -39,7 +39,7 @@
       </template>
       <template v-else-if="tab === 'items'">
         <TemplateChooser
-          title="Work item templates"
+          title="Task templates"
           icon="lucide-layout-template"
           :cards="itemCards"
           :show-blank="false"
@@ -48,7 +48,7 @@
           @pick="(k) => openProps('item', k)"
           @remove="removeItemTemplate"
         />
-        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Save a view from its menu (the bookmark), or a work item from its menu.</p>
+        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Save a view from its menu (the bookmark), or a task from its menu.</p>
       </template>
       <TemplateChooser
         v-else
@@ -176,7 +176,7 @@ const IconField = defineAsyncComponent(() => import('../components/IconField.vue
 const TABS = [
   { label: 'Pages', value: 'pages' },
   { label: 'Lists', value: 'lists' },
-  { label: 'Work items', value: 'items' },
+  { label: 'Tasks', value: 'items' },
   { label: 'Projects', value: 'projects' },
 ]
 const FIELD_TYPE_OPTIONS = ['Text', 'Number', 'Select', 'Date', 'Check'].map((f) => ({ value: f, label: f }))
@@ -197,7 +197,7 @@ const templateDrafts = reactive({}) // list template name -> editable copy
 const editOpen = ref(false)
 const editKey = ref(null)
 const editKind = ref(null) // 'page' | 'list' | 'item' | 'project'
-const editProps = ref(null) // a work item or project template: its icon and tags
+const editProps = ref(null) // a task or project template: its icon and tags
 
 const tagsOf = (t) => tagList(t.tags)
 const editPage = computed(() => (editKind.value === 'page' ? lib.value?.page_templates.find((p) => p.name === editKey.value) : null))
@@ -239,7 +239,7 @@ const itemCards = computed(() =>
     key: t.name,
     title: t.name,
     icon: t.icon || (t.view ? 'lucide-layout-dashboard' : 'lucide-layout-template'),
-    description: [t.view && `${t.view} view`, `${t.count} work item${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
+    description: [t.view && `${t.view} view`, `${t.count} task${t.count === 1 ? '' : 's'}`, t.description].filter(Boolean).join(' · '),
     tags: t.tags,
     removable: true,
   })),
@@ -343,8 +343,8 @@ async function removeList(key) {
   if (ok) await run(() => api.deleteListTemplate(key), 'Starter lines deleted')
 }
 async function removeItemTemplate(key) {
-  const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'Work items made from it stay as they are.', action: 'Delete', danger: true })
-  if (ok) await run(() => api.deleteItemTemplate(key), 'Work item template deleted')
+  const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'Tasks made from it stay as they are.', action: 'Delete', danger: true })
+  if (ok) await run(() => api.deleteItemTemplate(key), 'Task template deleted')
 }
 async function removeProject(key) {
   const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'The projects made from it stay as they are.', action: 'Delete', danger: true })

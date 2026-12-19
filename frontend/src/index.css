@@ -288,10 +288,11 @@ input[type='checkbox']:disabled {
 
 /* the first column stays in view on tablets and larger; on a phone the whole grid scrolls sideways */
 @media (min-width: 768px) {
+  /* above the selected cell (z 3) and the editor (z 4), so cells that scroll under the frozen column stay hidden */
   .sheet-frozen {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 5;
     box-shadow: 1px 0 0 var(--outline-gray-2);
   }
   .sheet-head.sheet-frozen {
