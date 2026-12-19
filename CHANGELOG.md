@@ -2,6 +2,21 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.1.0
+
+Division profit share, division RFQs and a per-line division share column.
+
+### Added
+
+- Plan rates (margin floor, division share) are locked when the plan's Sales Order is submitted. Commercial Planner Settings holds the company-wide starting values (25% floor, 50% share).
+- Division share per division cost line, shown in a hidden-by-default "Division share" column.
+- Division RFQs: the planner drafts the division's Supplier Quotation and flags the RFQ. The Frappe Notification "Division RFQ sent" emails the division's supplier address on submit.
+
+### Fixed
+
+- The ERPNext RFQ mapper import in sourcing (division drafts and bid entry).
+- The frozen first column stacks above selected cells in the grid.
+
 ## 0.2.0
 
 Security fixes, a UX and accessibility pass on both planners, and the planners now work on ERPNext 16.
