@@ -46,20 +46,22 @@
       <template v-for="row in rows" :key="row.row_key">
         <div
           v-if="row.row_key === dividerKey"
-          class="sheet-cell sticky left-0 border-t-2 border-outline-gray-3 bg-surface-gray-1 text-xs font-medium uppercase tracking-wide text-ink-gray-6"
-          :style="{ gridColumn: '1 / -1' }"
+          class="sheet-cell border-t-2 border-outline-gray-3 bg-surface-gray-1 text-xs font-medium text-ink-gray-6"
+          :style="{ gridColumn: '1 / -1', overflow: 'visible', paddingLeft: '0px' }"
           title="Not part of what the client signed: free extras, or billed as a variation"
         >
-          Added after agreement
+          <span class="sticky left-0 block truncate bg-surface-gray-1 px-3" :style="{ width: frozenWidth }">Added after agreement</span>
         </div>
         <div
           v-if="!row.parent_key && ws.sections?.[row.row_key]"
-          class="sheet-cell sticky left-0 flex items-center gap-2 border-t-2 border-outline-gray-3 bg-surface-gray-1 font-semibold text-ink-gray-9"
-          :style="{ gridColumn: '1 / -1' }"
+          class="sheet-cell flex items-center gap-2 border-t-2 border-outline-gray-3 bg-surface-gray-1 font-semibold text-ink-gray-9"
+          :style="{ gridColumn: '1 / -1', overflow: 'visible', paddingLeft: '0px' }"
           title="A section of the Quotation (edit it there)"
         >
-          <span class="cp-chip border border-outline-gray-3 text-ink-gray-6">Section</span>
-          {{ ws.sections[row.row_key] }}
+          <span class="sticky left-0 flex items-center gap-2 bg-surface-gray-1 px-3" :style="{ width: frozenWidth }">
+            <span class="cp-chip border border-outline-gray-3 text-ink-gray-6">Section</span>
+            <span class="truncate">{{ ws.sections[row.row_key] }}</span>
+          </span>
         </div>
         <div
           v-for="(col, index) in cols"
@@ -401,6 +403,9 @@ const groups = computed(() => {
   if (first && first.span > 1) return [{ ...first, span: 1 }, { ...first, span: first.span - 1, label: "" }, ...rest]
   return bands
 })
+
+// Label rows: the label sits in the frozen first column (left-aligned) and the rest of the row scrolls
+const frozenWidth = computed(() => `${cols.value[0]?.width ?? 0}px`)
 
 // Every column keeps the width you set; spare room goes to the empty actions column.
 const gridTemplateColumns = computed(() =>
