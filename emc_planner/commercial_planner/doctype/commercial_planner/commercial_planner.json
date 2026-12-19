@@ -30,7 +30,11 @@
   "actuals_synced_on",
   "notes_section",
   "notes",
-  "contingency"
+  "contingency",
+  "profit_share_section",
+  "profit_share_floor_pct",
+  "profit_share_pct",
+  "profit_share_locked"
  ],
  "fields": [
   {
@@ -214,6 +218,29 @@
    "label": "Contingency",
    "options": "currency",
    "description": "Held for change requests: an increase it covers is approved at once"
+  },
+  {
+   "fieldname": "profit_share_section",
+   "fieldtype": "Section Break",
+   "label": "Division profit share (locked when the sale is confirmed)"
+  },
+  {
+   "fieldname": "profit_share_floor_pct",
+   "fieldtype": "Percent",
+   "label": "Margin floor used",
+   "read_only": 1
+  },
+  {
+   "fieldname": "profit_share_pct",
+   "fieldtype": "Percent",
+   "label": "Division share used",
+   "read_only": 1
+  },
+  {
+   "fieldname": "profit_share_locked",
+   "fieldtype": "Check",
+   "label": "Rates locked",
+   "read_only": 1
   }
  ],
  "permissions": [

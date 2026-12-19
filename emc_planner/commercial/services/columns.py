@@ -29,6 +29,7 @@ BUILTIN = {
 	"selling": ("Selling", 124, "Both", 1),
 	"profit": ("Profit", 116, "Both", 1),
 	"margin": ("Margin", 84, "Both", 1),
+	"division_share": ("Division share", 124, "Cost lines", 0),  # the division's share of its lines' margin above the floor
 	"notes": ("Notes", 240, "Both", 1),
 }
 
