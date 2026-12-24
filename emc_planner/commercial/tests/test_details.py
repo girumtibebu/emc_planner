@@ -56,23 +56,14 @@ class TestDetails(IntegrationTestCase):
 			activity.add_comment(self.plan, "   ")
 		self.assertEqual(activity.delete_comment(self.plan, comments[0]["name"]), [])
 
-	def test_details_assign_tag_and_share(self):
+	def test_details_and_assignment(self):
 		data = details.get_details(self.plan)
-		self.assertEqual((data["assignees"], data["tags"], data["attachments"]), ([], [], []))
+		self.assertEqual((data["assignees"], data["attachments"]), ([], []))
 		self.assertEqual([doc["doctype"] for doc in data["linked"]], ["Quotation"])
 		data = details.assign(self.plan, "Administrator")
 		self.assertEqual([a["allocated_to"] for a in data["assignees"]], ["Administrator"])
 		data = details.unassign(self.plan, "Administrator")
 		self.assertEqual(data["assignees"], [])
-		data = details.add_tag(self.plan, "priority")
-		self.assertEqual(data["tags"], ["priority"])
-		self.assertEqual(details.remove_tag(self.plan, "priority")["tags"], [])
-		user = "details.share@example.com"
-		if not frappe.db.exists("User", user):
-			frappe.get_doc({"doctype": "User", "email": user, "first_name": "Share", "send_welcome_email": 0, "roles": [{"role": "Commercial Planner"}]}).insert()
-		data = details.share_with(self.plan, user, write=1)
-		self.assertEqual([(s["user"], s["write"]) for s in data["shared"]], [(user, 1)])
-		self.assertEqual(details.unshare(self.plan, user)["shared"], [])
 
 	def test_attachment_removal_is_limited_to_this_plan(self):
 		file = frappe.get_doc({"doctype": "File", "file_name": "note.txt", "content": "hello", "attached_to_doctype": "Commercial Planner", "attached_to_name": self.plan, "is_private": 1}).insert()

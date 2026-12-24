@@ -16,7 +16,7 @@ def make_quotation(rates=((1, 850000), (1, 400000), (1, 200000))):
 	ensure_planner_settings()  # the signature and items it links to; a fresh site has none
 	company = frappe.get_all("Company", pluck="name", limit=1)[0]
 	customer = frappe.get_all("Customer", pluck="name", limit=1)[0]
-	items = frappe.get_all("Item", filters={"disabled": 0, "is_stock_item": 0}, pluck="name", limit=len(rates)) or frappe.get_all(
+	items = frappe.get_all("Item", filters={"disabled": 0, "is_stock_item": 0, "is_fixed_asset": 0}, pluck="name", limit=len(rates)) or frappe.get_all(
 		"Item", filters={"disabled": 0}, pluck="name", limit=len(rates)
 	)
 	quotation = frappe.get_doc(

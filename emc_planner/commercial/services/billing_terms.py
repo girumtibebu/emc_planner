@@ -206,8 +206,10 @@ def request_payment(plan_name, invoice):
 	require_invoice(plan, invoice)
 	if frappe.db.get_value("Sales Invoice", invoice, "docstatus") != 1 or flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")) <= 0:
 		frappe.throw(_("{0} has nothing left to request").format(invoice))
-	request = make_payment_request(dt="Sales Invoice", dn=invoice, submit_doc=0, payment_request_type="Inward")
-	return request.name if hasattr(request, "name") else request.get("name")
+	request = make_payment_request(dt="Sales Invoice", dn=invoice, submit_doc=0, payment_request_type="Inward", return_doc=1)
+	if request.is_new():  # ERPNext saves the draft itself only when Accounts Settings says so
+		request.insert()
+	return request.name
 
 
 def _draft_payment(entry, reference, posting_date):

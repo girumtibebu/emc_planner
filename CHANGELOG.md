@@ -2,6 +2,12 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.2.1
+
+### Fixed
+
+- The Letter button on the Commercial Planner's Finance page opened a Payment Request that was not saved. The planner now saves the draft, whatever "Create PR in Draft Status" is set to in Accounts Settings.
+
 ## 2.2.0
 
 Print preview and PDF for the project planner, and sharing for views and datasheets. Every site needs a `bench migrate`.
