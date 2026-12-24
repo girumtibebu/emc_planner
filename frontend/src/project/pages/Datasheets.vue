@@ -6,8 +6,11 @@
       <span v-if="sheet?.list_type" class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2 py-0.5 text-xs text-ink-gray-6">
         <span class="lucide-package size-3.5" /> {{ sheet.list_type }}
       </span>
-      <router-link v-if="sheet" :to="link()" class="ml-auto text-sm text-ink-gray-6 hover:text-ink-gray-8">All datasheets</router-link>
+      <Button v-if="sheet" size="sm" variant="ghost" icon="lucide-share-2" title="Share this datasheet" aria-label="Share this datasheet" class="ml-auto" @click="shareOpen = true" />
+      <router-link v-if="sheet" :to="link()" class="text-sm text-ink-gray-6 hover:text-ink-gray-8">All datasheets</router-link>
     </header>
+
+    <ShareDialog v-if="sheet" v-model="shareOpen" source="Datasheet" :source-name="sheet.name" />
 
     <!-- one datasheet, laid out like a page: the table on top, the document with the full editor below -->
     <TextEditor
@@ -115,6 +118,7 @@ import EditorToolbar from '../components/EditorToolbar.vue'
 import ItemIcon from '../components/ItemIcon.vue'
 import TableControls from '../components/TableControls.vue'
 import TemplateChooser from '../components/TemplateChooser.vue'
+import ShareDialog from '../components/ShareDialog.vue'
 import { TableCellBackground } from '../editor/tableCells'
 import '../editor/wiki.css'
 import { api, tagList } from '../api'
@@ -128,6 +132,7 @@ const BUBBLE = ['Bold', 'Italic', 'Strikethrough', 'Link', 'Separator', 'Bullet 
 const route = useRoute()
 const router = useRouter()
 const sheet = ref(null)
+const shareOpen = ref(false)
 const taskRows = ref([])
 const taskColumns = ref([])
 const content = ref('')

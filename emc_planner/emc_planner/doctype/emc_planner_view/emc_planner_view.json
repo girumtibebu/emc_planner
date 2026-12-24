@@ -2,6 +2,7 @@
  "actions": [],
  "autoname": "hash",
  "creation": "2026-11-06 12:00:00.000000",
+ "default_print_format": "Planner View",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -124,7 +125,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-11 18:00:00.000000",
+ "modified": "2026-12-24 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Planner View",

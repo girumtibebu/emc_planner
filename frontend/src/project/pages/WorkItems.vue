@@ -83,10 +83,12 @@
           <Dropdown :options="viewMenu">
             <Button size="sm" icon="lucide-bookmark" :variant="dirty ? 'subtle' : 'ghost'" aria-label="Views" title="Views" />
           </Dropdown>
+          <Button v-if="view" size="sm" variant="ghost" icon="lucide-share-2" title="Share this view" aria-label="Share this view" @click="shareOpen = true" />
           <Button v-if="ctx.can.write" size="sm" icon="lucide-layout-template" title="New from template" aria-label="New from template" @click="templateOpen = true" />
           <Button v-if="ctx.can.write" variant="solid" size="sm" icon-left="lucide-plus" label="New" @click="openCreate()" />
         </div>
       </header>
+      <ShareDialog v-if="view" v-model="shareOpen" source="View" :source-name="view.name" :view="() => ({ ...payload(), screen: layoutRef?.onScreen?.() })" />
 
       <!-- bulk bar -->
       <div v-if="selected.length" class="flex h-10 shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-gray-1 px-4 text-sm">
@@ -170,6 +172,7 @@
 <script setup>
 const ItemDetail = defineAsyncComponent(() => import('../components/ItemDetail.vue'))
 import ItemIcon from '../components/ItemIcon.vue'
+import ShareDialog from '../components/ShareDialog.vue'
 import { Select } from 'frappe-ui'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -420,6 +423,7 @@ function onCreatedFromDialog(item) {
   openItem(item)
 }
 const templateOpen = ref(false)
+const shareOpen = ref(false)
 const saveTemplateOpen = ref(false)
 // a template saved from a view adds that view: go to it; otherwise the items join this view
 async function onCreatedFromTemplate({ items: made, view: added }) {

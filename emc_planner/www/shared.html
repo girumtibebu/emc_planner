@@ -27,6 +27,22 @@
   .shared blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid #d4d4d4; color: #525252; }
   .shared code { font-size: 13px; background: #f5f5f5; padding: 1px 5px; border-radius: 4px; }
   .shared .expiry { font-size: 13px; color: #737373; margin-top: 40px; }
+  .viewer-page { display: block; }
+  .viewer { max-width: 1100px; margin: 0 auto; padding: 40px 32px 96px; box-sizing: border-box; }
+  .viewer-note { font-size: 13px; color: #737373; margin: -8px 0 16px; }
+  .viewer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 14px; }
+  .viewer-tools input { flex: 1; min-width: 180px; max-width: 320px; padding: 6px 10px; border: 1px solid #d4d4d4; border-radius: 6px; font: inherit; }
+  .viewer-tools select { padding: 6px 8px; border: 1px solid #d4d4d4; border-radius: 6px; font: inherit; background: #fff; }
+  .viewer-count { color: #737373; }
+  .viewer-open { margin-left: auto; color: #1d4ed8; }
+  .viewer-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+  .viewer-sort:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
+  .viewer-group-label { background: #fafafa; font-weight: 600; color: #404040; }
+  .viewer-empty { color: #737373; text-align: center; }
+  @media (prefers-color-scheme: dark) {
+    .viewer-tools input, .viewer-tools select { background: #171717; color: #fafafa; border-color: #404040; }
+    .viewer-group-label { background: #171717; color: #e5e5e5; }
+  }
   .shared-state { max-width: 480px; margin: 120px auto; padding: 0 24px; font-family: Inter, system-ui, sans-serif; color: #171717; }
   @media (max-width: 760px) {
     .shared { flex-direction: column; }
@@ -50,6 +66,136 @@
 </style>
 {% if shared.error %}
 <div class="shared-state"><h1>{{ shared.error }}</h1></div>
+{% elif shared.kind != 'Page' %}
+<div class="shared viewer-page">
+  <div class="viewer">
+    <h1 class="page-title" id="viewer-title"></h1>
+    <p class="viewer-note" id="viewer-note"></p>
+    <div class="viewer-tools">
+      <input id="viewer-search" type="search" placeholder="Search this view" aria-label="Search this view">
+      <label class="viewer-group">Group by
+        <select id="viewer-group" aria-label="Group by"></select>
+      </label>
+      <span class="viewer-count" id="viewer-count"></span>
+      {% if shared.open_url %}<a class="viewer-open" href="{{ shared.open_url }}">Open in planner</a>{% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="viewer-head"></tr></thead>
+        <tbody id="viewer-body"></tbody>
+      </table>
+    </div>
+    {% if shared.expires_on %}<p class="expiry">This link expires on {{ shared.expires_on }}.</p>{% endif %}
+  </div>
+</div>
+<script type="application/json" id="viewer-data">{{ shared.viewer_json | safe }}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('viewer-data').textContent);
+  var cols = data.columns;
+  var state = { q: '', sort: '', asc: true, group: data.group_by ? '_group' : '' };
+
+  function text(v) {
+    if (Array.isArray(v)) return v.join(', ');
+    return v == null ? '' : String(v);
+  }
+
+  // dates are shown as the reader writes them, so they sort by the stored value
+  function sortText(row) {
+    return (row._sort && row._sort[state.sort]) || text(row[state.sort]);
+  }
+
+  function el(tag, cls, value) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (value != null) node.textContent = value;
+    return node;
+  }
+
+  function visibleRows() {
+    var q = state.q.trim().toLowerCase();
+    var rows = data.rows.filter(function (row) {
+      return !q || cols.some(function (c) { return text(row[c.key]).toLowerCase().indexOf(q) >= 0; });
+    });
+    if (state.sort) {
+      rows = rows.slice().sort(function (a, b) {
+        var r = sortText(a).localeCompare(sortText(b), undefined, { numeric: true });
+        return state.asc ? r : -r;
+      });
+    }
+    return rows;
+  }
+
+  function renderHead() {
+    var head = document.getElementById('viewer-head');
+    head.textContent = '';
+    cols.forEach(function (c) {
+      var mark = state.sort === c.key ? (state.asc ? ' ↑' : ' ↓') : '';
+      var th = el('th', 'viewer-sort', c.label + mark);
+      th.tabIndex = 0;
+      th.setAttribute('aria-sort', state.sort === c.key ? (state.asc ? 'ascending' : 'descending') : 'none');
+      var sortBy = function () {
+        if (state.sort === c.key) state.asc = !state.asc;
+        else { state.sort = c.key; state.asc = true; }
+        renderHead();
+        renderBody();
+      };
+      th.onclick = sortBy;
+      th.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sortBy(); } };
+      head.appendChild(th);
+    });
+  }
+
+  function renderBody() {
+    var body = document.getElementById('viewer-body');
+    body.textContent = '';
+    var rows = visibleRows();
+    var groups = {};
+    var order = [];
+    rows.forEach(function (row) {
+      var key = state.group ? (text(row[state.group]) || 'Not set') : '';
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(row);
+    });
+    order.forEach(function (key) {
+      if (state.group) {
+        var label = el('td', 'viewer-group-label', key + ' (' + groups[key].length + ')');
+        label.colSpan = cols.length;
+        body.appendChild(el('tr')).appendChild(label);
+      }
+      groups[key].forEach(function (row) {
+        var tr = el('tr');
+        cols.forEach(function (c) { tr.appendChild(el('td', '', text(row[c.key]))); });
+        body.appendChild(tr);
+      });
+    });
+    if (!rows.length) {
+      var empty = el('td', 'viewer-empty', 'Nothing matches.');
+      empty.colSpan = cols.length;
+      body.appendChild(el('tr')).appendChild(empty);
+    }
+    document.getElementById('viewer-count').textContent = rows.length + ' of ' + data.rows.length + ' items';
+  }
+
+  document.getElementById('viewer-title').textContent = data.title;
+  var note = document.getElementById('viewer-note');
+  if (data.layout && data.layout !== 'List' && data.layout !== 'Table') {
+    note.textContent = 'This view is a ' + data.layout + ' board. Here it is shown as a list.';
+  }
+  var groupSelect = document.getElementById('viewer-group');
+  if (data.group_by) groupSelect.appendChild(el('option', '', data.group_by + ' (as in the planner)')).value = '_group';
+  groupSelect.appendChild(el('option', '', 'None')).value = '';
+  cols.forEach(function (c) {
+    var option = el('option', '', c.label);
+    option.value = c.key;
+    groupSelect.appendChild(option);
+  });
+  groupSelect.onchange = function () { state.group = groupSelect.value; renderBody(); };
+  document.getElementById('viewer-search').oninput = function (e) { state.q = e.target.value; renderBody(); };
+  renderHead();
+  renderBody();
+})();
+</script>
 {% else %}
 <div class="shared">
   <aside>

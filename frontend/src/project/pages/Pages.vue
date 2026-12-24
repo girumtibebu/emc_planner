@@ -13,11 +13,12 @@
           <Badge v-if="page.is_locked" label="Locked" theme="orange" size="sm" />
           <Button size="sm" :variant="historyOpen ? 'subtle' : 'ghost'" icon="lucide-history" title="History: who changed what" @click="toggleHistory" />
           <Button size="sm" variant="ghost" icon="lucide-share-2" title="Share" @click="shareOpen = true" />
-          <Button size="sm" variant="ghost" icon="lucide-printer" title="Print" @click="print" />
+          <Button size="sm" variant="ghost" icon="lucide-printer" title="Print" @click="printOpen = true" />
           <Dropdown v-if="ctx.can.write" :options="menu"><Button size="sm" variant="ghost" icon="lucide-ellipsis" /></Dropdown>
         </div>
       </header>
       <ShareDialog v-model="shareOpen" />
+      <PrintDialog v-model="printOpen" :pages="[page.name]" />
       <SavePageTemplateDialog v-model="pageTemplateOpen" :page="page" />
 
       <TextEditor
@@ -119,6 +120,7 @@
 
 <script setup>
 import TemplateChooser from '../components/TemplateChooser.vue'
+import PrintDialog from '../components/PrintDialog.vue'
 import ShareDialog from '../components/ShareDialog.vue'
 import SavePageTemplateDialog from '../components/SavePageTemplateDialog.vue'
 const IconField = defineAsyncComponent(() => import('../components/IconField.vue'))
@@ -150,6 +152,7 @@ const templates = ref([])
 const page = ref(null)
 const saving = ref(false)
 const shareOpen = ref(false)
+const printOpen = ref(false)
 const pageTemplateOpen = ref(false)
 const tagsOf = (t) => (t.tags || '').split('\n').map((x) => x.trim()).filter(Boolean)
 const pageCards = computed(() =>
@@ -474,10 +477,6 @@ const menu = computed(() => [
     },
   },
 ].filter((option) => !option.hidden))
-
-function print() {
-  window.open(`/printview?doctype=Planner%20Page&name=${encodeURIComponent(page.value.name)}&trigger_print=1`, '_blank')
-}
 </script>
 
 <style scoped>

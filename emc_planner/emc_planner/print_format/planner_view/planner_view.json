@@ -1,0 +1,21 @@
+{
+ "creation": "2026-12-24 00:00:00.000000",
+ "custom_format": 1,
+ "disabled": 0,
+ "doc_type": "EMC Planner View",
+ "docstatus": 0,
+ "doctype": "Print Format",
+ "html": "<style>\n.planner-print { font-size: 11pt; line-height: 1.5; color: #171717; }\n.planner-print .planner-project { color: #525252; margin: 0 0 4pt; }\n.planner-print .planner-title { font-size: 20pt; font-weight: 600; line-height: 1.25; margin: 0 0 12pt; }\n.planner-print table { width: 100%; border-collapse: collapse; margin: 0 0 12pt; }\n.planner-print th, .planner-print td { border: 1px solid #d4d4d4; padding: 4pt 6pt; text-align: left; vertical-align: top; }\n.planner-print th { background: #f5f5f5; font-weight: 600; }\n.planner-print thead { display: table-header-group; }\n.planner-print .planner-group td { background: #fafafa; font-weight: 600; break-after: avoid; page-break-after: avoid; }\n.planner-print tr { break-inside: avoid; page-break-inside: avoid; }\n.planner-print img { max-width: 100%; }\n</style>\n<div class=\"page-break\">\n\t<div{% if print_settings.repeat_header_footer %} id=\"header-html\" class=\"hidden-pdf\"{% endif %}>\n\t\t{%- if letter_head and not no_letterhead %}<div class=\"letter-head\">{{ letter_head }}</div>{% endif %}\n\t</div>\n<div class=\"planner-print\">\n\t{%- set project = doc.flags.planner_project or doc.project %}\n\t{%- if project %}\n\t<p class=\"planner-project\">{{ (frappe.db.get_value(\"Project\", project, \"project_name\") or project) | e }}</p>\n\t{%- endif %}\n\t<h1 class=\"planner-title\">{{ (doc.title or \"\") | e }}</h1>\n\t{%- if doc.print_table.columns %}\n\t<table>\n\t\t<thead><tr>{% for column in doc.print_table.columns %}<th{% if column.width %} style=\"width: {{ column.width }}%\"{% endif %}>{{ _(column.label) | e }}</th>{% endfor %}</tr></thead>\n\t\t<tbody>\n\t\t{%- for group in doc.print_table.groups %}\n\t\t\t{%- if group.label %}\n\t\t\t<tr class=\"planner-group\"><td colspan=\"{{ doc.print_table.columns | length }}\">{{ group.label | e }}</td></tr>\n\t\t\t{%- endif %}\n\t\t\t{%- for row in group.rows %}\n\t\t\t<tr>{% for value in row %}<td>{{ value | e }}</td>{% endfor %}</tr>\n\t\t\t{%- endfor %}\n\t\t{%- else %}\n\t\t\t<tr><td colspan=\"{{ doc.print_table.columns | length }}\">{{ _(\"No rows\") }}</td></tr>\n\t\t{%- endfor %}\n\t\t</tbody>\n\t</table>\n\t{%- endif %}\n</div>\n\t<div{% if print_settings.repeat_header_footer %} id=\"footer-html\" class=\"visible-pdf\"{% endif %}>\n\t\t{%- if footer and not no_letterhead %}<div class=\"letter-head-footer\">{{ footer }}</div>{% endif %}\n\t\t{%- if print_settings.repeat_header_footer %}\n\t\t<p class=\"text-center small page-number visible-pdf\">{{ _(\"Page {0} of {1}\").format('<span class=\"page\"></span>', '<span class=\"topage\"></span>') }}</p>\n\t\t{%- endif %}\n\t</div>\n</div>\n",
+ "margin_bottom": 15.0,
+ "margin_left": 15.0,
+ "margin_right": 15.0,
+ "margin_top": 15.0,
+ "modified": "2026-12-24 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EMC Planner",
+ "name": "Planner View",
+ "owner": "Administrator",
+ "print_format_builder": 0,
+ "print_format_type": "Jinja",
+ "standard": "Yes"
+}

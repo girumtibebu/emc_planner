@@ -28,6 +28,12 @@ class EMCPlannerPage(Document):
 			if project != self.project:
 				frappe.throw(_("The parent page belongs to another project."))
 
+	def before_print(self, settings=None):
+		# a page made from a template can hold Markdown: print what the planner shows
+		from emc_planner.planner.share import _body
+
+		self.content = _body(self.content)
+
 	def after_delete(self):
 		requests.on_page_deleted(self)
 

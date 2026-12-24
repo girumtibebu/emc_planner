@@ -97,10 +97,27 @@ export const api = {
   deleteTemplate: (template) => call(BOARDS + 'delete_template', { template }),
   setupProject: (project, template, blank) => call(BOARDS + 'setup_project', { project, template, blank: blank ? 1 : 0 }),
   resetGroups: (project) => call(BOARDS + 'reset_groups', { project }),
-  createShare: (project, kind, pages, allPages, expiresDays) =>
-    call(SHARE + 'create_share', { project, kind, pages, all_pages: allPages ? 1 : 0, expires_days: expiresDays }),
+  createShare: (project, kind, pages, allPages, expiresDays, source = 'Page', sourceName = null) =>
+    call(SHARE + 'create_share', { project, kind, pages, all_pages: allPages ? 1 : 0, expires_days: expiresDays, source, source_name: sourceName }),
   listShares: (project) => call(SHARE + 'list_shares', { project }),
   revokeShare: (name) => call(SHARE + 'revoke_share', { name }),
+  printOptions: (project, source, layout) => call(SHARE + 'print_options', { project, source, layout }),
+  printPreview: (args) => call(SHARE + 'print_preview', args),
+  // a file, so not through call(): an error still comes back as Frappe's JSON
+  exportPdf: async (args) => {
+    const response = await fetch(`/api/method/${SHARE}export_pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token },
+      body: JSON.stringify(args),
+    })
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      const messages = JSON.parse(body._server_messages || '[]').map((m) => JSON.parse(m).message)
+      throw Object.assign(new Error(messages.at(-1) || 'The PDF could not be made.'), { messages })
+    }
+    const named = /filename="?([^";]+)/.exec(response.headers.get('Content-Disposition') || '')
+    return { blob: await response.blob(), filename: named?.[1] || 'pages.pdf' }
+  },
   setSidebarGroups: (project, groups, placement) => call(BOARDS + 'set_sidebar_groups', { project, groups: json(groups), placement: json(placement) }),
   setSidebarOrder: (project, names) => call(BOARDS + 'set_sidebar_order', { project, names: json(names) }),
   notifyTeam: (project, note, preview) => call('emc_planner.planner.notify.notify_team', { project, note, preview: preview ? 1 : 0 }),

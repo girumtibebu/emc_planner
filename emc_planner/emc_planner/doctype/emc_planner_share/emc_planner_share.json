@@ -47,6 +47,18 @@
    "label": "Pages"
   },
   {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Page\nView\nDatasheet",
+   "default": "Page"
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Data",
+   "label": "Source name"
+  },
+  {
    "fieldname": "expires_on",
    "fieldtype": "Date",
    "label": "Expires on",

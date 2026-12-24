@@ -6,12 +6,19 @@ without signing in, until its expiry date or until it is revoked.
 
 import re
 import secrets
+from contextlib import contextmanager
+from io import BytesIO
+from itertools import groupby
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, escape_html, md_to_html, nowdate, sanitize_html
+from frappe.utils import add_days, cint, escape_html, getdate, md_to_html, nowdate, sanitize_html
 
 from emc_planner.planner.api import check_project
+from emc_planner.planner.datasheets import datasheet_rows
+from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
+from emc_planner.planner.view_table import view_table
+from emc_planner.planner.work_items import project_type_of
 
 HEADING = re.compile(r"<h([1-3])([^>]*)>(.*?)</h\1>", re.S | re.I)
 
@@ -65,19 +72,67 @@ def _share_url(token):
 	return f"/shared?t={token}"
 
 
+SOURCE_TYPES = {"View": "EMC Planner View", "Datasheet": "EMC Planner Datasheet"}
+
+
+@contextmanager
+def _as_user(user):
+	"""Read as this user, so a public link shows only what its maker can see."""
+	previous = frappe.session.user
+	frappe.set_user(user)
+	try:
+		yield
+	finally:
+		frappe.set_user(previous)
+
+
+def _source_data(project, source, source_name):
+	"""A view or datasheet of the project as it is now: title, columns, rows (read as the current user)."""
+	return _doc_data(project, frappe.get_doc(SOURCE_TYPES[source], source_name))
+
+
+def _doc_data(project, doc):
+	if doc.doctype == "EMC Planner View":
+		if doc.project and doc.project != project:
+			frappe.throw(_("That view belongs to another project."))
+		if not doc.project and doc.project_type != project_type_of(project):
+			frappe.throw(_("That view belongs to another project type."))
+		table = view_table(project, doc)
+		# a public link carries only what the view shows
+		keys = [*(c["key"] for c in table["columns"]), "_group", "_sort"]
+		rows = [{key: row.get(key, "") for key in keys} for row in table["rows"]]
+		return {"title": doc.title or "", "layout": doc.layout or "List", **table, "rows": rows}
+	if doc.project != project:
+		frappe.throw(_("That datasheet belongs to another project."))
+	found = datasheet_rows(doc.name)
+	columns = [{"key": c, "label": c.replace("_", " ").capitalize()} for c in found["columns"]]
+	rows = [{c["key"]: row.get(c["key"]) for c in columns} for row in found["rows"]]
+	return {"title": doc.title or "", "layout": "Table", "columns": columns, "rows": rows}
+
+
+def _text(value):
+	if isinstance(value, list):
+		value = ", ".join(str(v) for v in value)
+	return "" if value is None else str(value)
+
+
 @frappe.whitelist(methods=["POST"])
-def create_share(project, kind, pages=None, all_pages=1, expires_days=None):
-	"""A public link to some pages. It expires after expires_days."""
+def create_share(project, kind, pages=None, all_pages=1, expires_days=None, source=None, source_name=None):
+	"""A public link to some pages, or to one view or datasheet. It expires after expires_days."""
 	check_project(project, "read")
 	if kind not in ("Public link", "PDF"):
 		frappe.throw(_("Choose a public link or a PDF."))
 	if kind == "Public link" and cint(expires_days) < 1:
 		frappe.throw(_("Set how many days the public link lasts."))
+	if source in SOURCE_TYPES:
+		_source_data(project, source, source_name)  # refuses a view or datasheet of another project
 	doc = frappe.get_doc(
 		{
 			"doctype": "EMC Planner Share",
 			"project": project,
 			"kind": kind,
+			"source": source if source in SOURCE_TYPES else "Page",
+			"source_name": source_name if source in SOURCE_TYPES else None,
 			"token": secrets.token_urlsafe(24),
 			"all_pages": cint(all_pages),
 			"pages": frappe.as_json(frappe.parse_json(pages) or []),
@@ -93,7 +148,7 @@ def list_shares(project):
 	rows = frappe.get_all(
 		"EMC Planner Share",
 		filters={"project": project, "kind": "Public link"},
-		fields=["name", "token", "all_pages", "pages", "expires_on", "revoked", "owner", "creation"],
+		fields=["name", "token", "source", "source_name", "all_pages", "pages", "expires_on", "revoked", "owner", "creation"],
 		order_by="creation desc",
 		limit=100,
 	)
@@ -120,7 +175,7 @@ def get_shared(t):
 	share = frappe.db.get_value(
 		"EMC Planner Share",
 		{"token": t, "kind": "Public link"},
-		["project", "pages", "all_pages", "expires_on", "revoked"],
+		["project", "pages", "all_pages", "expires_on", "revoked", "source", "source_name", "owner"],
 		as_dict=True,
 	)
 	if not share or share.revoked:
@@ -128,45 +183,158 @@ def get_shared(t):
 	if share.expires_on and str(share.expires_on) < nowdate():
 		return {"error": _("This link has expired.")}
 	project_name = escape_html(frappe.db.get_value("Project", share.project, "project_name") or share.project)
+	expires_on = str(share.expires_on) if share.expires_on else None
+	if share.source in SOURCE_TYPES:
+		try:
+			with _as_user(share.owner):
+				part = _source_data(share.project, share.source, share.source_name)
+		except (frappe.PermissionError, frappe.DoesNotExistError, frappe.ValidationError):
+			return {"error": _("This link is no longer active.")}
+		return {"project_name": project_name, "project": share.project, "source_name": share.source_name, "expires_on": expires_on, "kind": share.source, **part}
 	nav, sections = _structure(_pages(share.project, share.pages, share.all_pages))
-	return {
-		"project_name": project_name,
-		"expires_on": str(share.expires_on) if share.expires_on else None,
-		"nav": nav,
-		"sections": sections,
-	}
+	return {"project_name": project_name, "expires_on": expires_on, "kind": "Page", "nav": nav, "sections": sections}
+
+
+PRINT_DOCTYPES = {"Page": "EMC Planner Page", **SOURCE_TYPES}
+# these layouts print as they look; the others print as a table
+LAYOUT_FORMATS = {"Calendar": "Planner Calendar", "Gantt": "Planner Gantt"}
+PRINT_BODY = re.compile(r"<body[^>]*>(.*)</body>", re.S | re.I)
+
+
+def print_table(doc):
+	"""What a view or datasheet prints: columns, and rows of text under their group's label ("" without groups).
+	A type's view has no project of its own: the planner names it."""
+	project = doc.flags.planner_project or doc.project
+	if not project:
+		return {"columns": [], "groups": []}
+	part = _doc_data(project, doc)
+	groups = [
+		{"label": label, "rows": [[_text(row.get(c["key"])) for c in part["columns"]] for row in rows]}
+		for label, rows in groupby(part["rows"], key=lambda row: row.get("_group", ""))
+	]
+	total = sum(c.get("width", 0) for c in part["columns"])
+	columns = [{"label": c["label"], "width": round(100 * c["width"] / total, 1) if total else None} for c in part["columns"]]
+	return {"columns": columns, "groups": groups}
+
+
+def _on_screen(doc, view_config):
+	"""The view as it is on the user's screen, saved or not. Only in memory."""
+	config = frappe.parse_json(view_config)
+	if not isinstance(config, dict) or not isinstance(config.get("display") or {}, dict):
+		frappe.throw(_("The view's settings are not valid."))
+	validate_filters(config.get("filters") or [])
+	validate_group_by(config.get("group_by"))
+	validate_order_by(config.get("order_by"))
+	screen = config.get("screen") or {}
+	if not isinstance(screen, dict) or not isinstance(screen.get("collapsed") or [], list):
+		frappe.throw(_("The view's settings are not valid."))
+	doc.update({key: config.get(key) for key in ("layout", "group_by", "order_by")})
+	# JSON fields hold text: a letterhead reads the whole document and refuses a list
+	doc.update({key: frappe.as_json(config.get(key) or empty) for key, empty in (("filters", []), ("display", {}))})
+	doc.flags.planner_screen = {"date": getdate(screen["date"]) if screen.get("date") else None, "collapsed": screen.get("collapsed")}
+
+
+def _print_docs(project, pages, all_pages, source, source_name, view_config=None):
+	"""The documents to print, in page order. Refuses what belongs to another project."""
+	check_project(project, "read")
+	if source in SOURCE_TYPES:
+		_source_data(project, source, source_name)
+		names = [source_name]
+	else:
+		names = [p.name for p in _pages(project, pages, all_pages)]
+		if not names:
+			frappe.throw(_("Choose at least one page."))
+	docs = [frappe.get_doc(PRINT_DOCTYPES.get(source, "EMC Planner Page"), name) for name in names]
+	for doc in docs:
+		doc.flags.planner_project = project
+	if source == "View" and view_config:
+		_on_screen(docs[0], view_config)
+	return docs
+
+
+def _render(doc, print_format, letterhead, as_pdf=False):
+	# the engine is never named here: the format or the site's Print Settings choose it
+	return frappe.get_print(
+		doc.doctype,
+		doc.name,
+		print_format or None,
+		doc=doc,
+		as_pdf=as_pdf,
+		letterhead=letterhead or None,
+		no_letterhead=0 if letterhead else 1,
+	)
 
 
 @frappe.whitelist()
-def export_pdf(project, pages=None, all_pages=0):
-	"""A PDF of the chosen pages, for clients. Recorded as a share, without an expiry."""
+def print_options(project, source="Page", layout=None):
+	"""The print formats and letterheads the preview offers, with the ones to start on."""
 	check_project(project, "read")
-	from frappe.utils.pdf import get_pdf
+	doctype = PRINT_DOCTYPES.get(source, "EMC Planner Page")
+	company = frappe.db.get_value("Project", project, "company")
+	letterheads = frappe.get_all("Letter Head", filters={"disabled": 0}, fields=["name", "is_default"], order_by="name asc")
+	names = [row.name for row in letterheads]
+	of_company = company and frappe.db.get_value("Company", company, "default_letter_head")
+	default = next((row.name for row in letterheads if row.is_default), "")
+	formats = frappe.get_all("Print Format", filters={"doc_type": doctype, "disabled": 0, "raw_printing": 0}, pluck="name", order_by="name asc")
+	drawn = LAYOUT_FORMATS.get(layout) if source == "View" else None
+	return {
+		"formats": [*formats, "Standard"],
+		"format": drawn if drawn in formats else frappe.get_meta(doctype).default_print_format or "Standard",
+		"letterheads": names,
+		"letterhead": of_company if of_company in names else default,
+		"doctype": doctype,
+		"can_design": bool(frappe.has_permission("Print Format", "write")),
+	}
 
-	chosen = _pages(project, pages, all_pages)
-	if not chosen:
-		frappe.throw(_("Choose at least one page."))
-	project_name = frappe.db.get_value("Project", project, "project_name") or project
-	frappe.get_doc(
-		{
-			"doctype": "EMC Planner Share",
-			"project": project,
-			"kind": "PDF",
-			"token": secrets.token_urlsafe(24),
-			"all_pages": cint(all_pages),
-			"pages": frappe.as_json([p.name for p in chosen]),
-		}
-	).insert()
-	_nav, sections = _structure(chosen)
-	body = "".join(f'<section class="page"><h1>{s["icon"]} {s["title"]}</h1>{s["body"]}</section>' for s in sections)
-	html = (
-		'<html><head><meta charset="utf-8"><style>'
-		"body{font-family:Inter,Arial,sans-serif;color:#171717;font-size:12pt;line-height:1.5}"
-		".page{page-break-after:always}.page:last-child{page-break-after:auto}"
-		"h1{font-size:20pt;margin:0 0 12pt}table{border-collapse:collapse;width:100%}"
-		"td,th{border:1px solid #d4d4d4;padding:4pt 6pt;text-align:left}"
-		"</style></head><body>" + f"<p>{escape_html(project_name)}</p>" + body + "</body></html>"
+
+@frappe.whitelist(methods=["POST"])
+def print_preview(project, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
+	"""One HTML document with every chosen page, to show in the planner or print from the browser. Needs no PDF engine."""
+	docs = _print_docs(project, pages, all_pages, source, source_name, view_config)
+	first, *rest = [_render(doc, print_format, letterhead) for doc in docs]
+	# every page uses the same format, so the first one's styles cover them all
+	bodies = "".join(
+		f'<div style="break-before: page">{found.group(1) if (found := PRINT_BODY.search(html)) else html}</div>' for html in rest
 	)
+	head, end, tail = first.rpartition("</body>")
+	return head + bodies + end + tail if end else first + bodies
+
+
+@frappe.whitelist(methods=["POST"])
+def export_pdf(project, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
+	"""A PDF of the chosen pages, or of one view or datasheet as it is now, for clients. Recorded as a share, without an expiry."""
+	docs = _print_docs(project, pages, all_pages, source, source_name, view_config)
+	try:
+		files = [_render(doc, print_format, letterhead, as_pdf=True) for doc in docs]
+	except (frappe.PermissionError, frappe.DoesNotExistError):
+		raise
+	except Exception:
+		# a missing engine or library differs per server: keep the detail for the admin, tell the user what still works
+		frappe.log_error("Planner PDF export failed", defer_insert=True)
+		frappe.clear_messages()
+		frappe.throw(
+			_("This site could not make the PDF. Use Print and choose Save as PDF instead. The details are in the Error Log."),
+			title=_("PDF not available"),
+		)
+	record = (
+		{"source": source, "source_name": source_name, "pages": "[]", "all_pages": 0}
+		if source in SOURCE_TYPES
+		else {"source": "Page", "pages": frappe.as_json([doc.name for doc in docs]), "all_pages": cint(all_pages)}
+	)
+	frappe.get_doc({"doctype": "EMC Planner Share", "project": project, "kind": "PDF", "token": secrets.token_urlsafe(24), **record}).insert()
+	project_name = frappe.db.get_value("Project", project, "project_name") or project
 	frappe.local.response.filename = f"{frappe.scrub(project_name) or 'pages'}.pdf"
-	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.filecontent = _merge_pdfs(files)
 	frappe.local.response.type = "download"
+
+
+def _merge_pdfs(files):
+	if len(files) == 1:
+		return files[0]
+	from pypdf import PdfWriter  # comes with Frappe
+
+	writer, out = PdfWriter(), BytesIO()
+	for content in files:
+		writer.append(BytesIO(content))
+	writer.write(out)
+	return out.getvalue()

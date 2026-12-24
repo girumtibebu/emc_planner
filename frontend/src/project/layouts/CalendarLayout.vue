@@ -11,7 +11,7 @@
       :on-dbl-click="({ calendarEvent }) => open(calendarEvent)"
       :on-cell-click="ctx.can.write ? createAt : () => {}"
       @update="moved"
-      @range-change="({ view }) => view !== MODE[mode] && emit('display', { cal_mode: view.toLowerCase() })"
+      @range-change="rangeChanged"
     />
   </div>
 </template>
@@ -44,6 +44,14 @@ const config = computed(() => ({
   weekends: ['saturday', 'sunday'],
   noBorder: true,
 }))
+
+// the first day showing, for the print: it is not part of the saved view
+let shownFrom = null
+function rangeChanged({ view, startDate }) {
+  shownFrom = startDate
+  if (view !== MODE[mode.value]) emit('display', { cal_mode: view.toLowerCase() })
+}
+defineExpose({ onScreen: () => ({ date: shownFrom }) })
 
 const pad = (n) => String(n).padStart(2, '0')
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`

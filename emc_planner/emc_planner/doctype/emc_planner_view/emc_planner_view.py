@@ -17,6 +17,25 @@ class EMCPlannerView(Document):
 		validate_order_by(self.order_by)
 		check_lock(self)
 
+	def before_print(self, settings=None):
+		from emc_planner.planner.share import print_table
+
+		self.print_table = print_table(self)
+
+	def print_calendar(self):
+		"""For print formats: the view as a calendar, on the date that was on screen."""
+		from emc_planner.planner.view_charts import calendar
+
+		project = self.flags.planner_project or self.project
+		return calendar(project, self, (self.flags.planner_screen or {}).get("date")) if project else None
+
+	def print_gantt(self):
+		"""For print formats: the view as a Gantt chart, with the lanes that were closed on screen closed."""
+		from emc_planner.planner.view_charts import gantt
+
+		project = self.flags.planner_project or self.project
+		return gantt(project, self, (self.flags.planner_screen or {}).get("collapsed")) if project else None
+
 	def on_trash(self):
 		if self.is_locked and not can_lock(self):
 			frappe.throw(_("This view is locked. Only its owner can delete it."))

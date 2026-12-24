@@ -12,7 +12,7 @@
           </div>
         </section>
 
-        <section class="flex flex-col gap-3 border-t border-outline-gray-1 pt-4">
+        <section v-if="isPage" class="flex flex-col gap-3 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Pages to share</div>
           <Checkbox v-model="allPages" label="All pages" />
           <div v-if="!allPages" class="grid max-h-40 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto">
@@ -28,7 +28,7 @@
 
         <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Public</div>
-          <p class="text-sm text-ink-gray-6">Anyone with the link can read these pages, without signing in, until it expires.</p>
+          <p class="text-sm text-ink-gray-6">{{ publicText }}</p>
           <div class="flex items-end gap-2">
             <TextInput v-model="days" type="number" size="sm" placeholder="Days" class="w-28" />
             <span class="pb-1.5 text-sm text-ink-gray-6">days</span>
@@ -44,14 +44,15 @@
 
         <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Export</div>
-          <p class="text-sm text-ink-gray-6">A PDF of the pages chosen above. It has no expiry.</p>
+          <p class="text-sm text-ink-gray-6">{{ exportText }}</p>
           <div>
-            <Button icon-left="lucide-file-down" label="Export PDF" @click="exportPdf" />
+            <Button icon-left="lucide-printer" label="Print or export PDF" @click="openPrint" />
           </div>
         </section>
       </div>
     </template>
   </Dialog>
+  <PrintDialog v-model="printOpen" :source="source" :source-name="sourceName" :pages="chosenPages()" :view="view" />
 </template>
 
 <script setup>
@@ -59,8 +60,15 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Button, Checkbox, Dialog, TextInput, toast } from 'frappe-ui'
 import { api } from '../api'
 import { ctx, fail } from '../store'
+import PrintDialog from './PrintDialog.vue'
 
-const props = defineProps({ modelValue: Boolean })
+const props = defineProps({
+  modelValue: Boolean,
+  source: { type: String, default: 'Page' },
+  sourceName: { type: String, default: '' },
+  // View only: its layout, filters, grouping and columns as they are on screen, saved or not
+  view: { type: Function, default: null },
+})
 const emit = defineEmits(['update:modelValue'])
 
 const allPages = ref(true)
@@ -68,8 +76,21 @@ const picked = reactive([])
 const days = ref('30')
 const links = ref([])
 const busy = ref(false)
+const printOpen = ref(false)
 
 const teamUrl = computed(() => window.location.href.split('?')[0])
+const isPage = computed(() => props.source === 'Page')
+const noun = computed(() => (props.source === 'View' ? 'view' : 'datasheet'))
+const publicText = computed(() =>
+  isPage.value
+    ? 'Anyone with the link can read these pages, without signing in, until it expires.'
+    : `Anyone with the link can open this ${noun.value} without signing in, until it expires. Visitors can sort, filter and group it. They cannot change anything.`,
+)
+const exportText = computed(() =>
+  isPage.value
+    ? 'Preview the pages chosen above, pick a print format, then print or download a PDF.'
+    : `Preview this ${noun.value} as it is now, pick a print format, then print or download a PDF.`,
+)
 const absolute = (url) => `${window.location.origin}${url}`
 
 function togglePage(name, on) {
@@ -115,7 +136,7 @@ async function createPublic() {
   if (!allPages.value && !picked.length) return toast.error('Choose the pages to share')
   busy.value = true
   try {
-    const made = await api.createShare(ctx.project.name, 'Public link', JSON.stringify(chosenPages()), allPages.value, n)
+    const made = await api.createShare(ctx.project.name, 'Public link', JSON.stringify(chosenPages()), allPages.value, n, props.source, props.sourceName)
     await copy(absolute(made.url))
     await loadLinks()
   } catch (err) {
@@ -134,13 +155,9 @@ async function revoke(link) {
   }
 }
 
-function exportPdf() {
+function openPrint() {
   if (!allPages.value && !picked.length) return toast.error('Choose the pages to export')
-  const params = new URLSearchParams({
-    project: ctx.project.name,
-    pages: JSON.stringify(chosenPages()),
-    all_pages: allPages.value ? 1 : 0,
-  })
-  Object.assign(document.createElement('a'), { href: `/api/method/emc_planner.planner.share.export_pdf?${params}` }).click()
+  emit('update:modelValue', false)
+  printOpen.value = true
 }
 </script>

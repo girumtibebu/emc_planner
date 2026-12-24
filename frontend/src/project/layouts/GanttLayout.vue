@@ -212,6 +212,8 @@ const groupLabel = computed(() => (props.groupBy === 'none' ? 'Tasks' : `Lanes b
 const collapsed = reactive(new Set())
 const toggle = (key) => (collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key))
 const groups = computed(() => [...groupItems(props.items, g.value.keyOf, g.value.keys()).entries()])
+// closed lanes, for the print: they are not part of the saved view
+defineExpose({ onScreen: () => ({ collapsed: [...collapsed] }) })
 const allCollapsed = computed(() => groups.value.length > 0 && groups.value.every(([k]) => collapsed.has(k)))
 function toggleAll() {
   if (allCollapsed.value) collapsed.clear()

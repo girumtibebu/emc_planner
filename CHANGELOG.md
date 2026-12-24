@@ -2,6 +2,28 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.2.0
+
+Print preview and PDF for the project planner, and sharing for views and datasheets. Every site needs a `bench migrate`.
+
+### Added
+
+- Print preview inside the planner, with a print format picker, a letterhead picker, Print and Download PDF.
+- Five standard print formats: Planner Page, Planner Datasheet, Planner View, Planner Calendar and Planner Gantt.
+- Views print as they are on screen, saved or not. Table views keep their columns, widths, grouping and filters. Calendar and Gantt views print as a calendar and a Gantt chart.
+- Views and datasheets can be shared with a public link, as pages can.
+
+### Changed
+
+- PDFs use the PDF engine set in Frappe. The app needs no PDF engine or library of its own.
+- The Commercial Planner page tabs moved into the sidebar.
+
+### Fixed
+
+- The Print button on a planner page returned "Page not found".
+- PDF exports were not listed as shares.
+- Label rows in the cost grid.
+
 ## 2.1.0
 
 Division profit share, division RFQs and a per-line division share column.
