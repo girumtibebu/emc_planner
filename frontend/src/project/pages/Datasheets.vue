@@ -61,13 +61,13 @@
                   <thead>
                     <tr>
                       <th v-for="col in taskColumns" :key="col" class="border-b border-outline-gray-2 px-2 py-1.5 text-left font-medium text-ink-gray-6">
-                        {{ col.replace(/_/g, ' ') }}
+                        {{ TASK_LABELS[col] || col }}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(row, i) in taskRows" :key="i" class="hover:bg-surface-gray-1">
-                      <td v-for="col in taskColumns" :key="col" class="border-b border-outline-gray-1 px-2 py-1.5 text-ink-gray-8">{{ row[col] ?? '' }}</td>
+                      <td v-for="col in taskColumns" :key="col" class="border-b border-outline-gray-1 px-2 py-1.5 text-ink-gray-8">{{ taskCell(col, row[col]) }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -122,7 +122,8 @@ import ShareDialog from '../components/ShareDialog.vue'
 import { TableCellBackground } from '../editor/tableCells'
 import '../editor/wiki.css'
 import { api, tagList } from '../api'
-import { ctx, fail } from '../store'
+import { ctx, fail, groupIndex, memberName, stateIndex } from '../store'
+import { formatDate } from '../utils'
 
 // the same editor as a page: cell colours for tables, and Markdown in and out
 const EXTENSIONS = [TableCellBackground, Markdown]
@@ -142,6 +143,17 @@ const tableType = ref('')
 const scrollEl = ref(null)
 const canWrite = computed(() => ctx.can.write)
 const listTypeOptions = computed(() => listTypes.value.map((t) => ({ value: t.name, label: t.name })))
+
+// the names and the values as the task table shows them
+const TASK_LABELS = { subject: 'Title', type: 'Type', status: 'Status', priority: 'Priority', ep_state: 'State', ep_action_category: 'Category', assigned_to: 'People', exp_start_date: 'Start', exp_end_date: 'End' }
+function taskCell(col, value) {
+  if (!value) return ''
+  if (col === 'ep_state') return stateIndex.value[value]?.title || value
+  if (col === 'ep_action_category') return groupIndex.value[value]?.title || value
+  if (col === 'assigned_to') return memberName(value)
+  if (col === 'exp_start_date' || col === 'exp_end_date') return formatDate(value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+  return value
+}
 
 const link = (name) => ({ name: 'datasheets', params: { project: route.params.project, ...(name ? { name } : {}) } })
 // the table takes the datasheet as its owner: its lines are the datasheet's own

@@ -76,6 +76,7 @@ export const api = {
   draftPurchaseInvoice: (plan, purchaseOrder) => call(PREFIX + 'finance.draft_purchase_invoice', { plan, purchase_order: purchaseOrder }),
   draftAdvance: (plan, purchaseOrder) => call(PREFIX + 'finance.draft_advance', { plan, purchase_order: purchaseOrder }),
   approveInvoice: (plan, invoice) => call(PREFIX + 'finance.approve_invoice', { plan, invoice }),
+  approvePurchaseOrder: (plan, purchaseOrder) => call(PREFIX + 'finance.approve_purchase_order', { plan, purchase_order: purchaseOrder }),
   approvePayment: (plan, entry) => call(PREFIX + 'finance.approve_payment', { plan, entry }),
   registerPayment: (plan, invoice, amount, reference, postingDate) =>
     call(PREFIX + 'finance.register_payment', { plan, invoice, amount, reference, posting_date: postingDate }),
@@ -95,6 +96,7 @@ export const api = {
       order_by: 'name asc',
       limit_page_length: 500,
     }),
+  addRequested: (version, items, parentKey) => call(PREFIX + 'sourcing.add_requested', { version, items: JSON.stringify(items), parent_key: parentKey }),
   sendRfq: (version, rows, suppliers, message) =>
     call(PREFIX + 'sourcing.send_rfq', { version, rows: JSON.stringify(rows), suppliers: JSON.stringify(suppliers), message }),
   bidForm: (version, rfq, supplier, revise) => call(PREFIX + 'sourcing.bid_form', { version, rfq, supplier, revise: revise || null }),

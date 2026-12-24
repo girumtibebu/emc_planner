@@ -111,7 +111,7 @@
             >
               <span class="lucide-grip-vertical size-3.5" />
             </span>
-          <div v-if="canEdit && row.row_type !== 'Category'" class="row-menu mr-1 flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100" @mousedown.stop :class="{ '!opacity-100': hoverKey === row.row_key || active.key === row.row_key }">
+          <div v-if="(canEdit || canSpend) && row.row_type !== 'Category'" class="row-menu mr-1 flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100" @mousedown.stop :class="{ '!opacity-100': hoverKey === row.row_key || active.key === row.row_key }">
             <Dropdown :options="rowMenu(row)" placement="right">
               <button class="flex h-6 w-6 items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-3" title="Row actions">
                 <Icon name="dots" :size="14" />
@@ -252,6 +252,8 @@ const hoverKey = ref(null)
 const filtering = computed(() => Boolean(props.search || props.costType))
 const focusName = computed(() => props.focus?.name)
 const canEdit = computed(() => Boolean(props.focus?.can_edit))
+/** Money is spent after the budget is agreed, so expenses are recorded on locked versions too. */
+const canSpend = computed(() => Boolean(props.ws.plan.project && props.ws.plan.can_write))
 
 /* ------------------------------------------------------------------ columns */
 const BANDS = {
@@ -1068,13 +1070,13 @@ function act(row, action) {
 
 function rowMenu(row) {
   const isCategory = row.row_type === 'Category'
+  const expense = { label: 'Record expense…', onClick: () => act(row, () => emit('expense', row)) }
+  if (!canEdit.value) return [expense]
   const items = [
     { label: 'Line details…', onClick: () => act(row, () => emit('details', row)) },
     { label: isCategory ? 'Add line inside' : 'Add line below', onClick: () => act(row, addLine) },
   ]
-  if (!isCategory && props.ws.plan.project && props.ws.plan.can_write) {
-    items.splice(1, 0, { label: 'Record expense…', onClick: () => act(row, () => emit('expense', row)) })
-  }
+  if (!isCategory && canSpend.value) items.splice(1, 0, expense)
   if (isCategory && !row.parent_key && anyValue(row, 'after_agreement') && !anyValue(row, 'variation_order') && props.ws.plan.can_write) {
     items.push({ label: 'Bill to client…', onClick: () => billToClient(row) })
   }

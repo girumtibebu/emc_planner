@@ -46,6 +46,51 @@ def invoice_of_term(order_name, term):
 	return None
 
 
+# ---------------------------------------------------- one order, billed once
+def billed_rows(order_name, skip=None):
+	"""What the live invoices of an order bill of it, draft or approved. `so_detail` is empty on a term's row."""
+	return frappe.db.sql(
+		"""select item.parent, item.so_detail, item.base_net_amount from `tabSales Invoice Item` item
+		join `tabSales Invoice` invoice on invoice.name = item.parent
+		where item.sales_order = %s and invoice.docstatus < 2 and invoice.is_return = 0 and invoice.name != %s""",
+		(order_name, skip or ""),
+		as_dict=True,
+	)
+
+
+def over_billed(order, rows):
+	"""True when terms and order lines together bill more than the order. ERPNext limits lines and `invoice_of_term`
+	limits terms, but neither sees the other."""
+	if len({bool(row.so_detail) for row in rows}) < 2:
+		return False
+	allowance = flt(frappe.db.get_single_value("Accounts Settings", "over_billing_allowance"))
+	return sum(flt(row.base_net_amount) for row in rows) > flt(order.base_net_total) * (1 + allowance / 100) + 1
+
+
+def refuse_double_billing(invoice, method=None):
+	"""Sales Invoice validate: a planned job's order is billed by its payment terms or by its lines, not by both."""
+	if invoice.is_return:
+		return
+	for name in {row.sales_order for row in invoice.items if row.sales_order}:
+		if not frappe.db.exists(PLAN, {"sales_order": name}):
+			continue
+		others = billed_rows(name, skip=invoice.name)
+		order = frappe.db.get_value("Sales Order", name, ["name", "base_net_total"], as_dict=True)
+		if over_billed(order, others + [row for row in invoice.items if row.sales_order == name]):
+			frappe.throw(
+				_("{0} would be invoiced twice. Its payment terms or lines are already on {1}. Delete the draft invoice you do not need, or change the amounts.").format(
+					name, ", ".join(sorted({row.parent for row in others}))
+				),
+				title=_("Order already invoiced"),
+			)
+
+
+def fits(order, term):
+	"""False when the order was billed by its lines and this term would go over it."""
+	net = flt(order.base_net_total) * flt(term.payment_amount) / (flt(order.grand_total) or 1)
+	return not over_billed(order, [*billed_rows(order.name), frappe._dict(so_detail=None, base_net_amount=net)])
+
+
 def invoice_due(plan_name):
 	"""Draft an invoice for every term due today or earlier that is not invoiced yet. Needs the Sales Order submitted."""
 	plan = frappe.get_doc(PLAN, plan_name)
@@ -55,10 +100,24 @@ def invoice_due(plan_name):
 	today = getdate(nowdate())
 	created = []
 	for term in terms(order.name):
-		if not term.due_date or getdate(term.due_date) > today or invoice_of_term(order.name, term):
+		if not term.due_date or getdate(term.due_date) > today or invoice_of_term(order.name, term) or not fits(order, term):
 			continue
 		created.append(make_invoice(plan, order, term, today).name)
 	return created
+
+
+def included_taxes(order):
+	"""The order's taxes for a term's invoice. The term's amount already holds them, so they are included in its rate:
+	the total stays the term's, and only the net part is income. Fixed charges and per-item tax rates do not fit one
+	line, so such an order's taxes become their real share of its net total."""
+	by_share = any(tax.charge_type == "Actual" for tax in order.taxes) or any(frappe.parse_json(item.item_tax_rate or "{}") for item in order.items)
+	rows = []
+	for tax in order.taxes:
+		row = {field: tax.get(field) for field in ("charge_type", "row_id", "account_head", "description", "cost_center", "rate")}
+		if by_share:
+			row.update(charge_type="On Net Total", row_id=None, rate=flt(tax.tax_amount_after_discount_amount) / flt(order.net_total) * 100)
+		rows.append({**row, "included_in_print_rate": 1})
+	return rows
 
 
 def make_invoice(plan, order, term, today):
@@ -76,6 +135,7 @@ def make_invoice(plan, order, term, today):
 			"due_date": due,
 			"project": plan.project,
 			"update_stock": 0,
+			"taxes": included_taxes(order),
 			"allocate_advances_automatically": 1,  # the order's approved advances are applied to the draft on save
 			"payment_schedule": [
 				{"payment_term": term.payment_term, "description": term.description or term.name, "due_date": due, "invoice_portion": 100, "payment_amount": flt(term.payment_amount)}

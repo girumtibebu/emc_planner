@@ -63,6 +63,7 @@
                   :label="col.label"
                   placeholder=""
                   time
+                  :day="groupBy === 'day' ? key : ''"
                   :min="dateBounds(item, ctx.project)[col.key === 'exp_start_date' ? 'start' : 'end'].min"
                   :max="dateBounds(item, ctx.project)[col.key === 'exp_start_date' ? 'start' : 'end'].max"
                   :disabled="!canWrite"
@@ -144,6 +145,7 @@ const emit = defineEmits(['open', 'save', 'created', 'select', 'display'])
 defineOptions({ inheritAttrs: false })
 
 const canWrite = computed(() => ctx.can.write)
+const phone = window.matchMedia('(max-width: 767px)').matches
 const show = (field) => props.cardFields.includes(field)
 
 // drag the empty parts sideways to scroll (ListView's own box scrolls)
@@ -160,8 +162,8 @@ const columns = computed(() => {
   if (show('id')) cols.push({ key: 'id', label: 'ID', width: 72 })
   cols.push({ key: 'subject', label: 'Title', width: 300 })
   if (show('state')) cols.push({ key: 'state', label: 'State', kind: 'chip', width: 140 })
-  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: 140 })
-  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: 140 })
+  if (show('time') || show('start_date')) cols.push({ key: 'exp_start_date', label: 'Start', kind: 'datetime', width: props.groupBy === 'day' ? 100 : 180 })
+  if (show('time') || show('due_date')) cols.push({ key: 'exp_end_date', label: 'End', kind: 'datetime', width: 180 })
   if (show('assignees')) cols.push({ key: 'assignees', label: 'People', kind: 'chip', width: 110 })
   if (show('priority')) cols.push({ key: 'priority', label: 'Priority', kind: 'chip', width: 120 })
   if (show('properties')) {
@@ -175,8 +177,9 @@ const columns = computed(() => {
     }
     cols.push(...byField.values())
   }
-  // the view's own order: columns it names first, in that order; new ones keep their place after
-  const order = props.display.col_order || []
+  // the view's own order: columns it names first, in that order; new ones keep their place after.
+  // a phone shows about two columns: by day, the time comes before the title
+  const order = props.display.col_order || (phone && props.groupBy === 'day' ? ['exp_start_date'] : [])
   const rank = (c) => (order.includes(c.key) ? order.indexOf(c.key) : order.length + cols.indexOf(c))
   const sorted = [...cols].sort((a, b) => rank(a) - rank(b))
   if (Object.keys(props.clashes).length) sorted.push({ key: '_clash', label: '', width: 24 })

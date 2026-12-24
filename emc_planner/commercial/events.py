@@ -21,6 +21,13 @@ def is_variation(doc):
 	return bool(doc.flags.cp_variation) or revisions.is_variation(doc.name)
 
 
+def sales_order_from_quotation(doc, method=None):
+	from emc_planner.commercial.services import quote_sync
+
+	guarded(lambda: quote_sync.carry_sections(doc))
+	guarded(lambda: quote_sync.carry_payment_terms(doc))
+
+
 def sales_order_created(doc, method=None):
 	if is_variation(doc):
 		return  # a variation of a won job: it belongs to that plan already
@@ -94,6 +101,14 @@ def cost_document_changed(doc, method=None):
 	from emc_planner.commercial.services import actuals
 
 	guarded(lambda: actuals.sync_for_document(doc))
+
+
+def task_changed(doc, method=None):
+	"""ERPNext completes a Project from its tasks without saving it, so the Project's own event never runs."""
+	from emc_planner.commercial.services import closing
+
+	if doc.project and doc.has_value_changed("status"):
+		guarded(lambda: closing.follow(doc.project))
 
 
 def supplier_quotation_validate(doc, method=None):

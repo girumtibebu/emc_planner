@@ -160,7 +160,8 @@ const ORDER = ['CRM Deal', 'Quotation', 'Sales Order', 'Material Request', 'Requ
 
 const groups = computed(() => {
   const byType = new Map()
-  for (const doc of documents.value) {
+  const above = new Set(links.value.map((row) => `${row.doctype} ${row.name}`)) // shown under "This plan follows"
+  for (const doc of documents.value.filter((doc) => !above.has(`${doc.doctype} ${doc.name}`))) {
     if (!byType.has(doc.doctype)) byType.set(doc.doctype, [])
     byType.get(doc.doctype).push(doc)
   }

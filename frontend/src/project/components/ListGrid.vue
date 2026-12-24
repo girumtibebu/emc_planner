@@ -124,14 +124,14 @@
           <tbody>
             <tr v-for="(line, r) in req.lines" :key="line.source" class="text-ink-gray-7">
               <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
-              <td class="row truncate px-2.5 text-ink-gray-8">
-                {{ line.item }}
+              <td class="row truncate !px-2.5 text-ink-gray-8">
+                <ItemName :code="line.item" :name="itemNames[line.item]" />
                 <span v-if="line.changed" class="ml-1 text-xs text-ink-amber-7" title="Changed since the warehouse last accepted this list">changed</span>
               </td>
               <td class="row px-2.5 text-center tabular-nums">{{ line.qty }}</td>
               <td class="row px-2.5 text-center">{{ line.unit }}</td>
-              <td class="row truncate px-2.5 text-ink-gray-6">{{ line.note }}</td>
-              <td v-for="c in sentExtra" :key="c.key" class="row truncate px-2.5" :class="c.align === 'right' && 'text-right tabular-nums'">{{ shown(c, line.extra[c.key]) }}</td>
+              <td class="row truncate !px-2.5 text-ink-gray-6">{{ line.note }}</td>
+              <td v-for="c in sentExtra" :key="c.key" class="row truncate !px-2.5" :class="c.align === 'right' && 'text-right tabular-nums'">{{ shown(c, line.extra[c.key]) }}</td>
               <td class="row" />
             </tr>
           </tbody>
@@ -144,13 +144,14 @@
 
 <script setup>
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import ItemName from './ItemName.vue'
 import ItemPicker from './ItemPicker.vue'
 import SalesOrderItemsDialog from './SalesOrderItemsDialog.vue'
 import { Badge, Button, Dropdown, toast } from 'frappe-ui'
 import { api } from '../api'
 import { confirmAction } from '../confirm'
 import { ctx, fail, memberName } from '../store'
-import { timeAgo } from '../utils'
+import { UNITS, timeAgo } from '../utils'
 import { dragScroll } from '../dragScroll'
 
 const scroller = ref(null)
@@ -160,14 +161,14 @@ onBeforeUnmount(() => stopDrag?.())
 
 const props = defineProps({ page: { type: Object, required: true } })
 
-const UNITS = ['pcs', 'sqm', 'm', 'pair', 'set', 'kit', 'lot']
 // where an item comes from: the tech team decides; only internal items go to the warehouse
 const SOURCES = ['Internal', 'Vendor', 'Purchase']
-const SOURCE_COLOR = { Vendor: 'text-ink-blue-3', Purchase: 'text-ink-amber-7' }
+const SOURCE_COLOR = { Vendor: 'text-ink-blue-9', Purchase: 'text-ink-amber-7' }
 const FIELDS = ['name', 'item', 'qty', 'unit', 'sourcing', 'note', 'extra', 'tech_modified', 'sort_order']
 
 // the items the list may use: those of its template's company (empty for a list with no company)
 const itemOptions = ref([])
+const itemNames = computed(() => Object.fromEntries(itemOptions.value.map((o) => [o.name, o.item_name])))
 const listCompany = ref(null)
 const ownerArg = computed(() => (props.page.datasheet ? { datasheet: props.page.name } : { page: props.page.name }))
 const salesOpen = ref(false)

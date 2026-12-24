@@ -14,6 +14,7 @@
           <slot name="sidebar" />
         </div>
         <div class="mt-auto flex flex-col gap-0.5 px-2 pb-2">
+          <ClosingPanel v-if="project" :project="project" :class="module === 'projects' && !collapsed && 'pl-3'" @changed="onClosed?.()" />
           <slot name="footer" />
         </div>
       </Sidebar>
@@ -66,6 +67,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Button, Dialog, Sidebar, SidebarHeader, call, useTheme } from 'frappe-ui'
 import { embedded, showOnDesk } from '../embed'
+import ClosingPanel from './ClosingPanel.vue'
 import SettingsDialog from '../commercial/components/SettingsDialog.vue'
 import { applyLayout, savedLayout } from './appearance'
 
@@ -74,6 +76,9 @@ import { applyLayout, savedLayout } from './appearance'
 const props = defineProps({
   title: { type: String, default: 'EMC Planner' },
   subtitle: { type: String, default: '' },
+  // the job on screen: shows its Closing row; onClosed runs after it is closed or reopened
+  project: { type: String, default: '' },
+  onClosed: { type: Function, default: null },
   logo: { type: String, default: '/assets/frappe/images/frappe-framework-logo.svg' },
   // 'sales' | 'projects' | 'home': the module on screen, so its entry in the Module menu is disabled
   module: { type: String, default: 'home' },

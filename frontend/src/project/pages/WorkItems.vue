@@ -7,10 +7,11 @@
         <span v-else :class="LAYOUT_ICON[config.layout]" class="size-4 text-ink-gray-6" />
         <h1 class="truncate text-base font-semibold text-ink-gray-9">{{ view?.title || typeName || 'Tasks' }}</h1>
         <Badge v-if="view?.is_locked" label="Locked" theme="gray" size="sm" />
-        <Badge v-if="dirty" label="Unsaved" theme="orange" size="sm" />
         <div class="ml-4 hidden md:block">
           <TabButtons v-model="config.layout" :buttons="LAYOUTS" />
         </div>
+        <!-- after the layout buttons, so they do not move under the pointer when it appears -->
+        <Badge v-if="dirty" label="Unsaved" theme="orange" size="sm" />
         <Button v-if="dirty && (!view || !canUpdateView)" size="sm" variant="solid" label="Save as view" @click="openSaveAs" />
         <div class="ml-auto flex items-center gap-2">
           <div class="hidden md:block"><PresenceBar :scope="presenceScope" /></div>
@@ -255,6 +256,12 @@ function applyView() {
   baseline = JSON.stringify(next)
 }
 watch([() => view.value?.name, typeName], applyView, { immediate: true })
+// a board shows work moving through its states; a saved view, or a grouping the user chose, is left as it is
+watch(() => config.layout, (layout, before) => {
+  if (view.value) return
+  if (layout === 'Kanban' && config.group_by === DEFAULT.group_by) config.group_by = 'state'
+  else if (before === 'Kanban' && config.group_by === 'state') config.group_by = DEFAULT.group_by
+})
 const dirty = computed(() => JSON.stringify(config) !== baseline)
 const presenceScope = computed(() => `view:${view.value?.name || 'all'}:${typeName.value}`)
 

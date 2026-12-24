@@ -2,6 +2,36 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.3.0
+
+Closing a job, a safer path from quotation to invoice, and one flow between the technical and the commercial planner. Every site needs a `bench migrate`. Release it with `emc_utils` 1.4.0 where that app is used.
+
+### Added
+
+- Closing: a job is Closed when the work and the money are done. The Closing panel shows what is left, and the Project list shows the stage.
+- Sourcing shows the items that the technical team marked as Vendor or Purchase and that are not on the cost plan. One button adds them.
+- Finance can approve a draft Purchase Order on the Finance page, with the same rights as in Desk.
+- The Job Margin report compares the planned and the actual margin of won jobs.
+- A department head can assign a member of the department in the task panel.
+- A daily job completes program rows, crew calls and trips when their day has passed.
+
+### Changed
+
+- Sections and payment terms of the quotation reach the Sales Order and the agreed budget.
+- A term invoice shows its VAT. The plan counts only the net amount as billed.
+- New jobs have one name in both planners: the quotation title and the customer.
+- New projects get no start or end date, so tasks can be planned before the event.
+- Kanban starts with states. Equipment lists show item names. The Schedule has a unit list.
+- Only the open page is ticked at first in the share window.
+
+### Fixed
+
+- A Sales Invoice that bills an order by its payment terms and again by its lines is refused.
+- Equipment lists of the Full event template did not show in the menu.
+- The Schedule message left out the title, the remarks and the note.
+- The run of show and the call sheet cut off the time.
+- Sub-tasks showed under "Blocked by", and documents showed two times.
+
 ## 2.2.1
 
 ### Fixed

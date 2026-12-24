@@ -96,8 +96,9 @@ def exchange_rate(from_currency, to_currency):
 def fiscal_years(plan):
 	from erpnext.accounts.utils import get_fiscal_year
 
-	start, end = frappe.db.get_value("Project", plan.project, ["expected_start_date", "expected_end_date"])
-	start = getdate(start or nowdate())
+	start, end, order = frappe.db.get_value("Project", plan.project, ["expected_start_date", "expected_end_date", "sales_order"])
+	delivery = order and frappe.db.get_value("Sales Order", order, "delivery_date")
+	start = getdate(start or delivery or nowdate())
 	end = max(getdate(end or start), start)
 	return get_fiscal_year(start, company=plan.company)[0], get_fiscal_year(end, company=plan.company)[0]
 

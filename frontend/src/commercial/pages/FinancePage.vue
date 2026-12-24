@@ -139,10 +139,13 @@
               <td class="px-3 py-2 text-right">{{ fmt.money(po.paid) }}</td>
               <td class="px-3 py-2 text-right">{{ fmt.money(po.advance_paid) }}</td>
               <td class="whitespace-nowrap px-3 py-2 text-right">
-                <Button size="sm" class="mr-1" :disabled="!open(po) || po.per_billed >= 100 || busy" @click="draft(() => api.draftPurchaseInvoice(planName, po.name), 'Purchase Invoice')">
-                  Draft invoice
-                </Button>
-                <Button size="sm" :disabled="!open(po) || busy" @click="draft(() => api.draftAdvance(planName, po.name), 'Payment Entry')">Advance</Button>
+                <Button v-if="po.can_approve" size="sm" variant="solid" :disabled="busy" title="Submits this Purchase Order" @click="approve({ doctype: 'Purchase Order', name: po.name })">Approve</Button>
+                <template v-else-if="!po.division">
+                  <Button size="sm" class="mr-1" :disabled="!open(po) || po.per_billed >= 100 || busy" @click="draft(() => api.draftPurchaseInvoice(planName, po.name), 'Purchase Invoice')">
+                    Draft invoice
+                  </Button>
+                  <Button size="sm" :disabled="!open(po) || busy" @click="draft(() => api.draftAdvance(planName, po.name), 'Payment Entry')">Advance</Button>
+                </template>
               </td>
             </tr>
             <tr v-if="po.invoices.length || po.payments.length" class="border-b border-outline-gray-1">
@@ -233,11 +236,12 @@ const statusTone = (term) => {
   return 'bg-surface-gray-2 text-ink-gray-7'
 }
 
-/** Finance approves a draft invoice or payment, which submits it in ERPNext. */
+/** Finance approves a draft invoice, payment or order, which submits it in ERPNext. */
 async function approve(doc) {
   busy.value = true
   try {
-    if (doc.doctype === 'Payment Entry') await api.approvePayment(planName, doc.name)
+    if (doc.doctype === 'Purchase Order') await api.approvePurchaseOrder(planName, doc.name)
+    else if (doc.doctype === 'Payment Entry') await api.approvePayment(planName, doc.name)
     else await api.approveInvoice(planName, doc.name)
     toast.success(`${doc.name} approved`)
     await refresh()

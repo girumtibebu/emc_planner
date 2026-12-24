@@ -26,6 +26,11 @@ def get_quotation_state(version):
 
 
 @frappe.whitelist(methods=["POST"])
+def add_requested(version, items, parent_key):
+	return respond(version, sourcing.add_requested(version, parse_list(items), parent_key))
+
+
+@frappe.whitelist(methods=["POST"])
 def send_rfq(version, rows, suppliers, message=None):
 	return respond(version, sourcing.send_rfq(version, parse_list(rows), parse_list(suppliers), message))
 

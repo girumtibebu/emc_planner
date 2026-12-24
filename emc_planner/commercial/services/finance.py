@@ -5,6 +5,7 @@ finance reviews and submits them in Desk. Everything here is read from ERPNext, 
 
 import frappe
 from frappe import _
+from frappe.model.workflow import get_workflow_name
 from frappe.utils import flt, nowdate
 
 PLAN = "Commercial Planner"
@@ -95,6 +96,9 @@ def draft_sales_invoice(plan_name, sales_order):
 
 # ------------------------------------------------------------------ suppliers
 def purchasing(plan):
+	from emc_planner.commercial.services import sourcing
+
+	internal = sourcing.divisions()
 	rows = []
 	for name in purchase_orders(plan):
 		po = frappe.db.get_value(
@@ -105,6 +109,8 @@ def purchasing(plan):
 		)
 		if not po:
 			continue
+		po.division = po.supplier in internal
+		po.can_approve = po.docstatus == 0 and not get_workflow_name("Purchase Order")  # a workflow approves it in Desk
 		invoices = frappe.db.sql(
 			"""select distinct pi.name, pi.status, pi.docstatus, pi.grand_total, pi.outstanding_amount
 			from `tabPurchase Invoice Item` item join `tabPurchase Invoice` pi on pi.name = item.parent
@@ -133,7 +139,30 @@ def require_plan_order(plan_name, purchase_order):
 		frappe.throw(_("{0} is not an order of {1}").format(purchase_order, plan.name))
 	if frappe.db.get_value("Purchase Order", purchase_order, "docstatus") != 1:
 		frappe.throw(_("Submit {0} first").format(purchase_order))
+	from emc_planner.commercial.services import sourcing
+
+	supplier = frappe.db.get_value("Purchase Order", purchase_order, "supplier")
+	if supplier in sourcing.divisions():
+		frappe.throw(_("{0} is a division: use Settle division work on the Sourcing page, not an invoice or a payment").format(supplier))
 	return plan
+
+
+def approve_purchase_order(plan_name, purchase_order):
+	"""Finance approval of a draft Purchase Order: submits it."""
+	if purchase_order not in purchase_orders(frappe.get_doc(PLAN, plan_name)):
+		frappe.throw(_("{0} is not an order of {1}").format(purchase_order, plan_name))
+	po = frappe.get_doc("Purchase Order", purchase_order)
+	if po.docstatus != 0:
+		frappe.throw(_("{0} is already approved").format(purchase_order))
+	if get_workflow_name("Purchase Order"):
+		frappe.throw(_("{0} is approved through its workflow in Desk").format(purchase_order))
+	po.check_permission("submit")
+	parents = frappe.get_all("Commercial Planner Item", {"purchase_order": purchase_order, "parenttype": VERSION}, pluck="parent")
+	versions = frappe.get_all(VERSION, {"name": ["in", parents]}, ["is_revision", "revision_status"]) if parents else []
+	if versions and all(version.is_revision and version.revision_status != "Approved" for version in versions):
+		frappe.throw(_("{0} comes from a change request that is not approved yet").format(purchase_order))
+	po.submit()
+	return purchase_order
 
 
 def draft_purchase_invoice(plan_name, purchase_order):
@@ -179,7 +208,7 @@ def record_expense(version_name, row_key, amount, description, posting_date=None
 	account = budget.expense_account(row.item_code, plan.company)
 	if not account or not company.default_cash_account:
 		frappe.throw(_("Set the Default Expense Account and Default Cash Account on company {0}").format(company.name))
-	choices = (row.cost_center, sourcing.settings().get("lead_cost_center"), company.cost_center)
+	choices = (row.cost_center, sourcing.job_cost_center(plan, sourcing.settings()), company.cost_center)
 	center = next((c for c in choices if c and frappe.get_cached_value("Cost Center", c, "company") == company.name), None)
 	note = (description or "").strip() or row.description
 	entry = frappe.get_doc(

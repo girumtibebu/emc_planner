@@ -25,11 +25,11 @@
     </Row>
 
     <Row v-if="show('assignees')" label="Assignees" :vertical="vertical">
-      <Picker :model-value="item.assignees" :options="memberOptions" multiple label="Members" @change="(v) => save({ assignees: v })">
+      <Picker :model-value="item.assignees" :options="assignable" multiple label="Members" @change="(v) => save({ assignees: v })">
         <template #default="{ toggle }">
-          <button class="chip" :disabled="!canWrite" :aria-label="item.assignees.length ? `Assigned to ${item.assignees.join(', ')}` : 'Assign'" @click.stop="toggle">
+          <button class="chip max-w-full" :disabled="!canWrite || !assignable.length" :aria-label="item.assignees.length ? `Assigned to ${item.assignees.map(memberName).join(', ')}` : 'Assign'" @click.stop="toggle">
             <Avatars :users="item.assignees" placeholder />
-            <span v-if="vertical && !item.assignees.length" class="text-ink-gray-5">Unassigned</span>
+            <span v-if="vertical" class="truncate" :class="!item.assignees.length && 'text-ink-gray-5'">{{ item.assignees.map(memberName).join(', ') || 'Unassigned' }}</span>
           </button>
         </template>
         <template #option="{ option }"><Avatar :label="option.label" :image="option.image" size="xs" /></template>
@@ -122,7 +122,7 @@ import LabelEditor from './LabelEditor.vue'
 import Picker from './Picker.vue'
 import PropertyFields from './PropertyFields.vue'
 import StateIcon from './StateIcon.vue'
-import { createCategory, ctx, groupIndex, stateIndex, stateOf, typeIndex } from '../store'
+import { createCategory, ctx, groupIndex, memberName, stateIndex, stateOf, typeIndex } from '../store'
 import { PRIORITIES, PRIORITY_COLOR, PRIORITY_ICON, dateBounds, isOverdue } from '../utils'
 import PriorityIcon from './PriorityIcon.vue'
 
@@ -131,6 +131,7 @@ const props = defineProps({
   fields: { type: Array, default: () => ['state', 'priority', 'assignees', 'due_date'] },
   vertical: { type: Boolean, default: false },
   labels: { type: Boolean, default: false },
+  can: { type: Object, default: null }, // the user's rights on this one task; without it, their rights on the project
 })
 const emit = defineEmits(['save'])
 
@@ -147,7 +148,7 @@ const Row = defineComponent({
   },
 })
 
-const canWrite = computed(() => ctx.can.write)
+const canWrite = computed(() => (props.can ? props.can.write : ctx.can.write))
 const state = computed(() => stateOf(props.item))
 const show = (field) => props.vertical || props.fields.includes(field)
 const save = (data) => emit('save', data)
@@ -156,6 +157,8 @@ const bounds = computed(() => dateBounds(props.item, ctx.project))
 const stateOptions = computed(() => ctx.states.map((s) => ({ value: s.name, label: s.title })))
 const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: p, iconClass: `${PRIORITY_ICON[p]} ${PRIORITY_COLOR[p]}` }))
 const memberOptions = computed(() => ctx.members.map((m) => ({ value: m.name, label: m.full_name || m.name, image: m.user_image })))
+// a department user on one team's tasks: only its head assigns, and only the team's members
+const assignable = computed(() => (props.can?.assign ? memberOptions.value.filter((m) => props.can.assign.includes(m.value)) : memberOptions.value))
 const typeOptions = computed(() => ctx.types.map((t) => ({ value: t.name, label: t.name, iconClass: t.ep_icon || 'lucide-square-check', color: t.ep_color })))
 const departmentOptions = computed(() => ctx.departments.map((d) => ({ value: d, label: d })))
 const groupOptions = computed(() => ctx.groups.map((g) => ({ value: g.name, label: g.title, iconClass: 'lucide-boxes', color: g.color })))

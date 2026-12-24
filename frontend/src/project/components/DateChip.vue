@@ -31,7 +31,7 @@
 <script setup>
 import { Button, DatePicker, DateTimePicker } from 'frappe-ui'
 import { computed } from 'vue'
-import { toDate, withDay } from '../utils'
+import { dayKey, toDate, withDay } from '../utils'
 
 const props = defineProps({
   value: { type: String, default: null },
@@ -41,6 +41,7 @@ const props = defineProps({
   overdue: Boolean,
   disabled: Boolean,
   time: Boolean, // also pick the time of day
+  day: { type: String, default: '' }, // the day already shown around it (YYYY-MM-DD): only the time is written
   min: { type: String, default: undefined }, // first day that can be picked (YYYY-MM-DD)
   max: { type: String, default: undefined }, // last day that can be picked
 })
@@ -54,6 +55,7 @@ const text = computed(() => {
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'
   const day = d.toLocaleDateString(undefined, opts)
   const hhmm = String(props.value).slice(11, 16)
+  if (props.time && props.day === dayKey(props.value) && hhmm && hhmm !== '00:00') return hhmm
   return props.time && hhmm && hhmm !== '00:00' ? `${day}, ${hhmm}` : day
 })
 

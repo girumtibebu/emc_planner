@@ -227,6 +227,7 @@ def load_sales_order_items(page=None, datasheet=None, items=None):
 @frappe.whitelist(methods=["POST"])
 def create_project(data, template=None, parts=None):
 	"""Create a project from a saved board (template), from a list of parts, or blank."""
+	from emc_planner.commercial.services.job import order_cost_center
 	from emc_planner.planner import boards
 
 	frappe.has_permission("Project", "create", throw=True)
@@ -248,6 +249,7 @@ def create_project(data, template=None, parts=None):
 			"expected_end_date": data.get("expected_end_date") or None,
 			"customer": data.get("customer") or (frappe.db.get_value("Sales Order", sales_order, "customer") if sales_order else None),
 			"sales_order": sales_order,
+			"cost_center": order_cost_center(frappe.get_doc("Sales Order", sales_order)) if sales_order else None,
 			"company": frappe.db.get_value("Sales Order", sales_order, "company") if sales_order else (frappe.db.get_value("EMC Planner Template", template, "project_company") if template else None),
 			"ep_location": (data.get("location") or "").strip() or None,
 		}

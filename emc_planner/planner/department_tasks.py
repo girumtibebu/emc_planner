@@ -10,6 +10,7 @@ Completed when the work was done through the department's own channels.
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import _add as add_assignment  # internal add: the caller's rights are checked by require_head
+from frappe.desk.form.assign_to import _remove as remove_assignment
 
 from emc_planner.planner import access
 from emc_planner.planner.notify import project_url
@@ -103,6 +104,21 @@ def assign_task(task, user):
 	if user != frappe.session.user:
 		notify_user(user, doc, _("Task assigned to you: {0}").format(doc.subject or doc.name))
 	return {"task": doc.name, "assigned": user}
+
+
+def assignable(task):
+	"""The people the signed-in user may give this department task to: its members for the head, nobody for others."""
+	return department_members(task.department) if is_head(task.department) else []
+
+
+def set_assignees(task, users):
+	"""The task's assignee field, changed by the department head."""
+	require_head(task.name)
+	current = set(frappe.parse_json(task.get("_assign") or "[]") or [])
+	for user in set(users or []) - current:
+		assign_task(task.name, user)
+	for user in current - set(users or []):
+		remove_assignment("Task", task.name, user, ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])

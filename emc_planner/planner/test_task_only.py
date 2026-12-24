@@ -103,6 +103,8 @@ class TestTaskOnly(IntegrationTestCase):
 
 
 class TestMyTasks(TestTaskOnly):
+	_integration_test_case_class_setup_done = None  # inherited, it skips Frappe's rollback and the test data stays
+
 	def test_my_tasks_holds_only_the_users_tasks(self):
 		from emc_planner.planner import my_tasks
 

@@ -2,7 +2,7 @@
 raise Purchase Orders from the Sales Order, and settle internal division work with a Journal Entry.
 
 Accounting model: one company; divisions are plain Supplier records mapped to cost centers in
-Commercial Planner Settings. The client is invoiced gross on the lead cost center. A division PO
+Commercial Planner Settings. The client is invoiced gross on the Project's cost center. A division PO
 never becomes a Purchase Invoice: it is closed and a cost-center Journal Entry moves the charge."""
 
 import frappe
@@ -31,9 +31,14 @@ def divisions(conf=None):
 	return {row.supplier: row.cost_center for row in (conf or settings()).divisions}
 
 
-def cost_center_for(supplier, conf=None):
-	conf = conf or settings()
-	return divisions(conf).get(supplier) or conf.lead_cost_center
+def cost_center_for(supplier, conf, job_center):
+	"""A division's work is bought on its own cost center, everything else on the job's."""
+	return divisions(conf).get(supplier) or job_center
+
+
+def job_cost_center(plan, conf):
+	"""Where the job's sale and its costs land: the Project's cost center, or the lead one if it has none."""
+	return (plan.project and frappe.db.get_value("Project", plan.project, "cost_center")) or conf.lead_cost_center
 
 
 def cost_lines(version, row_keys=None):
@@ -89,6 +94,7 @@ def get_sourcing(version_name):
 	version, plan = load(version_name)
 	conf = settings()
 	internal = divisions(conf)
+	job_center = job_cost_center(plan, conf)
 	view = tree.Tree(version)
 	rfq_of = rfq_parents(version)
 	rows = []
@@ -97,7 +103,7 @@ def get_sourcing(version_name):
 		data["rfqs"] = sorted({rfq_of[item] for item in rfq_items_of(row) if item in rfq_of})
 		data["depth"] = view.depth(row.row_key) - 1
 		data["internal"] = bool(row.supplier and row.supplier in internal)
-		data["planned_cost_center"] = row.cost_center or (cost_center_for(row.supplier, conf) if row.row_type == tree.COST_ITEM else None)
+		data["planned_cost_center"] = row.cost_center or (cost_center_for(row.supplier, conf, job_center) if row.row_type == tree.COST_ITEM else None)
 		rows.append(data)
 	return {
 		"version": version.name,
@@ -121,11 +127,61 @@ def get_sourcing(version_name):
 		},
 		"divisions": [{"division": d.division_name, "supplier": d.supplier, "cost_center": d.cost_center} for d in conf.divisions],
 		"rows": rows,
+		"requested": requested(plan, version),
 		"quotes": quotes_by_row(version),
 		"bidders": bidders(sorted(set(rfq_of.values()))),
 		"purchase_orders": purchase_orders(rows),
-		"cost_centers": cost_center_summary(version, rows, conf),
+		"cost_centers": cost_center_summary(version, rows, conf, job_center),
 	}
+
+
+def requested(plan, version):
+	"""What the technical team marked Vendor or Purchase and the cost plan does not hold yet: one row for each item,
+	with the quantity still missing. An item is found on a cost line by its code or by its name."""
+	if not plan.project:
+		return []
+	lines = frappe.get_all(
+		"EMC Planner List Line",
+		{"project": plan.project, "sourcing": ["in", ["Vendor", "Purchase"]], "item": ["is", "set"]},
+		["item", "qty", "unit", "sourcing", "note"],
+		order_by="creation asc",
+	)
+	items = {row.name: row for row in frappe.get_all("Item", {"name": ["in", list({line.item for line in lines})]}, ["name", "item_name", "stock_uom"])} if lines else {}
+	rows = {}
+	for line in lines:
+		row = rows.setdefault(line.item, frappe._dict(key=line.item, qty=0, unit=line.unit, sourcing=line.sourcing, notes=[]))
+		row.qty += flt(line.qty)
+		if line.note and line.note not in row.notes:
+			row.notes.append(line.note)
+	costs = cost_lines(version)
+	out = []
+	for row in rows.values():
+		item = items.get(row.key)
+		row.item_code, row.uom, row.description = (item.name, item.stock_uom, item.item_name) if item else (None, None, row.key)
+		names = {row.key.strip().lower(), row.description.strip().lower()}
+		row.qty -= sum(flt(cost.qty) for cost in costs if cost.item_code == row.key or (cost.description or "").strip().lower() in names)
+		if row.qty > 0:
+			out.append(row)
+	return out
+
+
+def add_requested(version_name, keys, parent_key):
+	"""Put requested items on the cost plan as lines to quote, inside the chosen client line."""
+	from emc_planner.commercial.api import planning as planning_api
+
+	version, plan = load(version_name, write=True)
+	picked = [row for row in requested(plan, version) if row.key in keys]
+	if not picked:
+		frappe.throw(_("These items are already on the cost plan"))
+	ops = []
+	for row in picked:
+		# unit_cost 0: the price comes from the suppliers' bids. Something bought is paid once, not for each day.
+		values = {"description": row.description, "item_code": row.item_code, "qty": row.qty, "uom": row.uom, "notes": "\n".join(row.notes), "pricing_basis": "Requirement", "unit_cost": 0}
+		if row.sourcing == "Purchase":
+			values["days"] = 1
+		ops.append({"op": "add", "parent_key": parent_key, "values": values})
+	planning_api.apply_ops(version_name, ops)
+	return {"added": [row.description for row in picked]}
 
 
 def rfq_items_of(row):
@@ -295,16 +351,17 @@ def check_bid(name, rfq, supplier):
 		frappe.throw(_("{0} is not {1}'s bid on {2}").format(name, supplier, rfq))
 
 
-def cost_center_summary(version, rows, conf):
-	"""Planned P&L per cost center: lead earns the client price and carries every cost;
+def cost_center_summary(version, rows, conf, lead):
+	"""Planned P&L per cost center: lead (the job's cost center) earns the client price and carries every cost;
 	each division earns its lines' cost as internal income (its own spend is outside the plan)."""
-	lead = conf.lead_cost_center
 	total_cost = sum(flt(row["cost_amount"]) for row in rows if row["row_type"] == tree.COST_ITEM)
 	summary = [{"cost_center": lead, "kind": "Lead", "revenue": flt(version.total_selling), "cost": total_cost}]
 	internal = divisions(conf)
 	for supplier, center in internal.items():
 		income = sum(flt(row["cost_amount"]) for row in rows if row["row_type"] == tree.COST_ITEM and row["supplier"] == supplier)
-		if income:
+		if income and center == lead:  # the division's own job: its income and charge meet on one cost center
+			summary[0]["revenue"] += income
+		elif income:
 			summary.append({"cost_center": center, "kind": "Division", "revenue": income, "cost": 0})
 	return summary
 
@@ -545,7 +602,7 @@ def create_purchase_orders(version_name, submit=False, quiet=False, supplier=Non
 		check_distinct_items(rows, conf, _("Purchase Order"))
 	created = []
 	for supplier, rows in by_supplier.items():
-		center = cost_center_for(supplier, conf)
+		center = cost_center_for(supplier, conf, job_cost_center(plan, conf))
 		po = frappe.get_doc(
 			{
 				"doctype": "Purchase Order",
@@ -624,6 +681,8 @@ def settle_internal(version_name):
 		if po.docstatus != 1:
 			waiting.append(po_name)
 			continue
+		if flt(po.per_billed):  # its Purchase Invoice posted the cost: settling would post it again
+			frappe.throw(_("{0} already has a Purchase Invoice. Cancel that invoice, then settle the division work").format(po_name))
 		je = settlement_entry(po, plan, conf, internal[po.supplier])
 		update_status("Closed", po.name)
 		for row in rows:
@@ -645,7 +704,7 @@ def settlement_entry(po, plan, conf, division_center):
 			"user_remark": _("Internal transfer for {0} ({1}), plan {2}").format(po.name, po.supplier, plan.name),
 			"accounts": [
 				{"account": conf.internal_charge_account, "debit_in_account_currency": amount,
-				 "cost_center": conf.lead_cost_center, "project": plan.project},
+				 "cost_center": job_cost_center(plan, conf), "project": plan.project},
 				{"account": conf.internal_income_account, "credit_in_account_currency": amount,
 				 "cost_center": division_center, "project": plan.project},
 			],

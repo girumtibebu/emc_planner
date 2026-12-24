@@ -5,6 +5,26 @@ CUSTOM_FIELDS = {
     # Project — Event Details tab (visible only when department == Events - EMC)
     # ------------------------------------------------------------------
     "Project": [
+        # Closing: Status is the delivered work, these two add the money (commercial/services/closing.py)
+        {
+            "fieldname": "ep_closing_status",
+            "fieldtype": "Select",
+            "label": "Closing Status",
+            "options": "\nSettling\nReady to close\nClosed",
+            "insert_after": "status",
+            "read_only": 1,
+            "no_copy": 1,
+            "in_standard_filter": 1,
+        },
+        {
+            "fieldname": "ep_closing_progress",
+            "fieldtype": "Data",
+            "label": "Closing Checks",
+            "insert_after": "ep_closing_status",
+            "read_only": 1,
+            "no_copy": 1,
+            "depends_on": "ep_closing_progress",
+        },
         {
             "fieldname": "ep_event_details_tab",
             "fieldtype": "Tab Break",

@@ -7,6 +7,7 @@
       :disabled="disabled"
       :placeholder="placeholder"
       class="cell !pr-6"
+      :class="named && 'text-transparent'"
       autocomplete="off"
       @input="onInput($event.target.value)"
       @focus="show"
@@ -14,6 +15,8 @@
       @keydown="onKey"
       @blur="onBlur"
     />
+    <!-- the code is the value; until the cell is edited it reads as the item's name -->
+    <ItemName v-if="named" :code="text" :name="named" class="pointer-events-none absolute left-3 right-7" style="max-width: none" />
     <!-- tells you this field picks from a list -->
     <span v-if="!disabled" class="pointer-events-none absolute right-2 size-3.5 text-ink-gray-6" :class="open ? 'lucide-chevron-up' : 'lucide-chevron-down'" />
     <!-- the list sits on the page, not in the grid, so the grid's scroll area cannot cut it off -->
@@ -51,7 +54,8 @@
 
 <script setup>
 // An item cell: type to filter the company's items, pick from the dropdown, or keep typing a value.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import ItemName from './ItemName.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({
@@ -76,6 +80,9 @@ watch(
   () => text.value,
   () => (active.value = 0),
 )
+
+const attrs = useAttrs()
+const named = computed(() => (props.disabled || attrs.readonly ? props.options.find((o) => o.name === text.value && o.item_name !== o.name)?.item_name : '') || '')
 
 const matches = computed(() => {
   if (!props.options.length) return []

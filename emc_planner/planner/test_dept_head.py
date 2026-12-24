@@ -65,6 +65,26 @@ class TestDepartmentHead(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			department_tasks.assign_task(self.task, self.outsider)
 
+	def test_the_task_panel_lets_only_the_head_assign(self):
+		from emc_planner.planner import api
+
+		row = frappe.db.get_value("EMC Planner Job Access", {"parent": self.project, "user": self.head})
+		frappe.db.set_value("EMC Planner Job Access", row, "level", "View")  # the head opens this team's tasks only
+		frappe.get_doc({"doctype": "EMC Planner Job Access", "parent": self.project, "parenttype": "Project", "parentfield": "ep_access", "access_type": "User", "user": self.member, "level": "View"}).db_insert()
+		frappe.get_doc("User", self.member).add_roles(job_access.ROLE)
+		works_in = patch.object(job_access, "user_departments", side_effect=lambda user: {STUDIO} if user == self.head else set())
+		works_in.start()
+		self.addCleanup(works_in.stop)
+		self.as_user(self.head)
+		self.assertEqual(sorted(api.get_item(self.task)["can"]["assign"]), sorted([self.head, self.member]))
+		self.assertEqual(api.update_item(self.task, {"assignees": [self.member]})["assignees"], [self.member])
+		self.assertRaises(frappe.ValidationError, api.update_item, self.task, {"assignees": [self.outsider]})
+		self.as_user(self.member)  # assigned, so the task opens for them
+		self.assertEqual(api.get_item(self.task)["can"]["assign"], [])
+		self.assertRaises(frappe.PermissionError, api.update_item, self.task, {"assignees": []})
+		self.as_user(self.head)
+		self.assertEqual(api.update_item(self.task, {"assignees": []})["assignees"], [])
+
 	def test_member_cannot_assign_or_complete(self):
 		self.as_user(self.member)
 		with self.assertRaises(frappe.PermissionError):

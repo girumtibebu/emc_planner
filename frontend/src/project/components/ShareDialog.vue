@@ -66,12 +66,13 @@ const props = defineProps({
   modelValue: Boolean,
   source: { type: String, default: 'Page' },
   sourceName: { type: String, default: '' },
+  page: { type: String, default: '' }, // the open page: the only one ticked at first
   // View only: its layout, filters, grouping and columns as they are on screen, saved or not
   view: { type: Function, default: null },
 })
 const emit = defineEmits(['update:modelValue'])
 
-const allPages = ref(true)
+const allPages = ref(false)
 const picked = reactive([])
 const days = ref('30')
 const links = ref([])
@@ -115,8 +116,8 @@ watch(
   () => props.modelValue,
   (open) => {
     if (!open) return
-    allPages.value = true
-    picked.splice(0)
+    allPages.value = !isPage.value // a view or datasheet has no pages to choose
+    picked.splice(0, picked.length, ...(props.page ? [props.page] : []))
     loadLinks()
   },
 )

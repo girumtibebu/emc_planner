@@ -168,8 +168,9 @@ def unsent_changes(doc):
 
 
 def header(project):
-	p = frappe.db.get_value("Project", project, ["project_name", "customer", "ep_location", "expected_start_date", "expected_end_date"], as_dict=True)
-	return {"title": p.project_name, "customer": p.customer, "location": p.ep_location, "start_date": p.expected_start_date, "end_date": p.expected_end_date}
+	p = frappe.db.get_value("Project", project, ["project_name", "customer", "ep_location", "expected_start_date", "expected_end_date", "sales_order"], as_dict=True)
+	delivery = p.sales_order and frappe.db.get_value("Sales Order", p.sales_order, "delivery_date")
+	return {"title": p.project_name, "customer": p.customer, "location": p.ep_location, "start_date": p.expected_start_date or delivery or None, "end_date": p.expected_end_date}
 
 
 def on_page_deleted(page):

@@ -2,22 +2,20 @@
 
 A Frappe CRM Deal that leaves its first (Open) status opens the job: a Bid Project (briefs, tasks and pages
 for the technical inputs live there) and its plan (costing). The Quotation and Sales Order made from the
-Deal join that same plan and Project, so nothing is typed twice. A lost Deal cancels both. The Project and
-its plan keep one status: closing, cancelling or reopening either side does the same to the other."""
+Deal join that same plan and Project, so nothing is typed twice. A lost Deal cancels both, and cancelling either
+side cancels the other. A Completed Project is delivered work; its plan stays open until the job is closed (closing.py)."""
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_link_to_form
 
+from emc_planner.commercial.events import guarded
+from emc_planner.commercial.services import closing
 from emc_planner.commercial.services import version as version_service
 
 PLAN = "Commercial Planner"
 DEAL = "CRM Deal"
 BID_TYPE = "Bid"
 WON_TYPE = "External"  # ERPNext's own project type for client work
-PLAN_STATUS = {"Open": "Open", "Completed": "Closed", "Cancelled": "Cancelled"}  # Project -> plan
-PROJECT_STATUS = {plan: project for project, plan in PLAN_STATUS.items()}  # plan "On Hold" has no Project twin
-OPEN_RENTAL = ("Booked", "Checked out")
 
 
 # ------------------------------------------------------------------ the Deal side
@@ -53,25 +51,24 @@ def create_planner(quotation):
 			plan = version_service.create_plan_from_quotation(quotation.name)
 	else:
 		plan = version_service.create_plan_from_quotation(quotation.name)
-		project = new_project(quotation)
+		project = new_project(quotation, plan)
 	if not frappe.db.get_value(PLAN, plan, "project"):
 		frappe.db.set_value(PLAN, plan, "project", project, update_modified=False)
 		version_service.refresh_stage(plan)
 	return {"project": project, "plan": plan}
 
 
-def new_project(quotation):
+def new_project(quotation, plan):
 	"""A quotation with no CRM Deal: a Project for its customer. It joins the quotation's plan, not a new one."""
 	frappe.flags.in_job_planner = True  # project_created skips linking, so no second plan is made
 	try:
 		doc = frappe.get_doc(
 			{
 				"doctype": "Project",
-				"project_name": f"{quotation.party_name or quotation.name} - {quotation.name}",
+				"project_name": version_service.new_project_name(plan, quotation, quotation.party_name),
 				"project_type": bid_type(),
 				"company": quotation.company,
 				"customer": quotation.party_name if quotation.quotation_to == "Customer" else None,
-				"expected_end_date": quotation.valid_till,
 			}
 		).insert(ignore_permissions=True)
 	finally:
@@ -102,7 +99,6 @@ def open_job(deal):
 			"company": job_company(),
 			"customer": deal.get("erpnext_customer") or None,
 			"crm_deal": deal.name,
-			"expected_end_date": deal.expected_closure_date,
 		}
 	).insert(ignore_permissions=True)  # its after_insert starts the plan (version.link_project)
 	plan = version_service.get_plan_for("Project", doc.name)
@@ -205,6 +201,16 @@ def new_quotation_values(plan):
 	return {key: value for key, value in values.items() if value}
 
 
+def order_cost_center(order):
+	"""The cost center a won order's Project starts with: its department's Payroll Cost Center. None when the
+	department has none, or has one its company cannot post to; the Project then keeps ERPNext's default."""
+	department = order.get("department")  # a site field, as payroll_cost_center is HRMS's: neither is on every site
+	if not department or not frappe.get_meta("Department").has_field("payroll_cost_center"):
+		return None
+	center = frappe.db.get_value("Department", department, "payroll_cost_center")
+	return center and frappe.db.get_value("Cost Center", {"name": center, "company": order.company, "is_group": 0, "disabled": 0}, "name")
+
+
 def adopt_bid_project(order):
 	"""A won Sales Order runs on the bid's Project instead of a new one. True when it did."""
 	plan = version_service.get_plan_for("Sales Order", order.name)
@@ -214,6 +220,7 @@ def adopt_bid_project(order):
 	doc = frappe.get_doc("Project", project)
 	doc.sales_order = order.name
 	doc.customer = doc.customer or order.customer
+	doc.cost_center = doc.cost_center or order_cost_center(order)  # never over a user's choice
 	if doc.project_type == BID_TYPE:
 		doc.project_type = project_type(WON_TYPE)
 	doc.save(ignore_permissions=True)
@@ -232,66 +239,82 @@ def set_project_status(project, status, note):
 
 
 def project_changed(project, method=None):
-	"""Project on_update: its plan takes the same status."""
-	target = PLAN_STATUS.get(project.status)
-	if not target or not project.has_value_changed("status"):
+	"""Project on_update: its plan is cancelled and reopened with it, and completed work starts settling."""
+	if not project.has_value_changed("status"):
 		return
 	plan = version_service.get_plan_for("Project", project.name)
-	if plan and frappe.db.get_value(PLAN, plan, "status") != target:
-		frappe.db.set_value(PLAN, plan, "status", target)
+	if plan:
+		was = frappe.db.get_value(PLAN, plan, "status")
+		stopped = ("Cancelled",) if project.get("ep_closing_status") == closing.CLOSED else ("Cancelled", "Closed")
+		if project.status != was and (project.status == "Cancelled" or (project.status == "Open" and was in stopped)):
+			frappe.db.set_value(PLAN, plan, "status", project.status)
+			frappe.get_doc(PLAN, plan).add_comment("Info", _("Project {0} set to {1}").format(project.name, project.status))
 		version_service.refresh_stage(plan)
-		frappe.get_doc(PLAN, plan).add_comment("Info", _("Project {0} set to {1}").format(project.name, project.status))
+	guarded(lambda: closing.follow(project.name))
 
 
 def plan_changed(plan, method=None):
-	"""Commercial Planner on_update: its Project takes the same status."""
-	target = PROJECT_STATUS.get(plan.status)
-	if target and plan.project and plan.has_value_changed("status"):
-		set_project_status(plan.project, target, _("Plan {0} set to {1}").format(plan.name, plan.status))
+	"""Commercial Planner on_update: its Project is cancelled and reopened with it. A job closes in one place only."""
+	if not plan.project or not plan.has_value_changed("status"):
+		return
+	status, stage = frappe.db.get_value("Project", plan.project, ["status", "ep_closing_status"])
+	if (plan.status == "Closed") != (stage == closing.CLOSED):
+		frappe.throw(_("Close or reopen this job from the closing panel of Project {0}").format(plan.project))
+	if plan.status == "Cancelled" or (plan.status == "Open" and status == "Cancelled"):
+		set_project_status(plan.project, plan.status, _("Plan {0} set to {1}").format(plan.name, plan.status))
 
 
 # --------------------------------------------------------------------- close job
 def blockers(project):
 	"""What still stops this job from closing, as readable lines (empty: ready to close)."""
-	plan = version_service.get_plan_for("Project", project)
-	problems = []
-	orders = set(frappe.get_all("Sales Order", {"project": project, "docstatus": 1}, pluck="name"))
-	if plan and frappe.db.get_value(PLAN, plan, "sales_order"):
-		orders.add(frappe.db.get_value(PLAN, plan, "sales_order"))
-	for order in sorted(orders):
-		billed, status = frappe.db.get_value("Sales Order", order, ["per_billed", "status"])
-		if flt(billed) < 100 and status not in ("Closed", "Completed"):
-			problems.append(_("Sales Order {0} is {1}% invoiced").format(link("Sales Order", order), flt(billed, 0)))
-	if plan:
-		from emc_planner.commercial.services import actuals
-
-		actuals.sync(plan)
-		for row in frappe.get_all(
-			"Commercial Planner Actual",
-			{"planning": plan, "basis": "Committed", "amount": [">", 0]},
-			["source_doctype", "source_name", "amount"],
-		):
-			problems.append(_("{0} {1} still has {2} not invoiced").format(_(row.source_doctype), link(row.source_doctype, row.source_name), flt(row.amount, 2)))
-	for sheet in frappe.get_all("Timesheet", {"parent_project": project, "docstatus": 0}, pluck="name"):
-		problems.append(_("Timesheet {0} is not submitted").format(link("Timesheet", sheet)))
-	if frappe.db.exists("DocType", "EMC Planner Page"):
-		for page in frappe.get_all("EMC Planner Page", {"project": project, "list_status": ["in", OPEN_RENTAL]}, ["name", "title", "list_status"]):
-			problems.append(_("Equipment list {0} is {1}, not returned").format(page.title, page.list_status.lower()))
-		if not frappe.db.exists("EMC Planner Page", {"project": project, "page_kind": "Debrief"}):
-			problems.append(_("No debrief page yet"))
-	return problems
+	return closing.open_lines(project)
 
 
-def close_job(project):
-	problems = blockers(project)
-	if problems:
+def close_job(project, reason=None):
+	"""Close the Project and its plan. With a reason, money still open does not stop it; unfinished work always does."""
+	require_closer()
+	reason = (reason or "").strip()
+	frappe.db.get_value("Project", project, "name", for_update=True)  # one close at a time
+	state = closing.get_state(project)
+	if state["stage"] in (closing.CLOSED, "Cancelled"):
+		frappe.throw(_("Project {0} is already {1}").format(project, _(state["stage"]).lower()))
+	problems = [closing.line(check) for check in state["checks"] if not check["done"]]
+	unfinished = any(check["key"] == "work" and not check["done"] for check in state["checks"])
+	if problems and (unfinished or not reason):
 		frappe.throw("<br>".join(problems), title=_("This job cannot close yet"))
-	set_project_status(project, "Completed", _("Job closed"))
-	return version_service.get_plan_for("Project", project)
+	set_project_status(project, "Completed", _("Work completed"))  # a project without tasks is completed by closing it
+	closing.store(project, closing.CLOSED, _("{0} of {1}").format(state["done"], state["total"]))
+	note = [_("Job closed")] + ([_("Reason: {0}").format(frappe.utils.escape_html(reason))] if reason else []) + problems
+	frappe.get_doc("Project", project).add_comment("Info", "<br>".join(note))
+	return set_plan_status(project, "Closed", _("Job closed"))
 
 
-def link(doctype, name):
-	return get_link_to_form(doctype, name)
+def reopen_job(project, reason):
+	require_closer()
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("A reason is required to reopen a job"))
+	if frappe.db.get_value("Project", project, "ep_closing_status", for_update=True) != closing.CLOSED:
+		frappe.throw(_("Project {0} is not closed").format(project))
+	closing.store(project, None, None)
+	closing.follow(project)
+	note = _("Job reopened: {0}").format(frappe.utils.escape_html(reason))
+	frappe.get_doc("Project", project).add_comment("Info", note)
+	return set_plan_status(project, "Open", note)
+
+
+def require_closer():
+	if not closing.can_close():
+		frappe.throw(_("Only an Accounts Manager can close or reopen a job"), frappe.PermissionError)
+
+
+def set_plan_status(project, status, note):
+	plan = version_service.get_plan_for("Project", project)
+	if plan and frappe.db.get_value(PLAN, plan, "status") != status:
+		frappe.db.set_value(PLAN, plan, "status", status)
+		version_service.refresh_stage(plan)
+		frappe.get_doc(PLAN, plan).add_comment("Info", note)
+	return plan
 
 
 # ------------------------------------------------------------------ setup

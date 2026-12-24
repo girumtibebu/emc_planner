@@ -33,6 +33,7 @@ doctype_js = {
     "Quotation": "public/commercial/js/quotation.js",
     "Sales Order": "public/commercial/js/sales_order.js",
 }
+doctype_list_js = {"Project": "public/commercial/js/project_list.js"}
 
 # Routes: the planner SPA (/project-planner/<project>/...) and the commercial planner (/commercial-planning/<plan>/...)
 # One page (www/emc_planner.html) serves the merged app: the dashboard, both planners and their URLs.
@@ -53,12 +54,16 @@ doc_events = {
         ],
         "before_insert": "emc_planner.planner.work_items.before_insert_task",
         "after_insert": ["emc_planner.planner.live.notify_change", "emc_planner.planner.department_tasks.on_task_insert"],
-        "on_update": ["emc_planner.planner.live.notify_change", "emc_planner.planner.department_tasks.on_task_update"],
+        "on_update": [
+            "emc_planner.planner.live.notify_change",
+            "emc_planner.planner.department_tasks.on_task_update",
+            "emc_planner.commercial.events.task_changed",
+        ],
         "on_trash": "emc_planner.planner.live.notify_change",
     },
     # Project: the planner's validation and the commercial plan follow the project
     "Project": {
-        "validate": "emc_planner.planner.work_items.validate_project",
+        "validate": ["emc_planner.planner.work_items.validate_project", "emc_planner.commercial.services.closing.keep_stage"],
         "after_insert": "emc_planner.commercial.events.project_created",
         "on_update": [
             "emc_planner.planner.notify.on_project_update",
@@ -80,6 +85,7 @@ doc_events = {
         "on_submit": "emc_planner.commercial.events.quotation_submitted",
     },
     "Sales Order": {
+        "before_insert": "emc_planner.commercial.events.sales_order_from_quotation",
         "after_insert": "emc_planner.commercial.events.sales_order_created",
         "on_update": "emc_planner.commercial.events.document_changed",
         "on_submit": "emc_planner.commercial.events.sales_order_submitted",
@@ -89,6 +95,7 @@ doc_events = {
     "Commercial Planner": {"on_update": "emc_planner.commercial.services.job.plan_changed"},
     "Document Template": {"after_insert": "emc_planner.commercial.services.quote_templates.saved"},
     "Supplier Quotation": {"validate": "emc_planner.commercial.events.supplier_quotation_validate"},
+    "Sales Invoice": {"validate": "emc_planner.commercial.services.billing_terms.refuse_double_billing"},
     # actual / committed cost of plans follows these documents
     "Purchase Order": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
     "Purchase Invoice": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
@@ -114,7 +121,15 @@ permission_query_conditions = {
 commercial_planner_actual_providers = []
 
 # Payment terms: invoice the terms that fall due (see commercial/services/billing_terms.py).
-scheduler_events = {"daily": ["emc_planner.commercial.services.billing_terms.invoice_due_all"]}
+# Past program rows, crew calls and trips are completed (see planner/lists.py), before the closing count.
+# Closing: refresh the count shown in the Project list (see commercial/services/closing.py).
+scheduler_events = {
+    "daily": [
+        "emc_planner.commercial.services.billing_terms.invoice_due_all",
+        "emc_planner.planner.lists.complete_past_rows",
+        "emc_planner.commercial.services.closing.refresh_all",
+    ]
+}
 
 # Fixtures: export print formats with the app
 fixtures = []

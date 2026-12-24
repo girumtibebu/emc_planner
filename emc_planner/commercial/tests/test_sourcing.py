@@ -3,8 +3,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
 from emc_planner.commercial.api import planning as planning_api
-from emc_planner.commercial.services import sourcing
-from emc_planner.commercial.tests.planner_setup import ensure_planner_settings
+from emc_planner.commercial.services import finance, sourcing
+from emc_planner.commercial.tests.planner_setup import ensure_cost_center, ensure_planner_settings
 from emc_planner.commercial.tests.test_conversions import sales_order_from
 from emc_planner.commercial.tests.test_finance import cost_lines, latest_version, make_supplier
 
@@ -119,6 +119,53 @@ class TestSourcing(IntegrationTestCase):
 		self.assertEqual([row["purchase_order"] for row in result["settled"]], [po])
 		self.assertEqual(frappe.db.get_value("Purchase Order", po, "status"), "Closed")
 		self.assertEqual(frappe.db.get_value("Journal Entry", result["settled"][0]["journal_entry"], "docstatus"), 1)
+
+	def settled_centers(self, project_center):
+		"""(charged, credited) cost centers of a settled division PO, after checking the Sourcing page plans the same."""
+		plan, _order, version = self.won_with_suppliers((DIVISION, DIVISION))
+		frappe.db.set_value("Project", frappe.db.get_value(PLAN, plan, "project"), "cost_center", project_center)
+		frappe.get_doc("Purchase Order", cost_lines(version)[0].purchase_order).submit()
+		entry = frappe.get_doc("Journal Entry", sourcing.settle_internal(version)["settled"][0]["journal_entry"])
+		charged = next(row.cost_center for row in entry.accounts if row.debit)
+		credited = next(row.cost_center for row in entry.accounts if row.credit)
+		planned = sourcing.get_sourcing(version)["cost_centers"]
+		self.assertEqual([row["cost_center"] for row in planned], list(dict.fromkeys([charged, credited])))
+		self.assertEqual(sum(row["revenue"] - row["cost"] for row in planned), 1800)  # the client price: moving work inside adds nothing
+		return charged, credited
+
+	def test_a_division_is_charged_to_the_projects_cost_center(self):
+		conf = frappe.get_single(SETTINGS)
+		division = sourcing.divisions(conf)[DIVISION]
+		job = ensure_cost_center("CP Test Job")
+		self.assertEqual(self.settled_centers(job), (job, division))
+		self.assertEqual(self.settled_centers(None), (conf.lead_cost_center, division))  # the project has none
+		self.assertEqual(self.settled_centers(division), (division, division))  # the division's own job
+
+	def test_outside_costs_land_on_the_projects_cost_center(self):
+		conf = frappe.get_single(SETTINGS)
+		job = ensure_cost_center("CP Test Job")
+		for project_center, expected in ((job, job), (None, conf.lead_cost_center)):
+			plan, _order, version = self.won_with_suppliers((self.supplier, DIVISION))
+			for row in cost_lines(version):  # drop the draft POs, to order again once the project has its cost center
+				frappe.delete_doc("Purchase Order", row.purchase_order, force=True)
+				sourcing.set_links(row, purchase_order=None, po_item=None, cost_center=None)
+			frappe.db.set_value("Project", frappe.db.get_value(PLAN, plan, "project"), "cost_center", project_center)
+			outside, division = cost_lines(version)
+			expense = finance.record_expense(version, outside.row_key, 50, "Taxi")  # before the line has a PO
+			self.assertEqual(set(frappe.get_all("Journal Entry Account", {"parent": expense}, pluck="cost_center")), {expected})
+			sourcing.create_purchase_orders(version)
+			outside, division = cost_lines(version)
+			self.assertEqual(frappe.db.get_value("Purchase Order Item", {"parent": outside.purchase_order}, "cost_center"), expected)
+			self.assertEqual(frappe.db.get_value("Purchase Order Item", {"parent": division.purchase_order}, "cost_center"), sourcing.divisions(conf)[DIVISION])
+
+	def test_purchase_orders_raised_on_submit_use_the_departments_cost_center(self):
+		if not (frappe.get_meta("Sales Order").has_field("department") and frappe.get_meta("Department").has_field("payroll_cost_center")):
+			self.skipTest("Needs a department on Sales Order and HRMS's Payroll Cost Center")
+		job = ensure_cost_center("CP Test Job")
+		_plan, order, version = self.won_with_suppliers((self.supplier, self.supplier), submit=False)
+		order.department = frappe.get_doc({"doctype": "Department", "department_name": "CP Test Job", "company": order.company, "payroll_cost_center": job}).insert().name
+		order.submit()  # makes the Project, then its draft POs
+		self.assertEqual(set(frappe.get_all("Purchase Order Item", {"parent": cost_lines(version)[0].purchase_order}, pluck="cost_center")), {job})
 
 	def test_cancelled_division_po_is_not_waiting_for_settlement(self):
 		_plan, _order, version = self.won_with_suppliers((DIVISION, DIVISION))

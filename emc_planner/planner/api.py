@@ -10,7 +10,7 @@ from frappe.query_builder.functions import Max
 from frappe.utils import cint
 
 from emc_planner.planner import access
-from emc_planner.planner import boards, parts
+from emc_planner.planner import boards, department_tasks, job_access, parts
 from emc_planner.planner.filters import sort_rows, to_list_filters, to_order_by, validate_order_by
 from emc_planner.planner.work_items import ensure_key, get_states, project_states, has_own_states
 
@@ -325,7 +325,9 @@ def update_item(name, data):
 		apply_changes(doc, fields)
 		doc.save()
 	if "assignees" in data:
-		sync_assignees(doc.reload() or doc, data["assignees"])
+		doc.reload()
+		# a department user on one team's tasks assigns only as its head, and only the team's members
+		(department_tasks.set_assignees if job_access.task_only(doc.project) else sync_assignees)(doc, data["assignees"])
 	if "labels" in data:
 		sync_labels(doc.reload() or doc, data["labels"])
 	return load_item(name)
@@ -374,7 +376,7 @@ def get_item(name):
 			order_by="creation asc",
 		),
 		"activity": activity(name),
-		"can": {"write": bool(doc.has_permission("write"))},
+		"can": {"write": bool(doc.has_permission("write")), "assign": department_tasks.assignable(doc) if job_access.task_only(doc.project) else None},
 	}
 
 

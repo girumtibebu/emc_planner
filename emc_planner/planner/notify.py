@@ -27,12 +27,16 @@ def build_text(project, note=None, headline=None):
 	out = [*title, "", f"Project: {doc.project_name}"]
 	if doc.get("ep_location"):
 		out.append(f"Location: {doc.ep_location}")
-	equipment = schedule.equipment_lines(doc)
+	# the title, remarks and note belong to the schedule: a status alert leaves them out
+	if headline and doc.get("ep_schedule_title"):
+		out.append(f"Title: {doc.ep_schedule_title}")
+	equipment = schedule.equipment_lines(doc, remarks=bool(headline))
 	if equipment:
 		out += ["", "ITEM DETAILS:", *equipment]
-	timeline = schedule.timeline_lines(doc)
+	timeline = schedule.timeline_lines(doc, remarks=bool(headline))
 	if timeline:
 		out += ["", "PROJECT TIMELINE:", *timeline]
+	note = note or (headline and doc.get("ep_additional_remarks"))
 	if note and note.strip():
 		out += ["", f"Note: {note.strip()}"]
 	out += ["", f"Open project: {project_url(project)}"]

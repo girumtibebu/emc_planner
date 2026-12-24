@@ -18,6 +18,32 @@
       </template>
     </div>
 
+    <!-- what the technical team asked to buy or hire and the cost plan does not hold yet: shown only while there is some -->
+    <div v-if="src?.requested.length" class="rounded-lg border border-outline-amber-2 bg-surface-amber-1 px-4 py-3 text-sm">
+      <p class="font-medium text-ink-gray-9">The technical team needs {{ src.requested.length }} item(s) that are not on the cost plan</p>
+      <ul class="mt-2 grid gap-1">
+        <li v-for="item in src.requested" :key="item.key">
+          <label class="flex items-baseline gap-2">
+            <input type="checkbox" :checked="!skipped.has(item.key)" @change="skipped = toggled(skipped, item.key)" />
+            <span class="text-ink-gray-9">{{ item.description }}</span>
+            <span class="whitespace-nowrap text-ink-gray-7">{{ item.qty }} {{ item.unit }} · {{ item.sourcing }}</span>
+            <span class="truncate text-ink-gray-6">{{ item.notes.join(' · ') }}</span>
+          </label>
+        </li>
+      </ul>
+      <div v-if="src.editable" class="mt-3 flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-2 text-ink-gray-7">
+          Add to
+          <select v-model="requestParent" class="cp-input w-64 max-w-full">
+            <option v-for="row in clientLines" :key="row.row_key" :value="row.row_key">{{ row.description }}</option>
+          </select>
+        </label>
+        <span class="order-last w-full text-ink-gray-6">Already planned under another name? Leave it out here, and set this item on that cost line.</span>
+        <Button :disabled="busy || !requestParent || !wanted.length" @click="act(() => api.addRequested(version, wanted, requestParent), (r) => `Added ${r.added.join(', ')}`)">Add to cost plan</Button>
+      </div>
+      <p v-else class="mt-2 text-ink-gray-7">This version is locked. Make a change request to add them.</p>
+    </div>
+
     <!-- the one thing to do next -->
     <div v-if="next" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-gray-2 bg-surface-base px-4 py-3">
       <p class="text-sm text-ink-gray-8">{{ next.text }}</p>
@@ -198,6 +224,14 @@ watch(ws, () => refresh())
 /* ---------------------------------------------------------------- stages */
 /** Only lines priced by Quote (RFQ) are sourced here; Manual and LTA lines are priced in the cost plan. */
 const lines = computed(() => (src.value?.rows || []).filter((row) => row.row_type === 'Cost Item' && row.pricing_basis === 'Requirement'))
+/** Items the technical team requested: all are ticked until the user leaves one out. */
+const skipped = ref(new Set())
+const wanted = computed(() => (src.value?.requested || []).map((item) => item.key).filter((key) => !skipped.value.has(key)))
+const clientLines = computed(() => (src.value?.rows || []).filter((row) => row.row_type === 'Category' && !row.parent_key))
+const requestParent = ref(null)
+watch(clientLines, (rows) => {
+  if (!rows.some((row) => row.row_key === requestParent.value)) requestParent.value = rows[0]?.row_key || null
+})
 /** The quote lines and the categories above them, in plan order. */
 const shown = computed(() => {
   const rows = src.value?.rows || []

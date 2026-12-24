@@ -65,6 +65,16 @@ class TestSchedule(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			schedule.send_schedule(self.project)
 
+	def test_the_message_has_the_title_remarks_and_note(self):
+		preview = self.save(note="Bring spare cables")["preview"]
+		self.assertIn("Title: Gala", preview)
+		self.assertIn("12:00 (Truss first)", preview)
+		self.assertIn("Stage truss 6m: 4 (Reserved)", preview)
+		self.assertIn("Note: Bring spare cables", preview)
+		alert = notify.build_text(self.project)  # a status change says none of it
+		for text in ("Gala", "Truss first", "Reserved", "spare cables"):
+			self.assertNotIn(text, alert)
+
 	def test_alert_follows_the_project_update_sample(self):
 		self.save(note="")
 		text = notify.refresh(self.project, headline="New Project Schedule")

@@ -35,6 +35,12 @@ def draft_purchase_invoice(plan, purchase_order):
 
 
 @frappe.whitelist(methods=["POST"])
+def approve_purchase_order(plan, purchase_order):
+	require_plan(plan, "write")
+	return finance.approve_purchase_order(plan, purchase_order)
+
+
+@frappe.whitelist(methods=["POST"])
 def draft_advance(plan, purchase_order):
 	require_plan(plan, "write")
 	return finance.draft_advance(plan, purchase_order)

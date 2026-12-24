@@ -75,21 +75,25 @@ def schedule_ics(project):
 	frappe.response["filecontent"] = "\r\n".join(lines) + "\r\n"
 
 
-def timeline_lines(doc):
-	"""PROJECT TIMELINE entries: activity type, then from and to."""
+def timeline_lines(doc, remarks=False):
+	"""PROJECT TIMELINE entries: activity type, then from and to, and the remark in a schedule message."""
 	return [
-		f"•  {row.event_activity}: {get_datetime(row.from_datetime):%d %b %Y, %H:%M} to {get_datetime(row.to_datetime):%d %b %Y, %H:%M}"
+		f"•  {row.event_activity}: {get_datetime(row.from_datetime):%d %b %Y, %H:%M} to {get_datetime(row.to_datetime):%d %b %Y, %H:%M}" + _remark(row, remarks)
 		for row in _complete(_time_sorted(doc.get(TIME_TABLE) or []))
 	]
 
 
-def equipment_lines(doc):
-	"""ITEM DETAILS entries: item, quantity and UOM."""
+def equipment_lines(doc, remarks=False):
+	"""ITEM DETAILS entries: item, quantity and UOM, and the remark in a schedule message."""
 	return [
-		f"•  {row.equipment_bundle}: {row.quantity or 0:g}" + (f" {row.uom}" if row.uom else "")
+		f"•  {row.equipment_bundle}: {row.quantity or 0:g}" + (f" {row.uom}" if row.uom else "") + _remark(row, remarks)
 		for row in doc.get(EQUIP_TABLE) or []
 		if (row.equipment_bundle or "").strip()
 	]
+
+
+def _remark(row, shown):
+	return f" ({row.remark.strip()})" if shown and (row.remark or "").strip() else ""
 
 
 def _payload(doc):

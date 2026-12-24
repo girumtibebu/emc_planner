@@ -1,6 +1,8 @@
 /** Small pure helpers shared by the layouts. */
 
 export const STATE_GROUPS = ['Backlog', 'Unstarted', 'Started', 'Completed', 'Cancelled']
+/** Units of an item: the options of `unit` on EMC Planner List Line. */
+export const UNITS = ['pcs', 'sqm', 'm', 'pair', 'set', 'kit', 'lot']
 export const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low']
 export const PRIORITY_ICON = {
   Urgent: 'lucide-circle-alert',

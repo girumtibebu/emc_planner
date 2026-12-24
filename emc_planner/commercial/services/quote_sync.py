@@ -73,6 +73,53 @@ def is_line_item(item):
 	return not item.get("is_section") and not item.get("is_alternative")
 
 
+def carry_sections(order):
+	"""ERPNext maps only rows with a quantity, so a Sales Order made from a Quotation loses its section rows. Put each
+	one back above the first ordered item of its section."""
+	if not frappe.get_meta("Sales Order Item").has_field("is_section") or any(item.is_section for item in order.items):
+		return
+	ordered = {item.quotation_item for item in order.items if item.get("quotation_item")}
+	titles = {}
+	for quotation in dict.fromkeys(item.prevdoc_docname for item in order.items if item.get("quotation_item")):
+		pending, passed = [], False  # passed: an item of the section was left out of the order
+		for row in frappe.get_all(ITEM, {"parent": quotation, "parenttype": "Quotation"}, ["name", "is_section", "section_title", "item_name"], order_by="idx asc"):
+			if row.is_section:
+				pending, passed = ([] if passed else pending) + [row.section_title or row.item_name], False
+			elif row.name in ordered:
+				titles[row.name], pending = pending, []
+			else:
+				passed = True
+	items = []
+	for item in list(order.items):
+		for title in titles.pop(item.get("quotation_item"), []):
+			items.append(order.append("items", {"is_section": 1, "section_title": title, "item_name": title, "description": title, "qty": 0, "rate": 0, "delivery_date": item.delivery_date}))
+		items.append(item)
+	order.items = items
+	for index, item in enumerate(items, start=1):
+		item.idx = index
+
+
+def carry_payment_terms(order):
+	"""ERPNext leaves the Quotation's payment terms behind unless "Automatically Fetch Payment Terms" is on. Take the
+	template, not its rows: ERPNext then counts the due dates from the order's date. Terms that the template alone
+	cannot rebuild are left to the user, who is told."""
+	from erpnext.controllers.accounts_controller import get_payment_terms
+
+	quotations = {item.prevdoc_docname for item in order.items if item.get("prevdoc_docname")}
+	if order.payment_terms_template or order.payment_schedule or len(quotations) != 1:
+		return
+	quotation = frappe.get_doc("Quotation", quotations.pop())
+	template = quotation.payment_terms_template
+	if not template and len(quotation.payment_schedule) < 2:
+		return  # no terms: the single row is ERPNext's own
+	terms = get_payment_terms(template, order.transaction_date) or []
+	same = [flt(term.invoice_portion) for term in terms] == [flt(row.invoice_portion) for row in quotation.payment_schedule]
+	if same and len({str(term.due_date) for term in terms}) == len(terms):  # ERPNext refuses two terms due on one day
+		order.payment_terms_template = template
+	else:
+		frappe.msgprint(_("Set the payment terms on this Sales Order: the terms of {0} were changed by hand").format(quotation.name), indicator="orange", alert=True)
+
+
 # ------------------------------------------------------------------ when sync runs
 def active_quotation(version):
 	"""The draft Quotation this version syncs with, or None."""

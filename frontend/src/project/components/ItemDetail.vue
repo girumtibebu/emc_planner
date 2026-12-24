@@ -69,7 +69,7 @@
           <div class="mb-1 flex items-center gap-2 text-sm font-medium text-ink-gray-7">
             <span class="lucide-git-branch size-4" /> Blocked by
           </div>
-          <div v-for="dep in item.depends_on" :key="dep" class="group flex h-8 items-center gap-2 rounded px-2 hover:bg-surface-gray-1">
+          <div v-for="dep in blockers" :key="dep" class="group flex h-8 items-center gap-2 rounded px-2 hover:bg-surface-gray-1">
             <StateIcon :state="stateOf(lookup(dep))" />
             <button class="min-w-0 flex-1 truncate text-left text-sm" @click="emit('navigate', dep)">
               {{ itemId(ctx.project, lookup(dep)) }} {{ lookup(dep).subject || dep }}
@@ -113,6 +113,7 @@
 
         <ItemProperties
           :item="item"
+          :can="data.can"
           class="mt-6 border-t border-outline-gray-1 pt-5"
           :class="mode !== 'peek' && 'md:hidden'"
           @save="save"
@@ -158,7 +159,7 @@
 
       <!-- wide page: properties in their own column -->
       <aside v-if="mode !== 'peek'" class="hidden shrink-0 border-l border-outline-gray-1 px-4 py-5 md:block md:w-80 md:overflow-y-auto">
-        <ItemProperties :item="item" @save="save" />
+        <ItemProperties :item="item" :can="data.can" @save="save" />
       </aside>
     </div>
     <SaveItemTemplateDialog v-model="saveTemplateOpen" :item="item" :sub-count="subCount" />
@@ -223,9 +224,11 @@ const timeline = computed(() => {
 const who = (event) => event.user_name || memberName(event.user)
 const exactTime = (value) => toDate(value)?.toLocaleString() || ''
 const doneSubs = computed(() => data.value.sub_items.filter((s) => s.status === 'Completed').length)
+// ERPNext lists a task's own sub-tasks here too; they have their own section above
+const blockers = computed(() => item.value.depends_on.filter((dep) => !data.value.sub_items.some((sub) => sub.name === dep)))
 const depOptions = computed(() =>
   props.items
-    .filter((i) => i.name !== item.value.name && !item.value.depends_on.includes(i.name))
+    .filter((i) => i.name !== item.value.name && i.parent_task !== item.value.name && !item.value.depends_on.includes(i.name))
     .map((i) => ({ value: i.name, label: `${itemId(ctx.project, i)} ${i.subject}` })),
 )
 const hasComment = computed(() => stripHtml(comment.value).trim().length > 0)

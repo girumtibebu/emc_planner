@@ -17,7 +17,7 @@
           <Dropdown v-if="ctx.can.write" :options="menu"><Button size="sm" variant="ghost" icon="lucide-ellipsis" /></Dropdown>
         </div>
       </header>
-      <ShareDialog v-model="shareOpen" />
+      <ShareDialog v-model="shareOpen" :page="page.name" />
       <PrintDialog v-model="printOpen" :pages="[page.name]" />
       <SavePageTemplateDialog v-model="pageTemplateOpen" :page="page" />
 

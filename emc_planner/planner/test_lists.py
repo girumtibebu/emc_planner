@@ -79,3 +79,26 @@ class TestLists(IntegrationTestCase):
 		task(self.first, "Crew Call", "08:00:00", "18:00:00", ["Administrator"])
 		mine = task(self.second, "Logistics", "09:00:00", "17:00:00", ["Administrator"])
 		self.assertNotIn(mine.name, clashes.get_clashes(self.second.name))
+
+
+class TestPastRows(IntegrationTestCase):
+	def test_only_last_weeks_program_crew_and_trips_are_completed(self):
+		from frappe.utils import add_days, today
+
+		project = frappe.get_doc({"doctype": "Project", "project_name": f"_Past rows {frappe.generate_hash(length=6)}"}).insert().name
+
+		def task(kind, days, **values):
+			day = add_days(today(), days)
+			return frappe.get_doc(
+				{"doctype": "Task", "subject": f"{kind} {days}", "project": project, "type": kind, "exp_start_date": f"{day} 08:00:00", "exp_end_date": f"{day} 09:00:00", **values}
+			).insert().name
+
+		past = [task(kind, -1) for kind in ("Run of Show", "Crew Call", "Logistics")]
+		waits_for = task("Action Plan", -1)
+		blocked = task("Run of Show", -1, depends_on=[{"task": waits_for}])
+		kept = [waits_for, blocked, task("Run of Show", 0), task("Crew Call", 3), task("Run of Show", -30)]
+		lists.complete_past_rows()
+		status = lambda names: {frappe.db.get_value("Task", name, "status") for name in names}
+		self.assertEqual(status(past), {"Completed"})
+		self.assertNotIn("Completed", status(kept))
+		self.assertEqual(frappe.db.get_value("Project", project, "status"), "Open")

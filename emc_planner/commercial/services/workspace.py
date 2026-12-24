@@ -271,6 +271,8 @@ def made_from(doctype, source, names):
 
 def plan_header(doc):
 	header = {field: doc.get(field) for field in PLAN_FIELDS}
+	if doc.project:  # one name in both planners, also after the Project is renamed
+		header["title"] = frappe.db.get_value("Project", doc.project, "project_name") or doc.title
 	header["can_write"] = bool(frappe.has_permission("Commercial Planner", "write", doc=doc))
 	header["linked"] = linked_documents(doc)
 	header["owner"] = doc.owner

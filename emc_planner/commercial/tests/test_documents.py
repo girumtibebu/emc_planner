@@ -2,13 +2,16 @@ import frappe
 from frappe.utils import add_days, nowdate
 
 from emc_planner.commercial.services import finance, workspace
-from emc_planner.commercial.tests.test_finance import TestFinance, make_item, make_supplier
+from emc_planner.commercial.tests import test_finance  # the module: importing the class would run its tests here again
+from emc_planner.commercial.tests.test_finance import make_item, make_supplier
 
 PLAN = "Commercial Planner"
 
 
-class TestDocuments(TestFinance):
+class TestDocuments(test_finance.TestFinance):
 	"""The Documents tab lists purchasing and money documents too, not only the ones that name the project."""
+
+	_integration_test_case_class_setup_done = None  # inherited, it skips Frappe's rollback and the test data stays
 
 	def test_purchases_invoices_and_payments_are_listed(self):
 		plan, order = self.won()
@@ -29,5 +32,5 @@ class TestDocuments(TestFinance):
 			self.assertIn(expected, listed)
 
 	# the inherited finance tests run in test_finance
-	for name in [n for n in dir(TestFinance) if n.startswith("test_")]:
+	for name in [n for n in dir(test_finance.TestFinance) if n.startswith("test_")]:
 		locals()[name] = None

@@ -5,6 +5,8 @@
       v-model:drawer-open="drawerOpen"
       :title="ctx.project?.project_name || route.params.project"
       :subtitle="subtitle"
+      :project="ctx.project?.name"
+      :on-closed="() => loadProject(route.params.project)"
       :logo="LOGO"
       module="projects"
       :sales-action="openCommercial"
@@ -420,11 +422,15 @@ const pageRow = (page, label, icon, emoji) => ({
   active: route.params.page === page.name,
 })
 
+// a template's equipment lists are pages, but they sit with the datasheets; other lists are documents
+const isTechList = (page) => page.page_kind === 'List' && page.list_type === 'Tech BOM'
+const techListRows = computed(() => byRank(ctx.pages.filter(isTechList)).map((p) => pageRow(p, p.title, pageKindIcon(p), p.icon)))
+
 /** Pages as a tree, siblings in the project's order, flattened with a depth for indentation. */
 const pageTree = computed(() => {
   const children = new Map()
   for (const page of byRank(ctx.pages)) {
-    if (page.page_kind === 'List' && page.list_type === 'Tech BOM') continue // Tech BOM has its own group; other lists are documents
+    if (isTechList(page)) continue // shown with the datasheets
     const key = page.parent_page || ''
     children.set(key, [...(children.get(key) || []), page])
   }
@@ -465,7 +471,7 @@ const datasheetRows = computed(() =>
     active: route.name === 'datasheets' && route.params.name === s.name,
   })),
 )
-const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: 'No datasheets yet', newDatasheet: true, rows: datasheetRows.value }))
+const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: 'No datasheets yet', newDatasheet: true, rows: [...techListRows.value, ...datasheetRows.value] }))
 
 // the Pages core group: every page, in the project's order (a page's category is a template setting, not a group)
 const pageSections = computed(() => [
@@ -479,7 +485,7 @@ const pageSections = computed(() => [
 ])
 const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets']
 
-// the four groups: task lists, views, documents (pages and spreadsheets), Tech BOM
+// the four groups: task lists, views, pages, datasheets (with the template's equipment lists)
 const sections = computed(() => [
   {
     key: 'lists',

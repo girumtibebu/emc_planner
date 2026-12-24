@@ -4,6 +4,7 @@
     :title="ws?.plan.title || 'Commercial planner'"
     :subtitle="['Commercial', ws?.plan.name].filter(Boolean).join(' · ')"
     :logo="LOGO"
+    :project="ws?.plan.project || ''"
     module="sales"
     :projects-action="openTechnical"
     :on-desk="goToDesk"

@@ -55,7 +55,7 @@ def create_plan_from_quotation(quotation_name):
 		plan = frappe.get_doc(
 			{
 				"doctype": PLAN,
-				"title": f"{quotation.customer_name or quotation.party_name} - {quotation.name}",
+				"title": job_name(quotation, quotation.customer_name or quotation.party_name),
 				"customer": quotation.party_name if quotation.quotation_to == "Customer" else None,
 				"company": quotation.company,
 				"currency": quotation.currency,
@@ -81,6 +81,22 @@ def create_plan_from_quotation(quotation_name):
 	return plan.name
 
 
+def job_name(document, customer):
+	"""The name of a job in both planners: the quotation's title and the client. Without a title of its own, the
+	client and the document number."""
+	title = (document.get("custom_title") or document.get("title") or "").strip()  # production titles quotations with its own field
+	customer = (customer or document.name).strip()
+	if not title or title == "{customer_name}" or title.lower() == customer.lower():
+		return f"{customer} - {document.name}"
+	return (title if customer.lower() in title.lower() else f"{title} - {customer}")[:140]
+
+
+def new_project_name(plan_name, document, customer):
+	"""The plan's title for its new Project. Project names are unique, so a second job of that name gets its number."""
+	title = (plan_name and frappe.db.get_value(PLAN, plan_name, "title")) or job_name(document, customer)
+	return f"{title[:110]} - {document.name}" if frappe.db.exists("Project", {"project_name": title}) else title
+
+
 def lifecycle_supersede(version_name, by):
 	from emc_planner.commercial.services import lifecycle
 
@@ -93,7 +109,7 @@ def create_plan_from_sales_order(so_name):
 	plan = frappe.get_doc(
 		{
 			"doctype": PLAN,
-			"title": f"{order.customer_name or order.customer} - {order.name}",
+			"title": job_name(order, order.customer_name or order.customer),
 			"customer": order.customer,
 			"company": order.company,
 			"currency": order.currency,
@@ -116,7 +132,7 @@ def create_plan_from_project(project_name):
 	plan = frappe.get_doc(
 		{
 			"doctype": PLAN,
-			"title": f"{project.project_name or project.name} - {project.name}",
+			"title": project.project_name or project.name,
 			"customer": project.get("customer"),
 			"company": project.company,
 			"currency": frappe.get_cached_value("Company", project.company, "default_currency"),

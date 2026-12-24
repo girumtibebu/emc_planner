@@ -50,6 +50,35 @@ ACTION_PLAN = "Action plan"
 ACTION_TYPE = {"type": "Action Plan", "icon": "lucide-list-checks", "color": "#10B981", "clashes": 0}
 
 
+def complete_past_rows():
+	"""Daily: program rows, crew calls and trips are over once their time has passed, so they do not hold the job open.
+	Only the last week is read: the first run must not finish years of old rows."""
+	from frappe.utils import add_days, getdate, today
+
+	rows = frappe.get_all(
+		"Task",
+		filters={
+			"type": ["in", [spec["type"] for spec in LISTS]],
+			"status": ["not in", ("Completed", "Cancelled", "Template")],
+			"project": ["in", frappe.get_all("Project", {"status": "Open"}, pluck="name")],
+		},
+		fields=["name", "exp_start_date", "exp_end_date"],
+		order_by="lft desc",  # sub-tasks before their parents
+	)
+	for row in rows:
+		end = row.exp_end_date or row.exp_start_date
+		if not end or not getdate(add_days(today(), -7)) <= getdate(end) < getdate(today()):
+			continue
+		frappe.db.savepoint("past_row")
+		try:
+			doc = frappe.get_doc("Task", row.name)
+			doc.status = "Completed"
+			doc.save(ignore_permissions=True)
+		except frappe.ValidationError:  # it waits for another task or misses a required field: a person decides
+			frappe.db.rollback(save_point="past_row")
+			frappe.clear_messages()
+
+
 def ensure():
 	for spec in LISTS:
 		ensure_type(spec)

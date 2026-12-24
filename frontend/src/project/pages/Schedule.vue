@@ -5,7 +5,7 @@
       <h1 class="text-base font-semibold text-ink-gray-9">Schedule</h1>
       <span class="ml-2 text-xs text-ink-gray-6">{{ saveStatus }}</span>
       <div class="ml-auto flex items-center gap-2">
-        <a v-if="s.on && s.time.length" :href="icsUrl" class="text-sm text-ink-blue-3 hover:underline">.ics</a>
+        <a v-if="s.on && s.time.length" :href="icsUrl" class="text-sm text-ink-blue-8 hover:underline">.ics</a>
       </div>
     </header>
 
@@ -100,7 +100,9 @@
                   <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
                   <td class="row"><TextInput v-model="row.equipment_bundle" placeholder="LED screen, podium…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.quantity" type="number" variant="ghost" class="cell-field qty-cell" @update:modelValue="changed" /></td>
-                  <td class="row"><TextInput v-model="row.uom" placeholder="Nos" variant="ghost" class="cell-field uom-cell" @update:modelValue="changed" /></td>
+                  <td class="row"><select v-model="row.uom" class="uom-cell" :aria-label="`Unit of ${row.equipment_bundle || 'item'}`" @change="changed">
+                    <option v-for="u in unitsFor(row.uom)" :key="u" :value="u">{{ u }}</option>
+                  </select></td>
                   <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row text-center">
                     <button class="lucide-x size-4 text-ink-gray-5 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.equipment, row)" />
@@ -136,6 +138,7 @@ import { Button, DateTimePicker, FormControl, LoadingIndicator, Switch, TextInpu
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
+import { UNITS } from '../utils'
 
 const AUTOSAVE_MS = 800
 const TIME_COLS = [
@@ -147,9 +150,12 @@ const TIME_COLS = [
 const EQUIP_COLS = [
   { key: 'equipment_bundle', label: 'Item', w: 240 },
   { key: 'quantity', label: 'Quantity', w: 80, align: 'center' },
-  { key: 'uom', label: 'UOM', w: 72, align: 'center' },
+  { key: 'uom', label: 'Unit', w: 124, align: 'center' },
   { key: 'remark', label: 'Remark', w: 260 },
 ]
+
+// a unit typed before the list existed stays a choice on its row
+const unitsFor = (uom) => (UNITS.includes(uom) ? UNITS : [uom || '', ...UNITS])
 
 const route = useRoute()
 const project = computed(() => route.params.project)
@@ -261,7 +267,7 @@ function addTime() {
 }
 
 function addEquipment() {
-  s.equipment.push(toEquipment({ equipment_bundle: '', quantity: 1, uom: '', remark: '' }))
+  s.equipment.push(toEquipment({ equipment_bundle: '', quantity: 1, uom: 'pcs', remark: '' }))
   changed()
 }
 
@@ -367,9 +373,11 @@ watch(project, load)
   @apply h-8 w-full min-w-0;
 }
 /* the quantity is centred, its number inside the field too */
-.qty-cell :deep(input),
-.uom-cell :deep(input) {
+.qty-cell :deep(input) {
   text-align: center;
+}
+.uom-cell {
+  @apply h-8 w-full cursor-pointer border-0 bg-transparent py-0 pl-3 text-center text-sm focus:ring-1 focus:ring-outline-gray-4;
 }
 .resize {
   @apply absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize hover:bg-surface-gray-3 active:bg-surface-gray-4;

@@ -92,6 +92,7 @@ def sales_order_submitted(doc):
 def ensure_project(order):
 	"""One Project per won Sales Order (it links itself to the plan through its own after_insert)."""
 	from emc_planner.commercial.services import job
+	from emc_planner.commercial.services import version as version_service
 
 	if order.get("project") or frappe.db.exists("Project", {"sales_order": order.name}):
 		return  # a variation order runs on the job's existing Project
@@ -100,11 +101,12 @@ def ensure_project(order):
 	frappe.get_doc(
 		{
 			"doctype": "Project",
-			"project_name": f"{order.customer_name or order.customer} - {order.name}",
+			"project_name": version_service.new_project_name(version_service.get_plan_for("Sales Order", order.name), order, order.customer_name or order.customer),
 			"company": order.company,
 			"customer": order.customer,
 			"sales_order": order.name,
-			"expected_start_date": order.get("delivery_date") or order.transaction_date,
+			"cost_center": job.order_cost_center(order),
+			# no dates: ERPNext refuses every task outside them, and the work starts before the delivery date
 		}
 	).insert(ignore_permissions=True)
 
