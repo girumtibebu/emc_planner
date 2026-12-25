@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from emc_planner.planner.parts import list_company
+from emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view import can_lock
 from emc_planner.emc_planner.doctype.emc_planner_list_type.emc_planner_list_type import clean_values, columns
 
 TECH_FIELDS = ("item", "qty", "unit", "sourcing", "note")
@@ -13,6 +14,7 @@ class EMCPlannerListLine(Document):
 	"""One line of a project's item list (e.g. a department's tech BOM): what the tech team asks the warehouse for."""
 
 	def validate(self):
+		self.check_lock()
 		if self.datasheet:
 			project, list_type = frappe.db.get_value("EMC Planner Datasheet", self.datasheet, ["project", "list_type"]) or (None, None)
 			self.page = None
@@ -31,11 +33,20 @@ class EMCPlannerListLine(Document):
 		if self.is_new() or any(self.has_value_changed(f) for f in TECH_FIELDS) or self.tech_values_changed(cols, values):
 			self.tech_modified = now_datetime()
 
+	def check_lock(self):
+		"""A locked page or datasheet keeps its rows too: the ones it has, and any moved into it."""
+		for row in filter(None, (self, self.get_doc_before_save())):
+			doctype, name = ("EMC Planner Datasheet", row.datasheet) if row.datasheet else ("EMC Planner Page", row.page)
+			owner = frappe.db.get_value(doctype, name, ["is_locked", "owner"], as_dict=True)
+			if owner and owner.is_locked and not can_lock(owner):
+				frappe.throw(_("{0} is locked. Only its owner can change its rows.").format(frappe.db.get_value(doctype, name, "title")))
+
 	def tech_values_changed(self, cols, values):
 		before = frappe.parse_json((self.get_doc_before_save() or {}).get("extra") or "{}") or {}
 		return any(before.get(c.key) != values.get(c.key) for c in cols if c.filled_by == "Tech team")
 
 	def on_trash(self):
+		self.check_lock()
 		# the warehouse cannot see a deleted line, so the page remembers that lines went away
 		if self.datasheet:
 			frappe.db.set_value("EMC Planner Datasheet", self.datasheet, "lines_removed_at", now_datetime(), update_modified=False)
@@ -44,10 +55,11 @@ class EMCPlannerListLine(Document):
 
 
 def has_permission(doc, ptype=None, user=None):
-	if doc.datasheet:
-		project = doc.project or frappe.db.get_value("EMC Planner Datasheet", doc.datasheet, "project")
-	else:
-		project = doc.project or frappe.db.get_value("EMC Planner Page", doc.page, "project")
-	if not project:
-		return False
-	return frappe.has_permission("Project", "read" if ptype in ("read", "print") else "write", project, user=user)
+	"""A row follows its page or datasheet, not the project it names itself."""
+	from emc_planner.planner import job_access
+
+	for row in job_access.stored_and_new(doc, ["page", "datasheet"]):
+		doctype, name = ("EMC Planner Datasheet", row.datasheet) if row.datasheet else ("EMC Planner Page", row.page)
+		if not job_access.can_open_job(name and frappe.db.get_value(doctype, name, "project"), ptype, user):
+			return False
+	return True

@@ -29,6 +29,11 @@ def sales_order_from_quotation(doc, method=None):
 
 
 def sales_order_created(doc, method=None):
+	from emc_planner.commercial.services import revisions
+
+	if doc.get("amended_from") and revisions.is_variation(doc.amended_from):
+		guarded(lambda: revisions.follow_variation(doc))
+		return
 	if is_variation(doc):
 		return  # a variation of a won job: it belongs to that plan already
 	guarded(lambda: version_service.link_sales_order(doc.name))

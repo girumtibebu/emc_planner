@@ -57,7 +57,7 @@ def has_own_states(project):
 
 
 @frappe.whitelist(methods=["POST"])
-def customise_states(project):
+def customise_states(project: str):
 	"""Give a project states of its own: a copy of those it uses now (its type's, or the ERPNext statuses).
 	Its work items and view filters move to the copies, so nothing changes column."""
 	from emc_planner.planner.api import check_project

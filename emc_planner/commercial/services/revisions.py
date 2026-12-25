@@ -31,16 +31,26 @@ def is_won(planning):
 
 
 def estimate_version(planning):
-	"""The latest approved revision, else the Agreed budget."""
-	name = frappe.db.get_value(
-		VERSION, {"planning": planning, "is_revision": 1, "revision_status": "Approved"}, "name", order_by="version_no desc"
+	"""The latest approved revision, else the Agreed budget. An amended order's Agreed budget replaces older revisions."""
+	names = frappe.get_all(
+		VERSION,
+		{"planning": planning},
+		or_filters=[["lock_kind", "=", "Agreed"], ["revision_status", "=", "Approved"]],
+		pluck="name",
+		order_by="version_no desc",
+		limit=1,
 	)
-	return frappe.get_doc(VERSION, name) if name else agreed_version(planning)
+	return frappe.get_doc(VERSION, names[0]) if names else None
 
 
 def is_variation(sales_order):
 	"""A Sales Order the planner raised for lines added after agreement."""
 	return bool(frappe.db.exists("Commercial Planner Item", {"variation_order": sales_order}))
+
+
+def follow_variation(order):
+	"""An amended variation order bills the lines of the one it replaces."""
+	frappe.db.set_value("Commercial Planner Item", {"variation_order": order.amended_from}, "variation_order", order.name, update_modified=False)
 
 
 def variations(planning):
@@ -65,7 +75,8 @@ def agreed_totals(planning):
 		return None
 	cost, price = flt(agreed.total_cost), flt(agreed.total_selling)
 	estimate = estimate_version(planning)
-	submitted = {name for name, row in variations(planning).items() if row.docstatus == 1}
+	inside = {row.variation_order for row in agreed.items}  # agreed again with an amended order: already in its totals
+	submitted = {name for name, row in variations(planning).items() if row.docstatus == 1 and name not in inside}
 	if submitted:
 		cost += sum(flt(row.cost_amount) for row in estimate.items if row.variation_order in submitted and row.row_type == CATEGORY)
 		price += sum(flt(row.net_total) for name, row in variations(planning).items() if name in submitted)

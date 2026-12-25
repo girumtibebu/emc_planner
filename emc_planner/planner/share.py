@@ -5,7 +5,6 @@ without signing in, until its expiry date or until it is revoked.
 """
 
 import re
-import secrets
 from contextlib import contextmanager
 from io import BytesIO
 from itertools import groupby
@@ -14,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, escape_html, getdate, md_to_html, nowdate, sanitize_html
 
+from emc_planner.planner import job_access
 from emc_planner.planner.api import check_project
 from emc_planner.planner.datasheets import datasheet_rows
 from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
@@ -41,7 +41,7 @@ def _body(content):
 	text = content or ""
 	if not re.search(r"<[a-zA-Z][^>]*>", text):
 		text = md_to_html(text) or ""
-	return sanitize_html(text)
+	return sanitize_html(text, always_sanitize=True)  # by default a text that is valid JSON passes as it is
 
 
 def _structure(pages):
@@ -116,16 +116,16 @@ def _text(value):
 	return "" if value is None else str(value)
 
 
+def can_share_pages(project, user):
+	return job_access.can_open_job(project, user=user) and bool(frappe.has_permission("EMC Planner Page", "read", user=user))
+
+
 @frappe.whitelist(methods=["POST"])
-def create_share(project, kind, pages=None, all_pages=1, expires_days=None, source=None, source_name=None):
+def create_share(project: str, kind, pages=None, all_pages=1, expires_days=None, source=None, source_name=None):
 	"""A public link to some pages, or to one view or datasheet. It expires after expires_days."""
 	check_project(project, "read")
-	if kind not in ("Public link", "PDF"):
-		frappe.throw(_("Choose a public link or a PDF."))
 	if kind == "Public link" and cint(expires_days) < 1:
 		frappe.throw(_("Set how many days the public link lasts."))
-	if source in SOURCE_TYPES:
-		_source_data(project, source, source_name)  # refuses a view or datasheet of another project
 	doc = frappe.get_doc(
 		{
 			"doctype": "EMC Planner Share",
@@ -133,7 +133,6 @@ def create_share(project, kind, pages=None, all_pages=1, expires_days=None, sour
 			"kind": kind,
 			"source": source if source in SOURCE_TYPES else "Page",
 			"source_name": source_name if source in SOURCE_TYPES else None,
-			"token": secrets.token_urlsafe(24),
 			"all_pages": cint(all_pages),
 			"pages": frappe.as_json(frappe.parse_json(pages) or []),
 			"expires_on": add_days(nowdate(), cint(expires_days)) if kind == "Public link" else None,
@@ -143,8 +142,10 @@ def create_share(project, kind, pages=None, all_pages=1, expires_days=None, sour
 
 
 @frappe.whitelist()
-def list_shares(project):
+def list_shares(project: str):
 	check_project(project, "read")
+	if not job_access.can_open_job(project):
+		return []  # they see only their own tasks in this job
 	rows = frappe.get_all(
 		"EMC Planner Share",
 		filters={"project": project, "kind": "Public link"},
@@ -158,7 +159,7 @@ def list_shares(project):
 
 
 @frappe.whitelist(methods=["POST"])
-def revoke_share(name):
+def revoke_share(name: str):
 	doc = frappe.get_doc("EMC Planner Share", name)
 	check_project(doc.project, "read")
 	doc.revoked = 1
@@ -191,6 +192,8 @@ def get_shared(t):
 		except (frappe.PermissionError, frappe.DoesNotExistError, frappe.ValidationError):
 			return {"error": _("This link is no longer active.")}
 		return {"project_name": project_name, "project": share.project, "source_name": share.source_name, "expires_on": expires_on, "kind": share.source, **part}
+	if not can_share_pages(share.project, share.owner):  # as for a view: only while its maker may still read them
+		return {"error": _("This link is no longer active.")}
 	nav, sections = _structure(_pages(share.project, share.pages, share.all_pages))
 	return {"project_name": project_name, "expires_on": expires_on, "kind": "Page", "nav": nav, "sections": sections}
 
@@ -266,7 +269,7 @@ def _render(doc, print_format, letterhead, as_pdf=False):
 
 
 @frappe.whitelist()
-def print_options(project, source="Page", layout=None):
+def print_options(project: str, source="Page", layout=None):
 	"""The print formats and letterheads the preview offers, with the ones to start on."""
 	check_project(project, "read")
 	doctype = PRINT_DOCTYPES.get(source, "EMC Planner Page")
@@ -288,7 +291,7 @@ def print_options(project, source="Page", layout=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def print_preview(project, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
+def print_preview(project: str, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
 	"""One HTML document with every chosen page, to show in the planner or print from the browser. Needs no PDF engine."""
 	docs = _print_docs(project, pages, all_pages, source, source_name, view_config)
 	first, *rest = [_render(doc, print_format, letterhead) for doc in docs]
@@ -301,7 +304,7 @@ def print_preview(project, pages=None, all_pages=0, source=None, source_name=Non
 
 
 @frappe.whitelist(methods=["POST"])
-def export_pdf(project, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
+def export_pdf(project: str, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
 	"""A PDF of the chosen pages, or of one view or datasheet as it is now, for clients. Recorded as a share, without an expiry."""
 	docs = _print_docs(project, pages, all_pages, source, source_name, view_config)
 	try:
@@ -321,7 +324,7 @@ def export_pdf(project, pages=None, all_pages=0, source=None, source_name=None, 
 		if source in SOURCE_TYPES
 		else {"source": "Page", "pages": frappe.as_json([doc.name for doc in docs]), "all_pages": cint(all_pages)}
 	)
-	frappe.get_doc({"doctype": "EMC Planner Share", "project": project, "kind": "PDF", "token": secrets.token_urlsafe(24), **record}).insert()
+	frappe.get_doc({"doctype": "EMC Planner Share", "project": project, "kind": "PDF", **record}).insert()
 	project_name = frappe.db.get_value("Project", project, "project_name") or project
 	frappe.local.response.filename = f"{frappe.scrub(project_name) or 'pages'}.pdf"
 	frappe.local.response.filecontent = _merge_pdfs(files)

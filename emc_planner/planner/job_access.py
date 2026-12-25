@@ -64,6 +64,30 @@ def is_mine(task, user, departments):
 	return task.get("department") in departments or user in assigned
 
 
+def stored_and_new(doc, fields):
+	"""The record as stored, and as it would be saved. A right must hold for both: judged by the new values alone,
+	a changed field (its project, its owner) would open a record that is not theirs."""
+	stored = doc.name and frappe.db.get_value(doc.doctype, doc.name, fields, as_dict=True)
+	return [stored, doc] if stored else [doc]
+
+
+def can_open_job(project, ptype="read", user=None):
+	"""A job's pages, views, datasheets, lists and links: for who may read (or change) the whole job."""
+	if not project or task_only(project, user):
+		return False
+	return bool(frappe.has_permission("Project", "read" if ptype in READ_PTYPES else "write", project, user=user))
+
+
+def has_linked_permission(doc, ptype=None, user=None):
+	"""Page and Datasheet hook: they follow their job."""
+	return all(can_open_job(row.project, ptype, user) for row in stored_and_new(doc, ["project"]))
+
+
+def has_share_permission(doc, ptype=None, user=None):
+	"""Share hook: anyone who can open the whole job makes and revokes its links."""
+	return all(can_open_job(row.project, "read", user) for row in stored_and_new(doc, ["project"]))
+
+
 def has_project_permission(doc, ptype=None, user=None):
 	"""Project hook: a restricted user needs a row on the job, and Edit to change it. Frappe reads None as a denial,
 	so an allowed check returns True and the role rights still apply."""
@@ -84,19 +108,41 @@ def has_task_permission(doc, ptype=None, user=None):
 	if not is_restricted(user):
 		return True
 	departments = user_departments(user)
-	level = level_from_rows(job_rows(doc.project), user, departments) if doc.project else None
-	if level is None:
-		return False
-	return level == EDIT or is_mine(doc, user, departments)
+	for task in stored_and_new(doc, ["project", "department", "_assign"]):
+		level = level_from_rows(job_rows(task.project), user, departments) if task.project else None
+		if level is None or not (level == EDIT or is_mine(task, user, departments)):
+			return False
+	return True
 
 
 def project_conditions(user=None, doctype=None):
 	"""Project list hook: a restricted user lists only the jobs where they have Edit."""
+	return edit_jobs_sql("`tabProject`.name", user)
+
+
+def linked_conditions(user=None, doctype=None):
+	"""Page, Datasheet and Share list hook: those of the jobs the user lists."""
+	return edit_jobs_sql(f"`tab{doctype}`.project", user)
+
+
+def list_line_conditions(user=None, doctype=None):
+	"""List Line list hook: a row follows its page or datasheet."""
+	pages, sheets = edit_jobs_sql("p.project", user), edit_jobs_sql("d.project", user)
+	if not pages:
+		return ""
+	return (
+		f"(`tabEMC Planner List Line`.page in (select p.name from `tabEMC Planner Page` p where {pages})"
+		f" or `tabEMC Planner List Line`.datasheet in (select d.name from `tabEMC Planner Datasheet` d where {sheets}))"
+	)
+
+
+def edit_jobs_sql(column, user=None):
+	"""SQL that keeps `column` to the jobs a restricted user has Edit on; empty for everyone else."""
 	user = user or frappe.session.user
 	if not is_restricted(user):
 		return ""
 	return (
-		"`tabProject`.name in (select a.parent from `tabEMC Planner Job Access` a "
+		column + " in (select a.parent from `tabEMC Planner Job Access` a "
 		"where a.parenttype = 'Project' and a.parentfield = 'ep_access' and a.level = 'Edit' and ({}))"
 	).format(_grant_sql(user, user_departments(user), "a"))
 

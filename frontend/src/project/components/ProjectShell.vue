@@ -507,7 +507,7 @@ function rowMenu(row) {
   if (!ctx.can.write || row.kind === 'items') return []
   const { kind, is_locked } = row
   const out = []
-  if (kind === 'view' || kind === 'page' || kind === 'datasheet') out.push({ label: 'Rename', icon: 'lucide-pencil', onClick: () => openRowEdit(row) })
+  if ((!is_locked || canLock(row)) && (kind === 'view' || kind === 'page' || kind === 'datasheet')) out.push({ label: 'Rename', icon: 'lucide-pencil', onClick: () => openRowEdit(row) })
   if (canLock(row)) {
     out.push({ label: is_locked ? 'Unlock' : 'Lock', icon: is_locked ? 'lucide-lock-open' : 'lucide-lock', onClick: () => setLock(row, !is_locked) })
   }

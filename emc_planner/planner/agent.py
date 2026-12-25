@@ -50,7 +50,7 @@ def _summary(row, titles=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_work_item(project, subject, type=None, state=None, priority=None, start_date=None, due_date=None, description=None, assignees=None):
+def create_work_item(project: str, subject, type=None, state=None, priority=None, start_date=None, due_date=None, description=None, assignees=None):
 	"""Create a work item in a project. state is a state title, e.g. "Planned"; assignees is a list of user emails."""
 	check_project(project, "write")
 	data = {"subject": subject, "description": description, "priority": priority, "exp_start_date": start_date or None, "exp_end_date": due_date or None}
@@ -65,7 +65,7 @@ def create_work_item(project, subject, type=None, state=None, priority=None, sta
 
 
 @frappe.whitelist()
-def list_work_items(project, state=None, type=None, open_only=1, limit=50):
+def list_work_items(project: str, state=None, type=None, open_only=1, limit=50):
 	"""Work items of a project, newest changes first. open_only: leave out completed and cancelled ones."""
 	check_project(project, "read")
 	filters = {"project": project}
@@ -81,7 +81,7 @@ def list_work_items(project, state=None, type=None, open_only=1, limit=50):
 
 
 @frappe.whitelist()
-def get_work_item(name):
+def get_work_item(name: str):
 	"""One work item with its description."""
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("read")
@@ -91,7 +91,7 @@ def get_work_item(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_work_item_state(name, state):
+def set_work_item_state(name: str, state):
 	"""Move a work item to another state, by the state's title."""
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("write")
@@ -100,7 +100,7 @@ def set_work_item_state(name, state):
 
 
 @frappe.whitelist()
-def project_status(project):
+def project_status(project: str):
 	"""How a project is going: counts by state, what is overdue, and what is due in the next 7 days."""
 	check_project(project, "read")
 	rows = frappe.get_all("Task", filters={"project": project}, fields=SUMMARY_FIELDS, limit=5000)

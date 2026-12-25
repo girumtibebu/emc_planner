@@ -64,7 +64,7 @@ def fmt_day(value):
 
 
 @frappe.whitelist(methods=["POST"])
-def notify_team(project, note=None, preview=0):
+def notify_team(project: str, note=None, preview=0):
 	"""Refresh the alert and, unless previewing, send it to n8n."""
 	from emc_planner.planner.api import check_project
 

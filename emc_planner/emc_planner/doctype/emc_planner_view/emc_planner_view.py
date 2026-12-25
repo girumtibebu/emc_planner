@@ -1,9 +1,12 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint
 
 from emc_planner.planner import access
 from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
+
+KINDS = {"EMC Planner View": "view", "EMC Planner Page": "page", "EMC Planner Datasheet": "datasheet"}
 
 
 class EMCPlannerView(Document):
@@ -37,7 +40,7 @@ class EMCPlannerView(Document):
 		return gantt(project, self, (self.flags.planner_screen or {}).get("collapsed")) if project else None
 
 	def on_trash(self):
-		if self.is_locked and not can_lock(self):
+		if self.get("is_locked") and not can_lock(self):
 			frappe.throw(_("This view is locked. Only its owner can delete it."))
 
 
@@ -48,27 +51,35 @@ def can_lock(doc, user=None):
 
 
 def check_lock(doc):
-	if doc.is_new() or can_lock(doc):
-		return
+	"""For a view, page or datasheet: judged by the stored owner, which the caller cannot choose."""
 	before = doc.get_doc_before_save()
-	if before and (before.is_locked or doc.is_locked != before.is_locked):
-		frappe.throw(_("This view is locked. Only its owner can change or unlock it."))
+	if not before or can_lock(before):
+		return
+	# get(): on a document, .is_locked is Frappe's own file lock, not this field
+	if before.get("is_locked"):
+		frappe.throw(_("This {0} is locked. Only its owner can change or unlock it.").format(KINDS[doc.doctype]))
+	if cint(doc.get("is_locked")):
+		frappe.throw(_("Only its owner can lock this {0}.").format(KINDS[doc.doctype]))
 
 
 def has_permission(doc, ptype=None, user=None):
-	user = user or frappe.session.user
-	if doc.is_personal and doc.owner != user:
-		return False
-	if doc.project:
-		from emc_planner.planner import job_access
+	from emc_planner.planner import job_access
 
-		if job_access.task_only(doc.project, user):
+	user = user or frappe.session.user
+	for view in job_access.stored_and_new(doc, ["project", "is_personal", "owner"]):
+		if view.is_personal and view.owner != user:
 			return False
-		return frappe.has_permission("Project", "read" if ptype == "read" else "write", doc.project, user=user)
-	# template views are shared configuration
-	return ptype == "read" or access.is_manager(user)
+		# template views are shared configuration
+		allowed = job_access.can_open_job(view.project, ptype, user) if view.project else ptype == "read" or access.is_manager(user)
+		if not allowed:
+			return False
+	return True
 
 
 def get_permission_query_conditions(user=None):
+	from emc_planner.planner import job_access
+
 	user = user or frappe.session.user
-	return f"(`tabEMC Planner View`.is_personal = 0 or `tabEMC Planner View`.owner = {frappe.db.escape(user)})"
+	conditions = f"(`tabEMC Planner View`.is_personal = 0 or `tabEMC Planner View`.owner = {frappe.db.escape(user)})"
+	jobs = job_access.edit_jobs_sql("`tabEMC Planner View`.project", user)
+	return f"{conditions} and (ifnull(`tabEMC Planner View`.project, '') = '' or {jobs})" if jobs else conditions

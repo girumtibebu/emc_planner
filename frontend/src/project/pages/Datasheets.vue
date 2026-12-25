@@ -121,7 +121,7 @@ import ShareDialog from '../components/ShareDialog.vue'
 import { TableCellBackground } from '../editor/tableCells'
 import '../editor/wiki.css'
 import { api, tagList } from '../api'
-import { ctx, fail, groupIndex, memberName, stateIndex } from '../store'
+import { canChange, ctx, fail, groupIndex, memberName, stateIndex } from '../store'
 import { formatDate } from '../utils'
 
 // the same editor as a page: cell colours for tables, and Markdown in and out
@@ -140,7 +140,7 @@ const listTypes = ref([])
 const templateCards = ref([])
 const tableType = ref('')
 const scrollEl = ref(null)
-const canWrite = computed(() => ctx.can.write)
+const canWrite = computed(() => canChange(sheet.value))
 const listTypeOptions = computed(() => listTypes.value.map((t) => ({ value: t.name, label: t.name })))
 
 // the names and the values as the task table shows them
@@ -156,7 +156,7 @@ function taskCell(col, value) {
 
 const link = (name) => ({ name: 'datasheets', params: { project: route.params.project, ...(name ? { name } : {}) } })
 // the table takes the datasheet as its owner: its lines are the datasheet's own
-const gridOwner = computed(() => ({ name: sheet.value.name, title: sheet.value.title, list_type: sheet.value.list_type, datasheet: true }))
+const gridOwner = computed(() => ({ name: sheet.value.name, title: sheet.value.title, list_type: sheet.value.list_type, is_locked: sheet.value.is_locked, owner: sheet.value.owner, datasheet: true }))
 
 async function load() {
   try {

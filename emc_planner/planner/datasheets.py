@@ -66,7 +66,7 @@ def shown_columns(doc):
 
 
 @frappe.whitelist()
-def datasheet_rows(name):
+def datasheet_rows(name: str):
 	"""The columns and the rows of one datasheet, read from its source."""
 	doc = frappe.get_doc("EMC Planner Datasheet", name)
 	doc.check_permission("read")
@@ -106,10 +106,17 @@ def first_assignee(raw):
 	return users[0] if users else None
 
 
+def check_job(project, ptype):
+	from emc_planner.planner import job_access
+
+	if not isinstance(project, str) or not job_access.can_open_job(project, ptype):
+		frappe.throw(_("You do not have access to the datasheets of this project."), frappe.PermissionError)
+
+
 @frappe.whitelist()
-def list_datasheets(project):
+def list_datasheets(project: str):
 	"""The datasheets of a project, in their sidebar order."""
-	frappe.has_permission("Project", "read", project, throw=True)
+	check_job(project, "read")
 	return frappe.get_all(
 		"EMC Planner Datasheet",
 		filters={"project": project},
@@ -119,9 +126,10 @@ def list_datasheets(project):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_from_template(project, template):
+def create_from_template(project: str, template):
 	"""A datasheet made from an equipment template: its columns, starter lines and document."""
 	frappe.has_permission("EMC Planner Datasheet", "create", throw=True)
+	check_job(project, "write")
 	return datasheet_from_template(project, template)
 
 
@@ -159,7 +167,7 @@ def datasheet_from_template(project, template, sort_order=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_datasheet(project, title, source="Own table", list_type=None, columns=None, filters=None, sort_order=0):
+def create_datasheet(project: str, title, source="Own table", list_type=None, columns=None, filters=None, sort_order=0):
 	"""A new datasheet for a project. Only what the source allows is accepted."""
 	frappe.has_permission("EMC Planner Datasheet", "create", throw=True)
 	doc = frappe.get_doc(

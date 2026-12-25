@@ -380,6 +380,9 @@ def plan_for_sales_order(order):
 	existing = get_plan_for("Sales Order", order.name)
 	if existing:
 		return existing
+	amended = order.get("amended_from") and get_plan_for("Sales Order", order.amended_from)
+	if amended:
+		return amended
 	for quotation in dict.fromkeys(item.prevdoc_docname for item in order.items if item.get("prevdoc_docname")):
 		plan = get_plan_for("Quotation", quotation)
 		if plan:
@@ -388,7 +391,8 @@ def plan_for_sales_order(order):
 
 
 def link_sales_order(so_name):
-	"""Attach a Sales Order to its quotation's plan (creating the Sales Order version), or start a plan from it."""
+	"""Attach a Sales Order to its quotation's plan (creating the Sales Order version), or start a plan from it.
+	An order that replaces the plan's cancelled one (amended, or made again) takes its place."""
 	order = frappe.get_doc("Sales Order", so_name)
 	plan_name = plan_for_sales_order(order)
 	if not plan_name:
@@ -396,31 +400,61 @@ def link_sales_order(so_name):
 	plan = frappe.get_doc(PLAN, plan_name)
 	if plan.sales_order == order.name:
 		return plan_name
-	if plan.sales_order:
+	if plan.sales_order and frappe.db.get_value("Sales Order", plan.sales_order, "docstatus") != 2:
 		frappe.msgprint(
 			_("Commercial Planner {0} is already linked to {1}; {2} was not added to it.").format(plan.name, plan.sales_order, order.name),
 			indicator="orange",
 			alert=True,
 		)
 		return None
-	frappe.db.set_value(PLAN, plan_name, "sales_order", order.name, update_modified=False)
-	source = newest_version(plan_name)  # the latest thinking, which is normally the final round
-	if source:
-		new = convert_version(
-			source,
-			version_name=_("Sales Order"),
-			stage="Sales Order",
-			purpose="Pricing",
-			reason=_("Created from Sales Order {0}").format(order.name),
-			source_doctype="Sales Order",
-			source_name=order.name,
-			link_map={item.quotation_item: item.name for item in order.items if item.get("quotation_item")},
-		)
-		from emc_planner.commercial.services import lifecycle
-
-		lifecycle.supersede(source, new.name)
+	bind_sales_order(plan_name, order, plan.sales_order, _("Created from Sales Order {0}").format(order.name))
 	refresh_stage(plan_name)
 	return plan_name
+
+
+def bind_sales_order(plan_name, order, old, reason):
+	"""The plan prices this order from now on, in a new version. `old` is the order it replaces, if any."""
+	from emc_planner.commercial.services import lifecycle, revisions
+
+	frappe.db.set_value(PLAN, plan_name, "sales_order", order.name, update_modified=False)
+	link_map = {item.quotation_item: item.name for item in order.items if item.get("quotation_item")}
+	if old:
+		link_map.update(amendment_map(old, order.name, "Sales Order"))
+		project = frappe.db.get_value(PLAN, plan_name, "project")
+		if project and frappe.db.get_value("Project", project, "sales_order") == old:
+			frappe.db.set_value("Project", project, "sales_order", order.name, update_modified=False)
+	# a won job goes on from what was approved, never from a draft revision; else from the latest thinking
+	won = revisions.estimate_version(plan_name)
+	source = won or newest_version(plan_name)
+	if not source:
+		return
+	replaced = [source.name]
+	if won:
+		replaced = frappe.get_all(VERSION, {"planning": plan_name, "status": "Working"}, pluck="name")
+		take_added_lines(source)
+	new = convert_version(
+		source,
+		version_name=_("Sales Order"),
+		stage="Sales Order",
+		purpose="Pricing",
+		reason=reason,
+		source_doctype="Sales Order",
+		source_name=order.name,
+		link_map=link_map,
+	)
+	for name in replaced:
+		lifecycle.supersede(frappe.get_doc(VERSION, name), new.name)
+
+
+def take_added_lines(source):
+	"""Lines a change request added to the old order are ordinary lines of the order that replaces it.
+	Changes `source` in memory only: it is copied next, never saved."""
+	linked = {link.row_key for link in source.item_links}
+	for row in source.items:
+		if row.order_item and row.row_key not in linked:
+			source.append("item_links", {"row_key": row.row_key, "link_doctype": "Sales Order Item", "link_name": row.order_item, "allocation_pct": 100})
+		if row.order_item:
+			row.update({"after_agreement": 0, "added_to_order": None, "order_item": None})
 
 
 def newest_version(planning):
@@ -452,15 +486,15 @@ def link_project(project_name):
 	return plan_name
 
 
-def amendment_map(old_name, new_name):
-	"""Match an amended quotation's items to the original's by item code and order of appearance."""
+def amendment_map(old_name, new_name, doctype="Quotation"):
+	"""Match an amended document's items to the original's by item code and order of appearance."""
 	fields = ["name", "item_code"]
-	filters = {"parenttype": "Quotation"}
+	filters = {"parenttype": doctype}
 	pool = {}
-	for item in frappe.get_all("Quotation Item", {**filters, "parent": new_name}, fields, order_by="idx asc"):
+	for item in frappe.get_all(ITEM_DOCTYPE[doctype], {**filters, "parent": new_name}, fields, order_by="idx asc"):
 		pool.setdefault(item.item_code, []).append(item.name)
 	mapping = {}
-	for item in frappe.get_all("Quotation Item", {**filters, "parent": old_name}, fields, order_by="idx asc"):
+	for item in frappe.get_all(ITEM_DOCTYPE[doctype], {**filters, "parent": old_name}, fields, order_by="idx asc"):
 		queue = pool.get(item.item_code)
 		if queue:
 			mapping[item.name] = queue.pop(0)
@@ -504,6 +538,7 @@ def follow_amendment(quotation_name, old_name=None):
 def freeze(version, system=False):
 	if not system:
 		permissions.require(permissions.can_freeze_version(version), _("You cannot freeze {0}").format(version.name))
+	version.flags.allow_frozen_write = True
 	version.status = "Frozen"
 	version.frozen_by = frappe.session.user
 	version.frozen_on = now_datetime()

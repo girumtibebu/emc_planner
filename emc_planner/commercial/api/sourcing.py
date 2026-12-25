@@ -16,51 +16,51 @@ def respond(version, result=None):
 
 
 @frappe.whitelist()
-def get_sourcing(version):
+def get_sourcing(version: str):
 	return sourcing.get_sourcing(version)
 
 
 @frappe.whitelist()
-def get_quotation_state(version):
+def get_quotation_state(version: str):
 	return sourcing.quotation_info(version)
 
 
 @frappe.whitelist(methods=["POST"])
-def add_requested(version, items, parent_key):
+def add_requested(version: str, items, parent_key):
 	return respond(version, sourcing.add_requested(version, parse_list(items), parent_key))
 
 
 @frappe.whitelist(methods=["POST"])
-def send_rfq(version, rows, suppliers, message=None):
+def send_rfq(version: str, rows, suppliers, message=None):
 	return respond(version, sourcing.send_rfq(version, parse_list(rows), parse_list(suppliers), message))
 
 
 @frappe.whitelist(methods=["POST"])
-def pull_quotes(version):
+def pull_quotes(version: str):
 	return respond(version, sourcing.pull_quotes(version))
 
 
 @frappe.whitelist()
-def bid_form(version, rfq, supplier, revise=None):
+def bid_form(version: str, rfq, supplier, revise=None):
 	return sourcing.bid_form(version, rfq, supplier, revise or None)
 
 
 @frappe.whitelist(methods=["POST"])
-def enter_bid(version, rfq, supplier, rates, valid_till=None, submit=0, revise=None):
+def enter_bid(version: str, rfq, supplier, rates, valid_till=None, submit=0, revise=None):
 	rates = json.loads(rates) if isinstance(rates, str) else rates
 	return respond(version, sourcing.enter_bid(version, rfq, supplier, rates, valid_till or None, frappe.utils.cint(submit), revise or None))
 
 
 @frappe.whitelist(methods=["POST"])
-def select_quote(version, row_key, supplier_quotation):
+def select_quote(version: str, row_key, supplier_quotation):
 	return respond(version, sourcing.select_quote(version, row_key, supplier_quotation))
 
 
 @frappe.whitelist(methods=["POST"])
-def create_purchase_orders(version, submit=0, supplier=None):
+def create_purchase_orders(version: str, submit=0, supplier=None):
 	return respond(version, sourcing.create_purchase_orders(version, frappe.utils.cint(submit), supplier=supplier or None))
 
 
 @frappe.whitelist(methods=["POST"])
-def settle_internal(version):
+def settle_internal(version: str):
 	return respond(version, sourcing.settle_internal(version))

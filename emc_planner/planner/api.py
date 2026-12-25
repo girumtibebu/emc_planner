@@ -62,7 +62,7 @@ MAX_ITEMS = 2000
 
 
 def check_project(project, ptype="read"):
-	if not project or not frappe.db.exists("Project", project):
+	if not project or not isinstance(project, str) or not frappe.db.exists("Project", project):
 		frappe.throw(_("Project {0} not found").format(project), frappe.DoesNotExistError)
 	frappe.has_permission("Project", ptype, project, throw=True)
 
@@ -81,7 +81,7 @@ def property_fieldnames():
 
 
 @frappe.whitelist()
-def get_project(project):
+def get_project(project: str):
 	"""Everything the planner needs to draw one project."""
 	check_project(project)
 	can_write = bool(frappe.has_permission("Project", "write", project))
@@ -159,7 +159,7 @@ def project_types(doc):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_project_types(project, types=None):
+def set_project_types(project: str, types=None):
 	"""Which shared work item types this project offers. None or empty: all of them."""
 	check_project(project, "write")
 	chosen = [t for t in (frappe.parse_json(types) or []) if frappe.db.exists("Task Type", t)]
@@ -185,7 +185,7 @@ def states_by_group(project):
 
 
 @frappe.whitelist()
-def list_items(project, filters=None, order_by=None):
+def list_items(project: str, filters=None, order_by=None):
 	"""Work items of one project, filtered by a view."""
 	check_project(project)
 	filters = frappe.parse_json(filters) or []
@@ -292,7 +292,7 @@ def sync_labels(doc, labels):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_item(project, data):
+def create_item(project: str, data):
 	check_project(project, "read")
 	frappe.has_permission("Task", "create", throw=True)
 	data = frappe.parse_json(data) or {}
@@ -316,7 +316,7 @@ def create_item(project, data):
 
 
 @frappe.whitelist(methods=["POST"])
-def update_item(name, data):
+def update_item(name: str, data):
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("write")
 	data = frappe.parse_json(data) or {}
@@ -350,12 +350,12 @@ def reorder(names):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_item(name):
+def delete_item(name: str):
 	frappe.delete_doc("Task", name)
 
 
 @frappe.whitelist()
-def get_item(name):
+def get_item(name: str):
 	"""One work item with description, sub-items, attachments and activity."""
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("read")
@@ -438,7 +438,7 @@ def activity(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_comment(name, content):
+def add_comment(name: str, content):
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("read")
 	if not (content or "").strip():
@@ -448,7 +448,7 @@ def add_comment(name, content):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_category(name):
+def delete_category(name: str):
 	"""Delete a category of a project; its work items stay, without a category."""
 	project = frappe.db.get_value("EMC Action Category", name, "project")
 	check_project(project, "write")
@@ -476,7 +476,7 @@ def save_view(data):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_item_list(project, item_type=None):
+def create_item_list(project: str, item_type=None):
 	"""A work item list of a project: a view of one work item template (Crew call, Master timeline…), or a blank one of the default kind."""
 	check_project(project, "write")
 	if item_type:
@@ -502,7 +502,7 @@ def create_item_list(project, item_type=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_page(project, title=None, parent_page=None, template=None, page_kind="Notes"):
+def create_page(project: str, title=None, parent_page=None, template=None, page_kind="Notes"):
 	check_project(project, "write")
 	content, kind, category, icon = "", page_kind, None, None
 	if template:
@@ -780,7 +780,7 @@ def home_activity(user, my_tasks):
 
 
 @frappe.whitelist(methods=["POST"])
-def complete_item(name):
+def complete_item(name: str):
 	"""Mark a work item done: the first Completed state of its project's type, or status Completed."""
 	doc = frappe.get_doc("Task", name)
 	doc.check_permission("write")

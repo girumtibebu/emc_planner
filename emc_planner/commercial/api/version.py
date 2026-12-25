@@ -13,7 +13,7 @@ def refreshed(planning, versions):
 
 @frappe.whitelist()
 def create(
-	planning,
+	planning: str,
 	reason,
 	from_version=None,
 	template=None,
@@ -48,7 +48,7 @@ def _revision(version):
 
 
 @frappe.whitelist(methods=["POST"])
-def submit_revision(version, versions=None):
+def submit_revision(version: str, versions=None):
 	"""Check the approval rule: approved at once, or locked until the approver decides."""
 	from emc_planner.commercial.services import revisions
 
@@ -57,7 +57,7 @@ def submit_revision(version, versions=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def approve_revision(version, versions=None):
+def approve_revision(version: str, versions=None):
 	from emc_planner.commercial.services import revisions
 
 	doc = revisions.approve(_revision(version))
@@ -65,7 +65,7 @@ def approve_revision(version, versions=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def reject_revision(version, reason, versions=None):
+def reject_revision(version: str, reason, versions=None):
 	from emc_planner.commercial.services import revisions
 
 	doc = revisions.reject(_revision(version), reason)
@@ -73,7 +73,7 @@ def reject_revision(version, reason, versions=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_to_sales_order(version, rows=None, versions=None):
+def add_to_sales_order(version: str, rows=None, versions=None):
 	"""Add an approved change request's priced client lines to the won Sales Order (ERPNext Update Items)."""
 	from emc_planner.commercial.services import change_requests
 
@@ -83,7 +83,7 @@ def add_to_sales_order(version, rows=None, versions=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def bill_to_client(version, rows, versions=None):
+def bill_to_client(version: str, rows, versions=None):
 	"""A draft Variation Sales Order for client lines added after agreement."""
 	from emc_planner.commercial.services import revisions
 
@@ -111,7 +111,7 @@ def check_deletable(version):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete(version, versions=None):
+def delete(version: str, versions=None):
 	"""Delete a custom version. Core and role versions are refused."""
 	planning = check_deletable(version).planning
 	frappe.delete_doc(VERSION, version)

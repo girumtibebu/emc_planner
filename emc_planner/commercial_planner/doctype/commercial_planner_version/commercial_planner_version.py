@@ -7,6 +7,11 @@ from emc_planner.commercial.services import selling, tree
 from emc_planner.commercial.services import version as version_service
 
 FROZEN = ("Frozen", "Approved")
+# written only by the services that lock, approve and convert: read-only in a form, but a form is not a guard
+APPROVAL_FIELDS = ("status", "lock_kind", "lock_reason", "round_no", "frozen_by", "frozen_on", "approved_by", "approved_on",
+	"is_revision", "revision_status", "approval_reasons", "reject_reason", "contingency_used")
+SERVICE_FIELDS = (*APPROVAL_FIELDS, "planning", "version_no", "reference_role", "template", "created_from_version",
+	"source_doctype", "source_name", "currency", "company")
 
 
 class CommercialPlannerVersion(Document):
@@ -35,10 +40,19 @@ class CommercialPlannerVersion(Document):
 		version_service.refresh_pointers(self.planning)
 
 	def guard_frozen(self):
-		if self.is_new() or self.flags.allow_frozen_write:
+		if self.flags.allow_frozen_write:
 			return
+		if self.is_new():  # a version starts as a plain working one; the services lock or approve it after
+			changed = [f for f in APPROVAL_FIELDS if self.get(f) and self.get(f) != "Working"]
+			if self.reference_role == "Budget":
+				changed.append("reference_role")
+		else:
+			changed = [f for f in SERVICE_FIELDS if self.has_value_changed(f)]
 		if self.get_db_value("status") in FROZEN:
 			frappe.throw(_("{0} is frozen and cannot be changed").format(self.name), frappe.ValidationError)
+		if changed:
+			labels = ", ".join(_(self.meta.get_label(f)) for f in changed)
+			frappe.throw(_("{0} cannot be set by hand: use the planner's submit, approve and reject").format(labels), frappe.PermissionError)
 
 	def require_reason(self):
 		if (self.version_no or 1) > 1 and not (self.reason or "").strip():

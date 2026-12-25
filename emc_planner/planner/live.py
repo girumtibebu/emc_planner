@@ -29,7 +29,7 @@ def _rows(seen):
 
 
 @frappe.whitelist(methods=["POST"])
-def poll(project, scopes="", edited=0):
+def poll(project: str, scopes="", edited=0):
 	"""Sent by an open project screen every few seconds: the views it is on, whether it edited just now,
 	and who else is on which view. Also the project's change stamp, so the screen knows when to reload."""
 	check_project(project, "read")

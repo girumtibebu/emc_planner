@@ -89,7 +89,7 @@ def require_head(task):
 
 
 @frappe.whitelist(methods=["POST"])
-def assign_task(task, user):
+def assign_task(task: str, user):
 	"""The department head gives a task to one of the department's members."""
 	doc = require_head(task)
 	if user not in department_members(doc.department):
@@ -122,7 +122,7 @@ def set_assignees(task, users):
 
 
 @frappe.whitelist(methods=["POST"])
-def complete_task(task):
+def complete_task(task: str):
 	"""The department head marks the task done, after the work was done through the department's own channels."""
 	doc = require_head(task)
 	doc.flags.ignore_permissions = True  # the head's rights were checked above

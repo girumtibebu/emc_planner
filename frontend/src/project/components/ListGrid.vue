@@ -150,7 +150,7 @@ import SalesOrderItemsDialog from './SalesOrderItemsDialog.vue'
 import { Badge, Button, Dropdown, toast } from 'frappe-ui'
 import { api } from '../api'
 import { confirmAction } from '../confirm'
-import { ctx, fail, memberName } from '../store'
+import { canChange, ctx, fail, memberName } from '../store'
 import { UNITS, timeAgo } from '../utils'
 import { dragScroll } from '../dragScroll'
 
@@ -203,7 +203,7 @@ const lines = ref([])
 const external = computed(() => lines.value.filter((l) => l.sourcing && l.sourcing !== 'Internal').length)
 const draft = ref('')
 const addInput = ref(null)
-const canWrite = computed(() => ctx.can.write)
+const canWrite = computed(() => canChange(props.page))
 
 // ── columns: the built-in four, then the list type's columns the tech team fills ──
 const columns = ref([])

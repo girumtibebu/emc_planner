@@ -428,7 +428,7 @@ def summary(doc, all_versions):
 	reference = reference_version(all_versions)
 	won = bool(reference and reference.lock_kind == "Agreed")
 	if won:  # after winning: the Estimate is the latest approved revision; a draft revision is shown on its own
-		latest = next((v for v in reversed(all_versions) if v.revision_status == "Approved"), reference)
+		latest = next((v for v in reversed(all_versions) if v.revision_status == "Approved" or v.lock_kind == "Agreed"), reference)
 	selling = flt(latest.total_selling) if latest else 0
 	estimate = flt(latest.total_cost) if latest else 0
 	ordered = flt(

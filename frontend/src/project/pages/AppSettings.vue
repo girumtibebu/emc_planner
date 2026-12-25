@@ -88,7 +88,7 @@ async function addCategory() {
 
 async function removeCategory(c) {
   const ok = await confirmAction({ title: `Delete "${c.name}"?`, message: 'Templates in it stay, without a category.', action: 'Delete', danger: true })
-  if (ok) await run(() => api.deleteCategory(c.name), 'Category deleted')
+  if (ok) await run(() => api.deletePageCategory(c.name), 'Category deleted')
 }
 
 async function addTag() {

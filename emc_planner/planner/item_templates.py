@@ -90,7 +90,7 @@ def save_item_template(item, title, description=None, replace=0, tags=None, icon
 
 
 @frappe.whitelist(methods=["POST"])
-def save_view_template(project, config, title, description=None, replace=0, tags=None, icon=None):
+def save_view_template(project: str, config, title, description=None, replace=0, tags=None, icon=None):
 	"""Keep a view as a template: its setup (config: title, layout, filters, grouping, fields) and every work item
 	it shows, with their sub-items. The items are found again here with the view's filters."""
 	check_project(project)
@@ -140,7 +140,7 @@ def check_owner(doc):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_item_template(name):
+def delete_item_template(name: str):
 	"""Work items made from it stay as they are."""
 	doc = frappe.get_doc(DOCTYPE, name)
 	check_owner(doc)
@@ -148,7 +148,7 @@ def delete_item_template(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def apply_item_template(project, template, defaults=None):
+def apply_item_template(project: str, template, defaults=None):
 	"""Make the template's work items in the project, and its view when it was saved from one.
 
 	defaults: what the view on screen gives a new item (its type, state, priority, category). It fills what the

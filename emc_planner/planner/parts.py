@@ -261,7 +261,7 @@ def create_project(data, template=None, parts=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_part(project, part):
+def add_part(project: str, part):
 	"""Add a part to an existing project: create its page, or show its list."""
 	from emc_planner.planner.api import check_project
 
@@ -295,7 +295,7 @@ def list_templates(project=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_list(project, template=None, list_type=None, title=None):
+def create_list(project: str, template=None, list_type=None, title=None):
 	"""A new item list in the project: from a template, with its starter lines, or blank of a list type.
 	A project may have several lists from one template (e.g. an Audio BOM per stage)."""
 	from emc_planner.planner.api import check_project
@@ -305,7 +305,7 @@ def create_list(project, template=None, list_type=None, title=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_line_value(line, key, value=None):
+def set_line_value(line: str, key, value=None):
 	"""Set one extra column of a list line. Merged here, so two quick edits of one line both stay."""
 	doc = frappe.get_doc("EMC Planner List Line", line)
 	doc.check_permission("write")

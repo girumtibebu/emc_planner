@@ -183,7 +183,7 @@ def assignment_events(plan):
 
 
 @frappe.whitelist()
-def get_activity(plan, version=None, limit=100):
+def get_activity(plan: str, version: str | None = None, limit=100):
 	"""Merged, newest-first activity for a plan; optionally only what touched one version."""
 	get_plan(plan)
 	versions = frappe.get_all(
@@ -208,7 +208,7 @@ def me():
 
 
 @frappe.whitelist()
-def get_comments(plan):
+def get_comments(plan: str):
 	get_plan(plan)
 	rows = frappe.get_all(
 		"Comment",
@@ -229,7 +229,7 @@ def get_comments(plan):
 
 
 @frappe.whitelist()
-def add_comment(plan, content):
+def add_comment(plan: str, content):
 	if not (content or "").strip():
 		frappe.throw(_("Write a comment first"))
 	doc = get_plan(plan)
@@ -239,7 +239,7 @@ def add_comment(plan, content):
 
 
 @frappe.whitelist()
-def delete_comment(plan, comment):
+def delete_comment(plan: str, comment: str):
 	get_plan(plan)
 	row = frappe.db.get_value("Comment", comment, ["owner", "reference_doctype", "reference_name"], as_dict=True)
 	if not row or row.reference_name != plan or row.reference_doctype != PLAN:
@@ -251,6 +251,6 @@ def delete_comment(plan, comment):
 
 
 @frappe.whitelist()
-def log_view(plan):
+def log_view(plan: str):
 	"""Record that the current user opened the plan (shown in the activity feed)."""
 	get_plan(plan).add_viewed()

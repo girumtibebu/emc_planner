@@ -85,7 +85,7 @@ def save_page_category(data):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_page_category(name):
+def delete_page_category(name: str):
 	_manager()
 	frappe.delete_doc("EMC Planner Page Category", name, ignore_permissions=True)
 
@@ -126,7 +126,7 @@ def save_list_type(data):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_list_type(name):
+def delete_list_type(name: str):
 	_manager()
 	frappe.delete_doc("EMC Planner List Type", name, ignore_permissions=True)
 
@@ -179,7 +179,7 @@ def save_list_template(data):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_list_template(name):
+def delete_list_template(name: str):
 	_manager()
 	frappe.delete_doc("EMC Planner List Template", name, ignore_permissions=True)
 
@@ -232,7 +232,7 @@ TAG_KINDS = {"page": "EMC Page Template", "item": "EMC Planner Item Template", "
 
 
 @frappe.whitelist(methods=["POST"])
-def set_template_props(kind, name, tags=None, icon=None):
+def set_template_props(kind, name: str, tags=None, icon=None):
 	"""Set a template's tags and icon from the library: kind is page, item, list or project.
 	A value left out stays; an empty icon clears it."""
 	_manager()
@@ -289,7 +289,7 @@ def save_page_template(data):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_page_template(name):
+def delete_page_template(name: str):
 	_manager()
 	if frappe.db.get_value("EMC Page Template", name, "seeded"):
 		frappe.throw(_("The core templates stay. Make a copy of one instead."))
@@ -300,6 +300,6 @@ def delete_page_template(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_project_template(name):
+def delete_project_template(name: str):
 	_manager()
 	frappe.delete_doc("EMC Planner Template", name, ignore_permissions=True)

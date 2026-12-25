@@ -32,7 +32,7 @@ LINE_FIELDS = {
 
 
 @frappe.whitelist()
-def page_history(page):
+def page_history(page: str):
 	doc = frappe.get_doc("EMC Planner Page", page)
 	doc.check_permission("read")
 	events = [event(doc.owner, doc.creation, _("created the page"))]

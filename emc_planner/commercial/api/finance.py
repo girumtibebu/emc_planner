@@ -17,67 +17,67 @@ def require_plan(plan, ptype="read"):
 
 
 @frappe.whitelist()
-def get_finance(plan):
+def get_finance(plan: str):
 	require_plan(plan)
 	return finance.overview(plan)
 
 
 @frappe.whitelist(methods=["POST"])
-def draft_sales_invoice(plan, sales_order):
+def draft_sales_invoice(plan: str, sales_order: str):
 	require_plan(plan, "write")
 	return finance.draft_sales_invoice(plan, sales_order)
 
 
 @frappe.whitelist(methods=["POST"])
-def draft_purchase_invoice(plan, purchase_order):
+def draft_purchase_invoice(plan: str, purchase_order: str):
 	require_plan(plan, "write")
 	return finance.draft_purchase_invoice(plan, purchase_order)
 
 
 @frappe.whitelist(methods=["POST"])
-def approve_purchase_order(plan, purchase_order):
+def approve_purchase_order(plan: str, purchase_order: str):
 	require_plan(plan, "write")
 	return finance.approve_purchase_order(plan, purchase_order)
 
 
 @frappe.whitelist(methods=["POST"])
-def draft_advance(plan, purchase_order):
+def draft_advance(plan: str, purchase_order: str):
 	require_plan(plan, "write")
 	return finance.draft_advance(plan, purchase_order)
 
 
 @frappe.whitelist(methods=["POST"])
-def register_payment(plan, invoice, amount, reference=None, posting_date=None):
+def register_payment(plan: str, invoice: str, amount, reference=None, posting_date=None):
 	require_plan(plan, "write")
 	return billing_terms.register_payment(plan, invoice, amount, reference, posting_date)
 
 
 @frappe.whitelist(methods=["POST"])
-def request_payment(plan, invoice):
+def request_payment(plan: str, invoice: str):
 	require_plan(plan, "write")
 	return billing_terms.request_payment(plan, invoice)
 
 
 @frappe.whitelist(methods=["POST"])
-def register_advance(plan, sales_order, amount, reference=None, posting_date=None):
+def register_advance(plan: str, sales_order: str, amount, reference=None, posting_date=None):
 	require_plan(plan, "write")
 	return billing_terms.register_advance(plan, sales_order, amount, reference, posting_date)
 
 
 @frappe.whitelist(methods=["POST"])
-def approve_invoice(plan, invoice):
+def approve_invoice(plan: str, invoice: str):
 	require_plan(plan, "write")
 	return billing_terms.approve_invoice(plan, invoice)
 
 
 @frappe.whitelist(methods=["POST"])
-def approve_payment(plan, entry):
+def approve_payment(plan: str, entry: str):
 	require_plan(plan, "write")
 	return billing_terms.approve_payment(plan, entry)
 
 
 @frappe.whitelist(methods=["POST"])
-def record_expense(version, row_key, amount, description=None, posting_date=None):
+def record_expense(version: str, row_key, amount, description=None, posting_date=None):
 	plan = frappe.db.get_value("Commercial Planner Version", version, "planning")
 	require_plan(plan, "write")
 	return finance.record_expense(version, row_key, amount, description, posting_date)

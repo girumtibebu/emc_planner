@@ -42,19 +42,19 @@ def get_details_data(plan):
 
 
 @frappe.whitelist()
-def get_details(plan):
+def get_details(plan: str):
 	return get_details_data(plan)
 
 
 @frappe.whitelist()
-def assign(plan, user):
+def assign(plan: str, user):
 	get_plan(plan, "write")
 	assign_to.add({"doctype": PLAN, "name": plan, "assign_to": [user], "description": _("Review commercial plan {0}").format(plan)})
 	return get_details_data(plan)
 
 
 @frappe.whitelist()
-def unassign(plan, user):
+def unassign(plan: str, user):
 	get_plan(plan, "write")
 	assign_to.remove(PLAN, plan, user)
 	return get_details_data(plan)
@@ -67,7 +67,7 @@ def users():
 
 
 @frappe.whitelist()
-def set_owner(plan, user=None):
+def set_owner(plan: str, user=None):
 	"""Change the plan's owner: they are assigned it (see job.give_plan_to)."""
 	doc = get_plan(plan, "write")
 	doc.plan_owner = user or None
@@ -76,7 +76,7 @@ def set_owner(plan, user=None):
 
 
 @frappe.whitelist()
-def remove_attachment(plan, file):
+def remove_attachment(plan: str, file: str):
 	get_plan(plan, "write")
 	attached = frappe.db.get_value("File", file, ["attached_to_doctype", "attached_to_name"], as_dict=True)
 	if not attached or (attached.attached_to_doctype, attached.attached_to_name) != (PLAN, plan):

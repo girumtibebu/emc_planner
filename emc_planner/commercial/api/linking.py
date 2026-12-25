@@ -34,7 +34,7 @@ def check_document(doctype, name):
 
 
 @frappe.whitelist()
-def project_link_options(project, doctype="Quotation", txt=None):
+def project_link_options(project: str, doctype="Quotation", txt=None):
 	"""Quotations or sales orders a project's plan can come from: the project's customer first, the newest next."""
 	frappe.has_permission("Project", "read", doc=project, throw=True)
 	permissions.require(permissions.can_view_plans(), _("You do not have access to Commercial Planner"))
@@ -61,7 +61,7 @@ def project_link_options(project, doctype="Quotation", txt=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def link_project(project, doctype=None, name=None):
+def link_project(project: str, doctype=None, name=None):
 	"""Give a project its plan: from a quotation or a sales order (its plan, or a new one), or an empty plan."""
 	frappe.has_permission("Project", "write", doc=project, throw=True)
 	permissions.require(permissions.can_view_plans(), _("You do not have access to Commercial Planner"))
@@ -91,7 +91,7 @@ def link_project(project, doctype=None, name=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def change_link(plan, doctype, name=None):
+def change_link(plan: str, doctype: str, name=None):
 	"""Change or (no name) unlink one of the plan's documents. Returns what the Details page shows."""
 	doc = get_plan(plan, "write")
 	field = FIELDS.get(doctype) or frappe.throw(_("A plan does not link to a {0}.").format(_(doctype)))
@@ -153,23 +153,12 @@ def change_sales_order(plan, old, new):
 	frappe.db.set_value(PLAN, plan, "sales_order", None, update_modified=False)
 	if not new:
 		return
-	order = frappe.get_doc("Sales Order", new)
-	frappe.db.set_value(PLAN, plan, "sales_order", new, update_modified=False)
-	source = version_service.newest_version(plan)
-	if source:  # as when an order is first linked: a Sales Order version from the latest thinking
-		from emc_planner.commercial.services import lifecycle
+	from emc_planner.commercial.services import lifecycle, revisions
 
-		made = version_service.convert_version(
-			source,
-			version_name=_("Sales Order"),
-			stage="Sales Order",
-			purpose="Pricing",
-			reason=_("Linked to Sales Order {0}").format(new),
-			source_doctype="Sales Order",
-			source_name=new,
-			link_map={item.quotation_item: item.name for item in order.items if item.get("quotation_item")},
-		)
-		lifecycle.supersede(source, made.name)
+	order = frappe.get_doc("Sales Order", new)
+	version_service.bind_sales_order(plan, order, old, _("Linked to Sales Order {0}").format(new))
+	if order.docstatus == 1 and revisions.is_won(plan):  # it replaces a cancelled order and is agreed already
+		lifecycle.sales_order_submitted(order)
 
 
 def note(plan, text):

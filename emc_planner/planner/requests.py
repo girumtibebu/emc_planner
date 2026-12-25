@@ -70,7 +70,7 @@ def check_list(name, ptype="write"):
 
 
 @frappe.whitelist()
-def list_request(page):
+def list_request(page: str):
 	"""The send bar of a list: its request, whether it was sent, and whether edits are waiting to be sent."""
 	from emc_planner.planner.api import check_project
 
@@ -97,7 +97,7 @@ def list_request(page):
 
 
 @frappe.whitelist(methods=["POST"])
-def send_list(page):
+def send_list(page: str):
 	"""Send this list's table to the warehouse: the project's request gets it as a new version."""
 	doc = check_list(page)
 	lines = frappe.get_all(
@@ -120,7 +120,7 @@ def send_list(page):
 
 
 @frappe.whitelist(methods=["POST"])
-def withdraw_list(page):
+def withdraw_list(page: str):
 	"""Take this list back out of the warehouse request."""
 	doc = check_list(page)
 	withdraw(doc)

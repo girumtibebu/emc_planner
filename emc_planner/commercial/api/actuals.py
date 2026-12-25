@@ -6,7 +6,7 @@ from emc_planner.commercial.services import permissions
 
 
 @frappe.whitelist(methods=["POST"])
-def refresh(plan, versions=None):
+def refresh(plan: str, versions=None):
 	"""Re-read actual and committed cost from ERPNext (also picks up project costs booked elsewhere)."""
 	from emc_planner.commercial.services import actuals, workspace
 

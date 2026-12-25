@@ -5,7 +5,7 @@ from emc_planner.commercial.services import permissions
 
 
 @frappe.whitelist(methods=["POST"])
-def push(version, versions=None):
+def push(version: str, versions=None):
 	"""Make this version the plan's Budget and push it to ERPNext Budgets against the plan's Project."""
 	from emc_planner.commercial.services import budget, workspace
 

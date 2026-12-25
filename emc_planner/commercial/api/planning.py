@@ -25,7 +25,7 @@ def cost_templates():
 
 
 @frappe.whitelist()
-def open_for(doctype, name):
+def open_for(doctype: str, name: str):
 	"""Return the plan a document belongs to. A Quotation, Sales Order or Project gets one on first use;
 	any other document opens the plan it references (an RFQ, PO, invoice, delivery, payment...)."""
 	permissions.require(permissions.can_view_plans(), _("You do not have access to Commercial Planner"))
@@ -49,7 +49,7 @@ def open_for(doctype, name):
 
 
 @frappe.whitelist()
-def plan_for(doctype, name):
+def plan_for(doctype: str, name: str):
 	"""For a document form: the plan it is linked to, if the user may open it (else None)."""
 	if not permissions.can_view_plans() or not frappe.has_permission(doctype, "read", doc=name):
 		return None
@@ -58,7 +58,7 @@ def plan_for(doctype, name):
 
 
 @frappe.whitelist()
-def sync_summary(doctype, name):
+def sync_summary(doctype: str, name: str):
 	"""For a document form: is its plan in sync with the document's items?"""
 	if not permissions.can_view_plans():
 		return None
@@ -67,12 +67,12 @@ def sync_summary(doctype, name):
 
 
 @frappe.whitelist()
-def get_workspace(plan, versions=None):
+def get_workspace(plan: str, versions=None):
 	return workspace.get_workspace(plan, parse_list(versions))
 
 
 @frappe.whitelist()
-def apply_ops(version, ops, expected_modified=None, versions=None):
+def apply_ops(version: str, ops, expected_modified=None, versions=None):
 	"""Apply row operations atomically to one Working version and return the refreshed workspace."""
 	doc = frappe.get_doc(VERSION, version)
 	permissions.require_edit(doc)
@@ -89,7 +89,7 @@ def apply_ops(version, ops, expected_modified=None, versions=None):
 
 
 @frappe.whitelist()
-def get_documents(plan):
+def get_documents(plan: str):
 	"""The plan's commercial documents for the Documents tab (searched on demand: it follows document chains)."""
 	doc = frappe.get_doc(PLAN, plan)
 	doc.check_permission("read")
@@ -97,7 +97,7 @@ def get_documents(plan):
 
 
 @frappe.whitelist()
-def new_quotation(plan):
+def new_quotation(plan: str):
 	"""Values for a new Desk Quotation that joins this plan, which has none yet."""
 	from emc_planner.commercial.services import job
 
@@ -105,7 +105,7 @@ def new_quotation(plan):
 
 
 @frappe.whitelist(methods=["POST"])
-def sync_quotation(version, versions=None):
+def sync_quotation(version: str, versions=None):
 	"""Apply the draft Quotation's changes (new, removed, reordered, price, qty) to this Working version."""
 	doc = frappe.get_doc(VERSION, version)
 	permissions.require_edit(doc)
@@ -117,7 +117,7 @@ def sync_quotation(version, versions=None):
 
 
 @frappe.whitelist()
-def sync_status(plan):
+def sync_status(plan: str):
 	"""Per version: what the document has changed since the plan last took it. Read often, so it stays small."""
 	frappe.get_doc(PLAN, plan).check_permission("read")
 	names = frappe.get_all(VERSION, {"planning": plan}, pluck="name")
@@ -133,7 +133,7 @@ def save_columns(choice):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_item_field(version, row_key, field, value=None, versions=None):
+def set_item_field(version: str, row_key, field, value=None, versions=None):
 	"""Write a Quotation Item column (such as a custom field) from the planner to the draft Quotation."""
 	from emc_planner.commercial.services import columns
 

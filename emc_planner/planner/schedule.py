@@ -21,14 +21,14 @@ EQUIP_FIELDS = ("equipment_bundle", "quantity", "uom", "status", "vendor", "cost
 
 
 @frappe.whitelist()
-def get_schedule(project):
+def get_schedule(project: str):
 	frappe.has_permission("Project", "read", project, throw=True)
 	doc = frappe.get_doc("Project", project)
 	return _payload(doc)
 
 
 @frappe.whitelist(methods=["POST"])
-def save_schedule(project, time=None, equipment=None, note=None, title=None, location=None, on=None):
+def save_schedule(project: str, time=None, equipment=None, note=None, title=None, location=None, on=None):
 	frappe.has_permission("Project", "write", project, throw=True)
 	doc = frappe.get_doc("Project", project)
 	doc.set(TIME_TABLE, [])
@@ -47,7 +47,7 @@ def save_schedule(project, time=None, equipment=None, note=None, title=None, loc
 
 
 @frappe.whitelist(methods=["POST"])
-def send_schedule(project):
+def send_schedule(project: str):
 	"""Send the schedule to the team, or update what they have after a change."""
 	frappe.has_permission("Project", "write", project, throw=True)
 	doc = frappe.get_doc("Project", project)
@@ -63,7 +63,7 @@ def send_schedule(project):
 
 
 @frappe.whitelist()
-def schedule_ics(project):
+def schedule_ics(project: str):
 	"""Download the time schedule as a calendar file (.ics)."""
 	frappe.has_permission("Project", "read", project, throw=True)
 	rows = _complete(_time_sorted(frappe.get_doc("Project", project).get(TIME_TABLE) or []))

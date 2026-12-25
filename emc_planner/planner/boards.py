@@ -50,7 +50,7 @@ def require_manager():
 
 
 @frappe.whitelist(methods=["POST"])
-def save_as_template(project, title=None, description=None, replace=None, tags=None, icon=None):
+def save_as_template(project: str, title=None, description=None, replace=None, tags=None, icon=None):
 	"""Keep this project's board as a template new projects can start from, or as the new
 	content of an existing template (replace: its name; its title stays, the description too if none is given)."""
 	require_manager()
@@ -105,7 +105,7 @@ def delete_template(template):
 
 
 @frappe.whitelist(methods=["POST"])
-def setup_project(project, template=None, blank=0):
+def setup_project(project: str, template=None, blank=0):
 	"""Set up a project made in the desk (e.g. from a Sales Order): from a template, blank, or as it is."""
 	check_project(project, "write")
 	if not needs_setup(project):
@@ -121,7 +121,7 @@ def setup_project(project, template=None, blank=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_sidebar_groups(project, groups, placement):
+def set_sidebar_groups(project: str, groups, placement):
     """The project's sidebar groups (their order, labels and which are custom) and where each item sits."""
     require_manager()
     check_project(project, "write")
@@ -133,7 +133,7 @@ def set_sidebar_groups(project, groups, placement):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_sidebar_order(project, names):
+def set_sidebar_order(project: str, names):
 	check_project(project, "write")
 	set_sidebar(project, {**sidebar(project), "order": [str(n) for n in frappe.parse_json(names) or []][:500]})
 
@@ -293,7 +293,7 @@ def sidebar_for(value, names):
 
 
 @frappe.whitelist(methods=["POST"])
-def reset_groups(project):
+def reset_groups(project: str):
 	"""Back to the layout of the project's template, or to the core groups when it was not made from one."""
 	require_manager()
 	check_project(project, "write")

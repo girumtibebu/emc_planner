@@ -106,7 +106,9 @@ doc_events = {
 has_permission = {
     "Project": "emc_planner.planner.job_access.has_project_permission",
     "Task": "emc_planner.planner.job_access.has_task_permission",
-    "EMC Planner Page": "emc_planner.emc_planner.doctype.emc_planner_page.emc_planner_page.has_permission",
+    "EMC Planner Page": "emc_planner.planner.job_access.has_linked_permission",
+    "EMC Planner Datasheet": "emc_planner.planner.job_access.has_linked_permission",
+    "EMC Planner Share": "emc_planner.planner.job_access.has_share_permission",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.has_permission",
     "EMC Planner List Line": "emc_planner.emc_planner.doctype.emc_planner_list_line.emc_planner_list_line.has_permission",
 }
@@ -114,6 +116,10 @@ has_permission = {
 permission_query_conditions = {
     "Project": "emc_planner.planner.job_access.project_conditions",
     "Task": "emc_planner.planner.job_access.task_conditions",
+    "EMC Planner Page": "emc_planner.planner.job_access.linked_conditions",
+    "EMC Planner Datasheet": "emc_planner.planner.job_access.linked_conditions",
+    "EMC Planner Share": "emc_planner.planner.job_access.linked_conditions",
+    "EMC Planner List Line": "emc_planner.planner.job_access.list_line_conditions",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.get_permission_query_conditions",
 }
 

@@ -103,6 +103,9 @@ export async function deleteCategory(name) {
   }
 }
 
+/** A locked page, view or datasheet is changed only by its owner or a manager. */
+export const canChange = (doc) => ctx.can.write && (!doc?.is_locked || doc.owner === ctx.user || Boolean(ctx.can.manage))
+
 export function propertiesOf(type) {
   return ctx.properties.filter((p) => p.task_type === type)
 }

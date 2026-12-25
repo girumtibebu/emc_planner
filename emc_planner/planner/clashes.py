@@ -18,7 +18,7 @@ VEHICLE = "Vehicle"  # properties with this label are matched as vehicles
 
 
 @frappe.whitelist()
-def get_clashes(project):
+def get_clashes(project: str):
 	"""{task name: [message]} for this project's work items."""
 	check_project(project)
 	people_types = set(frappe.get_all("Task Type", filters={"ep_check_clashes": 1}, pluck="name"))
