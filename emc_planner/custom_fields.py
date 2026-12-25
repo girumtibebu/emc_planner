@@ -274,6 +274,17 @@ PROJECT_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Project"]]
 TASK_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Task"]]
 TASK_TYPE_FIELDNAMES = [f["fieldname"] for f in CUSTOM_FIELDS["Task Type"]]
 
+# Item Group: the starting cost of a quoted item that has no cost of its own (commercial/services/cost_template.py)
+CUSTOM_FIELDS.setdefault("Item Group", []).append(
+    {
+        "fieldname": "ep_cost_pct",
+        "fieldtype": "Percent",
+        "label": "Cost % of Price",
+        "insert_after": "parent_item_group",
+        "description": "Commercial Planner: the cost of an item with no buying price starts at this share of its quoted price. Empty: the parent group's.",
+    }
+)
+
 # Department: the head who is told when a task is given to the department
 CUSTOM_FIELDS.setdefault("Department", []).append(
     {

@@ -26,6 +26,8 @@
   "variation_order",
   "uom",
   "unit_cost",
+  "estimate_pct",
+  "estimate_rate",
   "cost_currency",
   "exchange_rate",
   "adj_mode",
@@ -147,6 +149,21 @@
    "options": "cost_currency",
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "description": "The unit cost is this share of the price, from the item group. 0: a real cost.",
+   "fieldname": "estimate_pct",
+   "fieldtype": "Percent",
+   "label": "Estimated at % of Price",
+   "read_only": 1
+  },
+  {
+   "fieldname": "estimate_rate",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Price Estimated From",
+   "options": "currency",
+   "read_only": 1
   },
   {
    "fieldname": "cost_currency",

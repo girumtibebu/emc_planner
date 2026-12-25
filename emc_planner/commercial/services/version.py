@@ -177,7 +177,7 @@ def add_source_item(version, link_doctype, item):
 	"""A document item becomes a top-level Category (linked to it) with a first line of the same name.
 
 	The category takes the item's qty/uom (read-only afterwards); the first line starts with the same
-	qty/uom and the item's rate as its unit cost, to be adjusted by the planner.
+	qty/uom and a starting cost, to be adjusted by the planner.
 	"""
 	from emc_planner.commercial.services.quote_sync import units_from_item
 
@@ -201,12 +201,14 @@ def add_source_item(version, link_doctype, item):
 		"item_links",
 		{"row_key": category.row_key, "link_doctype": link_doctype, "link_name": item.name, "allocation_pct": 100},
 	)
-	from emc_planner.commercial.services.cost_template import item_cost
+	from emc_planner.commercial.services.cost_template import group_cost_pct, item_cost
 
-	# the cost line starts at the costing price (Standard Buying), never at the selling rate
+	# the cost line starts at the item's own cost, else at its group's share of the price, marked as an estimate
+	cost = item_cost(item.item_code)
+	estimate = {} if cost else {"estimate_pct": group_cost_pct(item.item_code), "estimate_rate": category.rate}
 	lines = [
-		version.append("items", {"parent_key": category.row_key, **values})
-		for values in tree.first_lines(category, unit_cost=item_cost(item.item_code))
+		version.append("items", {"parent_key": category.row_key, **values, **estimate})
+		for values in tree.first_lines(category, unit_cost=cost)
 	]
 	return category, lines
 

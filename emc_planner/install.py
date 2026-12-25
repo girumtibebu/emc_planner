@@ -425,6 +425,7 @@ def _remove_custom_fields():
         frappe.db.delete("Custom Field", {"dt": "Task", "fieldname": fieldname})
     for fieldname in TASK_TYPE_FIELDNAMES:
         frappe.db.delete("Custom Field", {"dt": "Task Type", "fieldname": fieldname})
+    frappe.db.delete("Custom Field", {"dt": "Item Group", "fieldname": "ep_cost_pct"})
 
 
 # ---------------------------------------------------------------------------

@@ -4,13 +4,28 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-BUYING_LIST = "Standard Buying"  # the price list of what we pay suppliers
+
+
+def buying_price(item_code):
+	"""What we pay suppliers: the site's default buying price list, then ERPNext's Standard Buying."""
+	for price_list in (frappe.db.get_single_value("Buying Settings", "buying_price_list"), "Standard Buying"):
+		price = price_list and frappe.db.get_value("Item Price", {"item_code": item_code, "price_list": price_list}, "price_list_rate")
+		if price:
+			return price
+
+
+def group_cost_pct(item_code):
+	"""Cost as a share of the price, from the item's group or the nearest group above it that has one; 0 when none has."""
+	bounds = frappe.db.get_value("Item Group", frappe.db.get_value("Item", item_code, "item_group"), ["lft", "rgt"])
+	if not bounds:
+		return 0
+	groups = {"lft": ["<=", bounds[0]], "rgt": [">=", bounds[1]], "ep_cost_pct": [">", 0]}
+	return flt(next(iter(frappe.get_all("Item Group", groups, pluck="ep_cost_pct", order_by="lft desc", limit=1)), 0))
 
 
 def item_cost(item_code):
 	"""The buying price, else the item's valuation rate; 0 when neither is set."""
-	price = frappe.db.get_value("Item Price", {"item_code": item_code, "price_list": BUYING_LIST}, "price_list_rate")
-	return flt(price or frappe.db.get_value("Item", item_code, "valuation_rate"))
+	return flt(buying_price(item_code) or frappe.db.get_value("Item", item_code, "valuation_rate"))
 
 
 def load_for_categories(version_name, template_name):

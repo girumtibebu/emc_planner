@@ -51,7 +51,7 @@ class TestSourcing(IntegrationTestCase):
 		order = sales_order_from(quotation)
 		version = frappe.db.get_value(VERSION, {"planning": plan, "source_doctype": "Sales Order", "source_name": order.name})
 		for row, supplier in zip(cost_lines(version), suppliers):
-			sourcing.set_links(row, supplier=supplier, unit_cost=100)
+			sourcing.set_links(row, supplier=supplier, unit_cost=100, estimate_pct=0)
 		if submit:
 			order.submit()
 		return plan, order, version

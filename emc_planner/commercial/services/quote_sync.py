@@ -185,6 +185,7 @@ def pull(quotation):
 		if category is None:
 			continue
 		if len(keys) == 1 and update_from_item(view, category, item):
+			follow_price(view, category, sent_before=bool(quotation.get("amended_from")))
 			category.changed_in_quotation = 1
 			dirty = True
 		if category.off_quotation:
@@ -228,6 +229,14 @@ def update_from_item(view, category, item):
 	follow_first_line(view, category, incoming)
 	category.update(incoming)
 	return True
+
+
+def follow_price(view, category, sent_before):
+	"""Estimated costs follow the price while the first quotation is written. After it was sent they stay: a lower price
+	is then a discount, which must show in the margin."""
+	for row in view.siblings(category.row_key):
+		if flt(row.estimate_pct) and not (sent_before and flt(row.estimate_rate)):
+			row.estimate_rate = category.rate
 
 
 def follow_first_line(view, category, incoming):

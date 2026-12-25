@@ -16,7 +16,7 @@ PLAN = "Commercial Planner"
 SETTINGS = "Commercial Planner Settings"
 ROW_FIELDS = (
 	"row_key", "parent_key", "row_type", "description", "item_code", "supplier", "qty", "uom",
-	"unit_cost", "exchange_rate", "cost_amount", "selling_amount", "cost_source", "pricing_basis",
+	"unit_cost", "exchange_rate", "cost_amount", "selling_amount", "cost_source", "pricing_basis", "estimate_pct",
 	"client_pricing", "markup_pct", "cost_center", "rfq", "supplier_quotation", "purchase_order", "settlement",
 )
 
@@ -472,7 +472,7 @@ def pull_quotes(version_name):
 
 
 def apply_quote(row, quote):
-	row.unit_cost, row.exchange_rate = flt(quote.rate), 1
+	row.unit_cost, row.exchange_rate, row.estimate_pct = flt(quote.rate), 1, 0
 	row.supplier, row.supplier_quotation, row.cost_source = quote.supplier, quote.supplier_quotation, "Supplier Quotation"
 
 
@@ -589,7 +589,8 @@ def create_purchase_orders(version_name, submit=False, quiet=False, supplier=Non
 		frappe.msgprint(_("This revision is not approved yet, so its Purchase Orders stay draft"), alert=True)
 	by_supplier = {}
 	for row in cost_lines(version):
-		if row.supplier and flt(row.unit_cost) > 0 and awaiting_po(row) and supplier in (None, row.supplier):
+		# an estimate is not a price a supplier gave, so it is never ordered
+		if row.supplier and flt(row.unit_cost) > 0 and not flt(row.estimate_pct) and awaiting_po(row) and supplier in (None, row.supplier):
 			by_supplier.setdefault(row.supplier, []).append(row)
 	if not by_supplier:
 		if quiet:

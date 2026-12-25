@@ -22,7 +22,8 @@
         <div class="stat">
           <span class="stat-label">Margin</span>
           <span class="stat-value" :class="tone(summary.margin)">{{ fmt.percent(summary.margin) }}</span>
-          <span class="stat-sub">{{ reference ? `${reference.label}: ${fmt.percent(reference.margin)}` : 'Profit ÷ client price' }}</span>
+          <span v-if="costNote" class="stat-sub !text-ink-amber-7">{{ costNote }}</span>
+          <span v-else class="stat-sub">{{ reference ? `${reference.label}: ${fmt.percent(reference.margin)}` : 'Profit ÷ client price' }}</span>
         </div>
       </template>
       <template v-else>
@@ -78,6 +79,11 @@ const props = defineProps({ summary: Object, fmt: Object })
 const reference = computed(() => props.summary.reference)
 const columns = computed(() => (props.summary.won ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4'))
 const agreedVariations = computed(() => Object.values(props.summary.variations || {}).filter((v) => v.docstatus === 1).length)
+/** What the margin rests on: an estimated or missing cost makes it look better than it is known to be. */
+const costNote = computed(() => {
+  const { estimated_pct: estimated, lines_without_cost: missing } = props.summary
+  return [estimated > 0 && `${Math.max(1, Math.round(estimated))}% of cost estimated`, missing && `${missing} without cost`].filter(Boolean).join(' · ')
+})
 const signed = (value) => props.fmt.signed(value || 0)
 const tone = (value) => (value == null ? 'text-ink-gray-6' : value < 0 ? '!text-ink-red-6' : value > 0 ? '!text-ink-green-8' : '')
 </script>

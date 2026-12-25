@@ -42,6 +42,8 @@ def template_rows(plan):
 		category = categories.get(line.parent_key)
 		if line.row_type != COST_ITEM or not category or not line.item_code:
 			continue
+		if flt(line.estimate_pct):
+			continue  # a share of this quotation's price, not a cost to reuse
 		untouched = line.item_code == category.item_code and not line.notes and flt(line.unit_cost) == item_cost(line.item_code)
 		if untouched:  # still the quoted item at its quote rate: a placeholder, not a cost
 			continue

@@ -247,6 +247,8 @@ def op_update(revision, tree, op, created):
 	reject_typed_quote_cost(row, values)
 	previous_name = row.description
 	row.update(values)
+	if "unit_cost" in values:
+		row.estimate_pct = 0  # a typed cost replaces the estimate
 	normalise_row(row)
 	if row.row_type == CATEGORY and "description" in values:
 		rename_first_line(tree, row, previous_name)
@@ -348,7 +350,7 @@ def op_duplicate(revision, tree, op, created):
 	source = tree.get(op["row_key"])
 	copies = {}
 	for original in tree.subtree(source):
-		data = {key: original.get(key) for key in EDITABLE_FIELDS + ("row_type",)}
+		data = {key: original.get(key) for key in EDITABLE_FIELDS + ("row_type", "estimate_pct", "estimate_rate")}
 		copy = revision.append("items", data)
 		copy.row_key = new_row_key()
 		copies[original.row_key] = copy
@@ -419,6 +421,8 @@ OPERATIONS = {
 def normalise_row(row):
 	if row.row_type == COST_ITEM and not row.pricing_basis:
 		row.pricing_basis = "Manual"
+	if row.pricing_basis == "LTA" and row.estimate_pct:
+		row.estimate_pct = row.unit_cost = 0  # the LTA price list prices it from here on
 	if row.row_type != ADJUSTMENT:
 		row.adj_mode = None
 		row.adj_percent = 0
@@ -431,10 +435,27 @@ def normalise_row(row):
 def recalculate(revision):
 	"""Recompute every row's cost_amount bottom-up and the revision totals."""
 	view = Tree(revision)
+	fill_estimates(view)
 	total = group_cost(view, "")
 	derive_category_fields(revision, view)
 	revision.total_cost = total
 	return total
+
+
+def fill_estimates(view):
+	"""An estimated line costs its group's share of the client line's price, less what the lines beside it already
+	cost: breaking a line down into real costs uses the estimate up, it never counts a cost twice."""
+	for category in view.siblings(""):
+		lines = [row for row in view.siblings(category.row_key) if row.row_type == COST_ITEM]
+		left = -sum(leaf_cost(row) for row in lines if not flt(row.estimate_pct))
+		units = flt(category.qty) * (flt(category.days) or 1) * (flt(category.pages) or 1)
+		for row in lines:
+			if not flt(row.estimate_pct):
+				continue
+			left += units * flt(row.estimate_rate) * flt(row.estimate_pct) / 100
+			own_units = flt(row.qty) * (flt(row.days) or 1) * (flt(row.exchange_rate) or 1)
+			row.unit_cost = max(left, 0) / own_units if own_units else 0
+			left = min(left, 0)
 
 
 def derive_category_fields(revision, view):

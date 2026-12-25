@@ -28,6 +28,7 @@ VALUE_FIELDS = (
 	"added_to_order",
 	"uom",
 	"unit_cost",
+	"estimate_pct",
 	"cost_currency",
 	"exchange_rate",
 	"adj_mode",
@@ -407,6 +408,18 @@ def actual_totals(doc, selected):
 	return result
 
 
+def cost_quality(version):
+	"""How far the margin can be trusted: the estimated share of the cost, and the priced client lines without a cost."""
+	if not version:
+		return {"estimated_pct": 0, "lines_without_cost": 0}
+	rows = frappe.get_all("Commercial Planner Item", {"parent": version.name, "parenttype": VERSION}, ["row_type", "cost_amount", "selling_amount", "estimate_pct"])
+	estimated = sum(flt(row.cost_amount) for row in rows if row.row_type == "Cost Item" and flt(row.estimate_pct))
+	return {
+		"estimated_pct": estimated / flt(version.total_cost) * 100 if flt(version.total_cost) else 0,
+		"lines_without_cost": sum(1 for row in rows if row.row_type == "Category" and flt(row.selling_amount) and not flt(row.cost_amount)),
+	}
+
+
 def summary(doc, all_versions):
 	"""Price, Estimate (the newest version), the reference committed to the client, and the job's spending.
 
@@ -435,6 +448,7 @@ def summary(doc, all_versions):
 		"profit": selling - estimate,
 		"margin": (selling - estimate) / selling * 100 if selling else None,
 		"won": won,
+		**cost_quality(latest),
 		"reference": {
 			"name": reference.name,
 			"label": reference.version_name,

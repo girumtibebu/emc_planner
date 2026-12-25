@@ -515,7 +515,12 @@ function applies(row, col) {
 /** Client fields of a linked client line belong to the document: editable while the draft Quotation syncs. */
 const clientEditable = (row) => !props.focus?.syncs_quotation && !valuesIn(row, focusName.value)?.linked
 
+const isEstimate = (row) => row.row_type === 'Cost Item' && valuesIn(row, focusName.value)?.estimate_pct > 0
+
 function lockedHint(row, col) {
+  if (col.key === 'unit_cost' && isEstimate(row)) {
+    return `Estimate: ${valuesIn(row, focusName.value).estimate_pct}% of the quoted price, less the other cost lines of this item. ${isQuoteLine(row) ? 'The bid you pick in Sourcing replaces it' : 'Type the real cost to replace it'}`
+  }
   if (col.key === 'unit_cost' && isQuoteLine(row)) return 'Priced from the RFQ: pick a supplier quote in Sourcing'
   if (col.key === 'unit_cost' && isLtaLine(row)) {
     return valuesIn(row, focusName.value)?.cost_source === 'LTA Price' ? 'From the LTA price list' : 'No LTA price for this item (and supplier) yet'
@@ -545,7 +550,7 @@ const costOf = (row, version) => valuesIn(row, version)?.cost_amount ?? null
 function profitOf(row) {
   const selling = sellingOf(row)
   const cost = costOf(row, latestVersion.value)
-  return selling == null || cost == null ? null : selling - cost
+  return selling == null || !cost ? null : selling - cost // no cost yet: the whole price is not profit
 }
 
 function deltaOf(row) {
@@ -576,6 +581,8 @@ function display(row, col) {
     const field = fieldFor(row, col)
     const value = col.itemField ? values.item?.[col.itemField] : values[field]
     if (field === 'adj_percent') return `${value || 0}%`
+    if (col.key === 'unit_cost' && isEstimate(row)) return `≈ ${fmt.number(value) || 0}`
+    if (col.key === 'unit_cost' && !value && row.row_type === 'Cost Item' && !isQuoteLine(row) && !isLtaLine(row)) return 'No cost yet'
     if (col.key === 'days' || col.key === 'pages') return value ? fmt.number(value) : '1'
     if (col.number || typeof value === 'number') return value ? fmt.number(value) : ''
     return value ?? ''

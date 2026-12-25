@@ -42,7 +42,7 @@ def division_shares(version_name):
 	rows = frappe.get_all(
 		"Commercial Planner Item",
 		{"parent": version_name, "parenttype": "Commercial Planner Version"},
-		["row_key", "parent_key", "row_type", "selling_amount", "cost_amount", "supplier"],
+		["row_key", "parent_key", "row_type", "selling_amount", "cost_amount", "supplier", "estimate_pct"],
 	)
 	divisions = sourcing.divisions(sourcing.settings())
 	sale_of = {row.row_key: flt(row.selling_amount) for row in rows}
@@ -54,7 +54,7 @@ def division_shares(version_name):
 	for parent, lines in lines_of.items():
 		total = sum(flt(line.cost_amount) for line in lines)
 		for line in lines:
-			if line.supplier not in divisions:
+			if line.supplier not in divisions or flt(line.estimate_pct):  # no share of a margin that is only assumed
 				continue
 			cost = flt(line.cost_amount)
 			sale = sale_of.get(parent, 0) * cost / total if total else 0

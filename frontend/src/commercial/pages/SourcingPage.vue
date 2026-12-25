@@ -275,7 +275,7 @@ const steps = computed(() => [
 ])
 
 const costLines = () => (src.value?.rows || []).filter((row) => row.row_type === 'Cost Item')
-const canOrder = computed(() => src.value?.plan.sales_order_docstatus === 1 && costLines().some((row) => row.supplier && row.unit_cost > 0 && !row.purchase_order))
+const canOrder = computed(() => src.value?.plan.sales_order_docstatus === 1 && costLines().some((row) => row.supplier && row.unit_cost > 0 && !row.estimate_pct && !row.purchase_order))
 const canSettle = computed(() => src.value?.settings.ready && costLines().some((row) => row.internal && row.purchase_order && !row.settlement))
 const orderable = computed(() => src.value?.plan.sales_order_docstatus === 1)
 
@@ -371,7 +371,7 @@ const DocLink = (props) =>
 DocLink.props = ['doctype', 'name', 'label']
 
 const vendorOrders = (bidder) => Object.values(src.value?.purchase_orders || {}).filter((po) => po.supplier === bidder.supplier)
-const toOrder = (bidder) => costLines().filter((row) => row.supplier === bidder.supplier && row.unit_cost > 0 && !row.purchase_order)
+const toOrder = (bidder) => costLines().filter((row) => row.supplier === bidder.supplier && row.unit_cost > 0 && !row.estimate_pct && !row.purchase_order)
 
 // "?line=<row_key>" (from the cost plan's sourcing chip): highlight that line and bring it into view
 const focusLine = computed(() => route.query.line || null)
