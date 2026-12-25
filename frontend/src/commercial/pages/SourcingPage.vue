@@ -1,5 +1,5 @@
 <template>
-  <PageFrame subtitle="Ask suppliers for prices, choose a winner per line, then order.">
+  <PageFrame>
     <div v-if="src && !src.settings.ready" class="rounded-lg border border-outline-amber-2 bg-surface-amber-1 px-4 py-2 text-sm text-ink-amber-8">
       Set the lead cost center, internal accounts and divisions in
       <button class="underline" @click="openSettings">Settings</button>
@@ -20,14 +20,14 @@
 
     <!-- what the technical team asked to buy or hire and the cost plan does not hold yet: shown only while there is some -->
     <div v-if="src?.requested.length" class="rounded-lg border border-outline-amber-2 bg-surface-amber-1 px-4 py-3 text-sm">
-      <p class="font-medium text-ink-gray-9">The technical team needs {{ src.requested.length }} item(s) that are not on the cost plan</p>
+      <p class="font-medium text-ink-gray-9">The technical team needs {{ countOf(src.requested.length, 'item') }} not on the cost plan</p>
       <ul class="mt-2 grid gap-1">
         <li v-for="item in src.requested" :key="item.key">
-          <label class="flex items-baseline gap-2">
+          <label class="flex items-baseline gap-x-2 max-sm:flex-wrap">
             <input type="checkbox" :checked="!skipped.has(item.key)" @change="skipped = toggled(skipped, item.key)" />
             <span class="text-ink-gray-9">{{ item.description }}</span>
             <span class="whitespace-nowrap text-ink-gray-7">{{ item.qty }} {{ item.unit }} · {{ item.sourcing }}</span>
-            <span class="truncate text-ink-gray-6">{{ item.notes.join(' · ') }}</span>
+            <span class="text-ink-gray-6 sm:truncate">{{ item.notes.join(' · ') }}</span>
           </label>
         </li>
       </ul>
@@ -38,19 +38,18 @@
             <option v-for="row in clientLines" :key="row.row_key" :value="row.row_key">{{ row.description }}</option>
           </select>
         </label>
-        <span class="order-last w-full text-ink-gray-6">Already planned under another name? Leave it out here, and set this item on that cost line.</span>
         <Button :disabled="busy || !requestParent || !wanted.length" @click="act(() => api.addRequested(version, wanted, requestParent), (r) => `Added ${r.added.join(', ')}`)">Add to cost plan</Button>
       </div>
       <p v-else class="mt-2 text-ink-gray-7">This version is locked. Make a change request to add them.</p>
     </div>
 
     <!-- the one thing to do next -->
-    <div v-if="next" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-gray-2 bg-surface-base px-4 py-3">
-      <p class="text-sm text-ink-gray-8">{{ next.text }}</p>
+    <div v-if="src && (next || src.plan.quotation || canSettle)" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-gray-2 bg-surface-base px-4 py-3">
+      <p class="text-sm text-ink-gray-8">{{ next?.text }}</p>
       <div class="flex flex-wrap items-center gap-2">
         <DocLink v-if="src.plan.quotation" doctype="Quotation" :name="src.plan.quotation" label="Quotation" />
         <DocLink v-if="src.plan.sales_order" doctype="Sales Order" :name="src.plan.sales_order" label="Sales Order" />
-        <Button v-if="next.label" :variant="next.solid ? 'solid' : 'subtle'" :disabled="next.disabled || busy" @click="next.run()">{{ next.label }}</Button>
+        <Button v-if="next?.label" :variant="next.solid ? 'solid' : 'subtle'" :disabled="next.disabled || busy" @click="next.run()">{{ next.label }}</Button>
         <Button v-if="canSettle" :disabled="busy" @click="act(() => api.settleInternal(version), settleToast)">Settle division work</Button>
       </div>
     </div>
@@ -125,7 +124,7 @@
           </template>
           <tr v-if="!shown.length">
             <td :colspan="4 + src.bidders.length" class="px-3 py-8 text-center text-ink-gray-6">
-              No lines to quote. In the cost plan, set a line's <b>Cost from</b> to <b>Quote (RFQ)</b> and it appears here.
+              No lines set to Quote (RFQ) in the cost plan.
             </td>
           </tr>
         </tbody>
@@ -144,9 +143,6 @@
           </tr>
         </tfoot>
       </table>
-      <p class="border-t border-outline-gray-1 px-4 py-2 text-xs text-ink-gray-6">
-        Click a rate to choose that supplier for the line. A chosen line is locked once its PO is live: cancel the PO in Desk to change it.
-      </p>
     </div>
 
     <!-- planned profit per cost center, one line -->
@@ -160,7 +156,7 @@
 
     <BidDialog v-model:ctx="bidCtx" :busy="busy" @save="saveBid" />
 
-    <Dialog v-model="rfqOpen" :options="{ title: `Request quotes for ${selected.size} line(s)`, size: 'xl' }">
+    <Dialog v-model="rfqOpen" :options="{ title: `Request quotes for ${countOf(selected.size, 'line')}`, size: 'xl' }">
       <template #body-content>
         <div class="grid gap-3 text-sm">
           <div class="rounded-lg bg-surface-gray-1 px-3 py-2 text-xs text-ink-gray-6">
@@ -174,10 +170,9 @@
             <span class="text-ink-gray-6">Message to suppliers</span>
             <textarea v-model="message" rows="2" class="cp-input" placeholder="Event date, venue, delivery terms…" />
           </label>
-          <p class="text-xs text-ink-gray-6">Each supplier gets one RFQ for these items and quantities. Their bids appear as columns here.</p>
           <div class="flex justify-end gap-2">
             <Button label="Cancel" @click="rfqOpen = false" />
-            <Button variant="solid" :disabled="!suppliers.length || busy" :label="`Request quotes from ${suppliers.length} supplier(s)`" @click="sendRfq" />
+            <Button variant="solid" :disabled="!suppliers.length || busy" :label="`Request quotes from ${countOf(suppliers.length, 'supplier')}`" @click="sendRfq" />
           </div>
         </div>
       </template>
@@ -220,6 +215,8 @@ watch(version, () => {
 }, { immediate: true })
 // Live with the cost plan: any edit there (or the header's quotation actions) reloads the workspace.
 watch(ws, () => refresh())
+
+const countOf = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /* ---------------------------------------------------------------- stages */
 /** Only lines priced by Quote (RFQ) are sourced here; Manual and LTA lines are priced in the cost plan. */
@@ -283,20 +280,20 @@ const orderable = computed(() => src.value?.plan.sales_order_docstatus === 1)
 const next = computed(() => {
   const s = src.value
   if (!s) return null
-  if (!lines.value.length) return { text: 'No lines to quote yet. In the cost plan, set a line\'s Cost from to Quote (RFQ) and it appears here.' }
-  const locked = s.editable ? '' : ' The version is locked, so bids and winners can\'t change.'
+  if (!lines.value.length) return null
+  const locked = s.editable ? '' : ' This version is locked.'
   if (selected.value.size) {
-    return { text: `${selected.value.size} line(s) ticked. Pick the suppliers to ask for prices.`, label: `Request quotes (${selected.value.size})`, run: () => (rfqOpen.value = true), solid: true, disabled: !s.editable }
+    return { text: `${countOf(selected.value.size, 'line')} selected`, label: `Request quotes (${selected.value.size})`, run: () => (rfqOpen.value = true), solid: true, disabled: !s.editable }
   }
   const request = inStage('request')
   const choose = inStage('choose')
   const waiting = inStage('waiting')
   const chosen = inStage('chosen')
-  if (request.length) return { text: `${request.length} line(s) not requested yet. Tick them, then request quotes.${locked}`, label: `Select ${request.length} line(s)`, run: () => (selected.value = new Set(request.map((row) => row.row_key))), disabled: !s.editable }
-  if (choose.length) return { text: `${choose.length} line(s) have bids. Click a rate to choose that supplier, or take the lowest on all.${locked}`, label: `Choose lowest on all (${choose.length})`, run: () => act(() => api.pullQuotes(version.value), (r) => `Picked the lowest bid on ${r.updated.length} line(s)`), disabled: !s.editable }
-  if (waiting.length) return { text: `${waiting.length} line(s) waiting for bids. Enter each supplier's bid as it arrives.${locked}` }
-  if (canOrder.value) return { text: `${chosen.length} line(s) chosen and ready to order.${locked}`, label: 'Place orders', run: () => act(() => api.createPurchaseOrders(version.value, false), poToast) }
-  if (chosen.length) return { text: `${chosen.length} line(s) chosen. Orders are placed when the Sales Order is submitted.${locked}` }
+  if (request.length) return { text: `${countOf(request.length, 'line')} to request.${locked}`, label: `Select ${countOf(request.length, 'line')}`, run: () => (selected.value = new Set(request.map((row) => row.row_key))), disabled: !s.editable }
+  if (choose.length) return { text: `${countOf(choose.length, 'line')} with bids. Choose a supplier's rate.${locked}`, label: `Choose lowest on all (${choose.length})`, run: () => act(() => api.pullQuotes(version.value), (r) => `Picked the lowest bid on ${countOf(r.updated.length, 'line')}`), disabled: !s.editable }
+  if (waiting.length) return { text: `${countOf(waiting.length, 'line')} waiting for bids.${locked}` }
+  if (canOrder.value) return { text: `${countOf(chosen.length, 'line')} ready to order.${locked}`, label: 'Place orders', run: () => act(() => api.createPurchaseOrders(version.value, false), poToast) }
+  if (chosen.length) return { text: `${countOf(chosen.length, 'line')} chosen. Orders wait for the Sales Order to be submitted.${locked}` }
   return { text: `Every line is ordered.${locked}` }
 })
 

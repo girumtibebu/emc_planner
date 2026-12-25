@@ -10,7 +10,7 @@
           <span class="font-medium text-ink-gray-8">{{ row.item_code }}</span>
           <span class="truncate text-ink-gray-6">{{ row.item_name }}</span>
         </label>
-        <input v-model.number="row.qty" type="number" min="0" step="any" class="h-7 w-24 rounded border border-outline-gray-2 bg-surface-white px-2 text-right text-sm" />
+        <input v-model.number="row.qty" type="number" min="0" step="any" class="h-7 w-24 rounded border border-outline-gray-2 bg-surface-base px-2 text-right text-sm" />
         <span class="w-12 text-sm text-ink-gray-6">{{ row.uom }}</span>
       </div>
     </div>

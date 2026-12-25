@@ -4,11 +4,10 @@
     <TemplateChooser
       title="New task"
       icon="lucide-plus"
-      subtitle="Pick the kind of task. It becomes a list in Tasks, with its own columns and layout."
       :cards="cards"
       blank-title="Blank"
       blank-description="An empty task list of the default kind."
-      empty-text="No task templates yet. Set them up in the Library."
+      empty-text="No task templates yet"
       :can-write="ctx.can.write && !busy"
       @blank="create(null)"
       @pick="create"

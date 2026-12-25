@@ -59,7 +59,6 @@
           title="A section of the Quotation (edit it there)"
         >
           <span class="sticky left-0 flex items-center gap-2 bg-surface-gray-1 px-3" :style="{ width: frozenWidth }">
-            <span class="cp-chip border border-outline-gray-3 text-ink-gray-6">Section</span>
             <span class="truncate">{{ ws.sections[row.row_key] }}</span>
           </span>
         </div>
@@ -200,7 +199,6 @@
     <div v-if="!rows.length" class="flex flex-col items-center gap-2 p-10 text-center text-ink-gray-6">
       <template v-if="!hasQuotation && !filtering">
         <span class="font-medium text-ink-gray-8">No Quotation yet</span>
-        <span class="max-w-sm text-sm">Its lines become the categories of this plan. Make it in the desk; it joins this plan when saved.</span>
         <Button v-if="ws.plan.can_write" size="sm" variant="solid" icon-left="lucide-file-plus" label="Create quotation" @click="newQuotation" />
       </template>
       <template v-else>

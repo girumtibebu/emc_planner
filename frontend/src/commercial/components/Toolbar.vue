@@ -6,7 +6,7 @@
     </Button>
     <span v-else class="flex min-w-0 items-center gap-1.5 text-xs text-ink-gray-6" title="This version is locked. To keep planning, make a new version from it.">
       <span class="lucide-lock size-3.5 shrink-0" />
-      <span class="truncate max-sm:hidden">Locked. To keep planning, make a new version from it.</span>
+      <span class="truncate max-sm:hidden">Locked. Make a new version to edit.</span>
     </span>
     <div class="ml-auto flex shrink-0 items-center gap-1">
       <!-- the job's money first: what came in from ERPNext, then the budget going out -->

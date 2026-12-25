@@ -75,7 +75,7 @@
   <button
     v-for="(pill, i) in pills"
     :key="i"
-    class="inline-flex h-7 min-w-0 max-w-64 items-center gap-1 whitespace-nowrap rounded border border-outline-gray-2 bg-surface-white px-2 text-xs text-ink-gray-8 hover:bg-surface-gray-2 max-lg:hidden"
+    class="inline-flex h-7 min-w-0 max-w-64 items-center gap-1 whitespace-nowrap rounded border border-outline-gray-2 bg-surface-base px-2 text-xs text-ink-gray-8 hover:bg-surface-gray-2 max-lg:hidden"
     :title="`${pill.label} ${pill.operator} ${pill.value} · click to remove`"
     @click="removePill(i)"
   >

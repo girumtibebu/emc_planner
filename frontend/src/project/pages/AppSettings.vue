@@ -11,7 +11,6 @@
       <section class="flex flex-col gap-3">
         <div>
           <h2 class="text-sm font-semibold text-ink-gray-9">Page categories</h2>
-          <p class="text-sm text-ink-gray-6">Groups for page templates. A category shows as a filter in the New page window.</p>
         </div>
         <div v-for="c in lib.page_categories" :key="c.name" class="flex flex-wrap items-center gap-2 border-b border-outline-gray-1 pb-3">
           <IconField v-model="c.icon" fallback="lucide-file-text" />
@@ -32,7 +31,6 @@
       <section class="flex flex-col gap-3 border-t border-outline-gray-1 pt-6">
         <div>
           <h2 class="text-sm font-semibold text-ink-gray-9">Template tags</h2>
-          <p class="text-sm text-ink-gray-6">Tags let you group templates. Removing a tag takes it off every template that has it.</p>
         </div>
         <div class="flex flex-wrap gap-1.5">
           <span v-for="t in lib.tags" :key="t" class="inline-flex h-6 items-center gap-1 rounded-full border border-outline-gray-2 bg-surface-base ps-2 pe-1 text-xs text-ink-gray-8">
@@ -41,7 +39,7 @@
               <span class="lucide-x block size-3" />
             </button>
           </span>
-          <p v-if="!lib.tags.length" class="text-sm text-ink-gray-6">No tags yet. Add them here or when you save a page as a template.</p>
+          <p v-if="!lib.tags.length" class="text-sm text-ink-gray-6">No tags yet</p>
         </div>
         <div class="flex gap-2">
           <TextInput v-model="newTag" size="sm" placeholder="New tag, then Enter" class="w-64" @keydown.enter.prevent="addTag" />

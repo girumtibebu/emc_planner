@@ -18,11 +18,11 @@
         <IconField v-model="icon" fallback="lucide-folder-kanban" />
         <FormControl v-model="replace" class="flex-1" type="select" label="Template to replace" :options="templates.map((t) => ({ label: t.template_name, value: t.name }))" />
       </div>
-      <FormControl v-model="description" type="textarea" label="Description" placeholder="When to use it. Shown on the template card." />
+      <FormControl v-model="description" type="textarea" label="Description" placeholder="When to use it" />
       <TagInput v-model="tags" />
-      <p class="text-xs text-ink-gray-6">
-        Keeps categories, tasks as a checklist (no dates or people), pages, list lines (warehouse columns empty), views and the sidebar order.
-        <template v-if="mode === 'replace'"><br /><b class="text-ink-gray-7">The template's old content is replaced.</b> Projects already made from it don't change.</template>
+      <p class="text-sm text-ink-gray-6">
+        Dates and people are not saved.
+        <template v-if="mode === 'replace'">The template's old content is replaced. Projects already made from it do not change.</template>
       </p>
     </div>
     <template #actions>

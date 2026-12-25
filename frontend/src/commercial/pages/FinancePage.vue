@@ -1,5 +1,5 @@
 <template>
-  <PageFrame subtitle="What the client owes and has paid. Details open in ERPNext Desk.">
+  <PageFrame>
     <template #actions>
       <Button :loading="loading" @click="refresh">
         <template #prefix><span class="lucide-refresh-cw size-3.5" /></template>
@@ -14,22 +14,18 @@
       <div class="cp-stat">
         <span class="cp-stat-label">Contract</span>
         <span class="cp-stat-value">{{ fmt.money(data?.terms.contract || 0) }}</span>
-        <span class="cp-stat-sub">Sales Order total</span>
       </div>
       <div class="cp-stat">
         <span class="cp-stat-label">Received</span>
         <span class="cp-stat-value">{{ fmt.money(data?.terms.collected || 0) }}</span>
-        <span class="cp-stat-sub">Payments and held advances</span>
       </div>
       <div class="cp-stat">
         <span class="cp-stat-label">Remaining</span>
         <span class="cp-stat-value">{{ fmt.money(data?.terms.to_collect || 0) }}</span>
-        <span class="cp-stat-sub">Still to receive</span>
       </div>
       <div class="cp-stat">
         <span class="cp-stat-label">Overdue</span>
         <span class="cp-stat-value" :class="data?.terms.overdue ? '!text-ink-red-6' : ''">{{ fmt.money(data?.terms.overdue || 0) }}</span>
-        <span class="cp-stat-sub">Past due and unpaid</span>
       </div>
     </div>
 
@@ -37,7 +33,7 @@
     <div class="-mb-1 flex items-center justify-between">
       <span class="cp-section-title">Payment terms</span>
       <div class="flex items-center gap-2">
-        <a v-if="firstOrder" class="text-xs text-ink-gray-6 underline" :href="deskPath('Sales Order', firstOrder.name)" target="_blank">Terms are set on the Sales Order</a>
+        <a v-if="firstOrder" class="text-xs text-ink-gray-6 underline" :href="deskPath('Sales Order', firstOrder.name)" target="_blank">Edit terms</a>
         <Button size="sm" :disabled="busy || !salesOrder" @click="advanceOpen = true">Take advance</Button>
       </div>
     </div>
@@ -55,7 +51,7 @@
         </thead>
         <tbody>
           <tr v-if="!data?.terms.terms.length">
-            <td colspan="6" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No payment terms yet. Set them and each term is invoiced when it falls due.</span></td>
+            <td colspan="6" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No payment terms yet</span></td>
           </tr>
           <tr v-for="term in data?.terms.terms || []" :key="term.name" class="border-b border-outline-gray-1 last:border-0">
             <td class="px-3 py-2">
@@ -126,7 +122,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!data?.purchasing.length"><td colspan="7" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No Purchase Orders yet. Order from the Sourcing tab.</span></td></tr>
+          <tr v-if="!data?.purchasing.length"><td colspan="7" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No Purchase Orders yet</span></td></tr>
           <template v-for="po in data?.purchasing || []" :key="po.name">
             <tr class="border-b border-outline-gray-1">
               <td class="px-3 py-2">
@@ -179,7 +175,7 @@
         </thead>
         <tbody>
           <tr v-if="!data?.expenses.length">
-            <td colspan="4" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">None yet. On the Cost plan, open a cost line's ⋯ menu and choose Record expense.</span></td>
+            <td colspan="4" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No expenses yet</span></td>
           </tr>
           <tr v-for="exp in data?.expenses || []" :key="exp.name" class="border-b border-outline-gray-1 last:border-0">
             <td class="px-3 py-2">{{ lineName(exp.row_key) }}</td>

@@ -3,7 +3,7 @@
     <template #body-content>
       <div v-if="ctx" class="grid gap-5 text-sm">
         <p class="text-ink-gray-6">
-          Prices quoted on RFQ {{ ctx.rfq_label }}, in {{ ctx.currency }}. Leave a rate empty for an item the vendor did not quote.
+          RFQ {{ ctx.rfq_label }}, prices in {{ ctx.currency }}. Leave a rate empty if it was not quoted.
         </p>
 
         <div class="overflow-hidden rounded-lg border border-outline-gray-2">

@@ -426,16 +426,18 @@ select.cp-input {
 }
 
 /* Tables that scroll sideways keep their first column (and, with cp-freeze-2, the second) in view. */
+/* a frozen cell takes its row's colour, so header, total and hovered rows stay one colour */
+:where(.cp-freeze tr) {
+  background-color: var(--surface-base);
+}
 .cp-freeze :is(th, td):first-child:not([colspan]) {
-  @apply sticky left-0 z-[1] bg-surface-base;
+  @apply sticky left-0 z-[1];
+  background-color: inherit;
 }
 .cp-freeze-2 :is(th, td):nth-child(2):not([colspan]) {
-  @apply sticky left-9 z-[1] bg-surface-base;
+  @apply sticky left-9 z-[1];
+  background-color: inherit;
   box-shadow: 1px 0 0 var(--outline-gray-2);
-}
-.cp-freeze thead :is(th):first-child,
-.cp-freeze-2 thead th:nth-child(2) {
-  @apply bg-surface-gray-1;
 }
 /* an empty-state message stays in view when the table is scrolled sideways */
 .cp-sticky-note {
@@ -456,4 +458,11 @@ select.cp-input {
     flex: none;
     overflow: visible;
   }
+}
+
+/* frappe-ui's sidebar header cuts a long title without an ellipsis */
+.planner-head button .leading-none {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
 }

@@ -3,9 +3,7 @@
     <template #body-content>
       <div class="grid gap-3">
         <p class="text-sm text-ink-gray-6">
-          For a cost paid outside a Purchase Order (petty cash, per diem, a receipt) on
-          <span class="font-medium text-ink-gray-8">{{ row?.description }}</span>.
-          This drafts a Journal Entry on the project; finance checks the paying account and submits it. The cost then counts on this line.
+          On <span class="text-ink-gray-8">{{ row?.description }}</span>. The cost counts once finance submits the draft Journal Entry.
         </p>
         <label class="grid gap-1 text-sm">
           <span class="text-ink-gray-6">Amount</span>

@@ -3,14 +3,12 @@
     <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
       <span class="lucide-settings size-4 text-ink-gray-6" />
       <h1 class="text-base font-semibold text-ink-gray-9">Settings</h1>
-      <span class="text-sm text-ink-gray-6">Everything here is this project's own, except the shared list of task types.</span>
     </header>
     <SaveTemplateDialog v-model="templateOpen" />
     <div class="mx-auto flex max-w-4xl flex-col gap-8 p-6">
       <!-- save as template: the project's setup becomes the start of new projects -->
       <section v-if="ctx.can.manage" class="flex items-center gap-3">
         <Button icon-left="lucide-layout-template" label="Save as template" @click="templateOpen = true" />
-        <span class="text-sm text-ink-gray-6">Make this project's setup a template for new projects.</span>
       </section>
       <!-- project key -->
       <section>
@@ -18,7 +16,6 @@
         <div class="flex items-end gap-2">
           <FormControl v-model="key" label="Task key" class="w-40" placeholder="EVT" />
           <Button label="Save key" @click="saveKey" />
-          <span class="pb-1.5 text-sm text-ink-gray-6">Items show as {{ key || 'KEY' }}-12.</span>
         </div>
       </section>
 
@@ -26,10 +23,6 @@
       <section>
         <h2 class="title">States</h2>
         <template v-if="!ctx.own_states">
-          <p class="mb-2 text-sm text-ink-gray-6">
-            {{ inherited ? `This project uses the states shared by ${type} projects.` : 'This project uses the standard ERPNext task statuses.' }}
-            Customise them to rename, recolour, reorder or add states for this project only; tasks keep their place.
-          </p>
           <div v-for="s in ctx.states" :key="s.name" class="row">
             <StateIcon :state="s" />
             <span class="flex-1 text-sm text-ink-gray-8">{{ s.title }}</span>
@@ -66,9 +59,6 @@
       <!-- groups of this project -->
       <section>
         <h2 class="title">Categories in this project</h2>
-        <p class="mb-2 text-sm text-ink-gray-6">
-          Categories sort tasks by area (Pre-production, Logistics, Creative…). Each item is in one. Tasks can be grouped by category from the Display menu.
-        </p>
         <div v-for="grp in ctx.groups" :key="grp.name" class="row mb-1 flex-wrap">
           <ColorPicker :model-value="grp.color" :label="grp.title" :disabled="!ctx.can.write" @change="(color) => updateCategory(grp.name, { color })" />
           <IconField :model-value="grp.icon" fallback="lucide-boxes" @update:model-value="(icon) => updateCategory(grp.name, { icon })" />
@@ -80,7 +70,7 @@
             class="flex-1"
             @change="(e) => e.target.value.trim() && updateCategory(grp.name, { title: e.target.value.trim() })"
           />
-          <Button size="sm" variant="ghost" icon="lucide-trash-2" @click="deleteCategory(grp.name)" />
+          <Button size="sm" variant="ghost" icon="lucide-trash-2" :aria-label="`Delete ${grp.title}`" @click="deleteCategory(grp.name)" />
           <TextInput
             :model-value="grp.description"
             :disabled="!ctx.can.write"
@@ -101,9 +91,7 @@
       <section>
         <h2 class="title">Task types</h2>
         <p class="mb-2 text-sm text-ink-gray-6">
-          Types and their properties are shared by all projects, so reports can compare them.
-          Tick the ones this project uses: only those are offered on new tasks.
-          <template v-if="!ctx.can.manage">Planner managers add and edit types.</template>
+          Shared by all projects. Tick the ones this project uses.
         </p>
         <div v-for="t in types" :key="t.name" class="row mb-1">
           <Checkbox :model-value="usesType(t.name)" :disabled="!ctx.can.write" :aria-label="`Use ${t.name} in this project`" @update:model-value="(v) => toggleType(t.name, v)" />
@@ -127,7 +115,7 @@
       <!-- properties -->
       <section>
         <h2 class="title">Properties per type</h2>
-        <p class="mb-2 text-sm text-ink-gray-6">Each property becomes a real field on Task, so it can be filtered, grouped and reported in desk too. Shared by all projects.</p>
+        <p class="mb-2 text-sm text-ink-gray-6">Shared by all projects.</p>
         <div v-for="p in properties" :key="p.name" class="row mb-1 text-sm">
           <span class="w-36 text-ink-gray-6">{{ p.task_type }}</span>
           <span class="flex-1">{{ p.label }}<span v-if="p.is_required" class="text-ink-red-4">*</span></span>
@@ -162,7 +150,6 @@ import { confirmAction } from '../confirm'
 import { COLORS, STATE_GROUPS, TYPE_ICONS } from '../utils'
 
 const PROPERTY_TYPES = ['Text', 'Number', 'Dropdown', 'Date', 'Member', 'Checkbox', 'URL']
-const type = computed(() => ctx.project.project_type)
 const key = ref(ctx.project.key || '')
 const templateOpen = ref(false)
 const states = ref([])
@@ -189,8 +176,6 @@ async function load() {
 onMounted(load)
 
 const statesIn = (group) => states.value.filter((s) => s.state_group === group)
-// shared states of the project type (older setup), as opposed to the ERPNext statuses
-const inherited = computed(() => !ctx.own_states && !String(ctx.states[0]?.name || '').startsWith('status:'))
 
 // the types this project offers: none chosen means all of them
 const usesType = (name) => !ctx.type_choice?.length || ctx.type_choice.includes(name)

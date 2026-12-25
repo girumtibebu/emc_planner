@@ -68,7 +68,7 @@
                 :class="isWeekend(d) ? 'text-ink-gray-4' : 'text-ink-gray-6'"
                 :style="{ left: `${i * dayWidth}px`, width: `${Math.max(dayWidth, 20)}px` }"
               >
-                <span :class="dayKey(d) === today && 'rounded bg-surface-gray-7 px-1 font-medium text-ink-white'">{{ dayWidth >= 40 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) + ' ' : '' }}{{ d.getDate() }}</span>
+                <span :class="dayKey(d) === today && 'rounded bg-surface-gray-9 px-1 font-medium text-ink-base'">{{ dayWidth >= 40 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) + ' ' : '' }}{{ d.getDate() }}</span>
               </div>
             </div>
           </div>

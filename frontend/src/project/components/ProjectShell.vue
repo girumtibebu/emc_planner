@@ -24,7 +24,7 @@
             <div v-if="group.rows.length || group.empty || editGroups" class="mt-4 flex flex-col gap-0.5" :class="group.hidden && 'opacity-50'" :data-group="group.key" @dragover="groupDragOver(group, $event)" @drop="groupDrop(group, $event)">
               <div class="flex items-center gap-1">
                 <SidebarLabel v-if="!collapsed" divider class="flex-1"><span class="flex items-center gap-1.5"><ItemIcon v-if="group.icon" :icon="group.icon" class="size-3.5" />{{ group.label }}</span></SidebarLabel>
-                <div v-else class="mx-auto my-2 h-px w-6 bg-outline-gray-2" />
+                <div v-else class="mx-auto my-2 h-px w-6 bg-surface-gray-3" />
                 <template v-if="editGroups && !collapsed">
                   <Dropdown :options="groupMenu(group)" placement="right">
                     <Button variant="ghost" size="sm" icon="lucide-ellipsis" />
@@ -44,7 +44,7 @@
                 @dragleave="over === row.name && (over = null)"
                 @drop.prevent="!editGroups && ctx.can.manage && drop(row)"
               >
-                <div v-if="over === row.name && !editGroups" class="pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded bg-ink-gray-7" :class="dropBelow(row) ? '-bottom-px' : '-top-px'" />
+                <div v-if="over === row.name && !editGroups" class="pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded bg-surface-gray-8" :class="dropBelow(row) ? '-bottom-px' : '-top-px'" />
                 <SidebarRow
                   :row="row"
                   :menu="rowMenu(row)"
@@ -56,7 +56,7 @@
                   @dragend="dragging = over = null"
                 />
               </div>
-              <div v-if="!group.rows.length && !collapsed" class="px-2 py-1 text-sm text-ink-gray-5">{{ group.empty }}</div>
+              <div v-if="!group.rows.length && group.empty?.trim() && !collapsed" class="px-2 py-1 text-sm text-ink-gray-5">{{ group.empty }}</div>
               <SidebarRow
                 v-if="group.newDatasheet && ctx.can.write"
                 :row="{ name: 'new-datasheet', label: 'Add datasheet', icon: 'lucide-plus', to: { ...link('datasheets'), query: { new: 1 } }, active: route.name === 'datasheets' && !!route.query.new }"
@@ -471,7 +471,7 @@ const datasheetRows = computed(() =>
     active: route.name === 'datasheets' && route.params.name === s.name,
   })),
 )
-const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: 'No datasheets yet', newDatasheet: true, rows: [...techListRows.value, ...datasheetRows.value] }))
+const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: ' ', newDatasheet: true, rows: [...techListRows.value, ...datasheetRows.value] }))
 
 // the Pages core group: every page, in the project's order (a page's category is a template setting, not a group)
 const pageSections = computed(() => [
@@ -490,12 +490,12 @@ const sections = computed(() => [
   {
     key: 'lists',
     label: 'Tasks',
-    empty: 'Add a task list with New task',
+    empty: ' ',
     newList: true,
     rows: [allItemsRow.value, ...byRank(ctx.views.filter(isWorkList)).map((v) => viewRow(v, listIcon(v)))],
   },
   // saved views sit here, including one saved from a task list; only New task adds to Tasks
-  { key: 'views', label: 'Views', empty: 'Save a view from Tasks', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
+  { key: 'views', label: 'Views', empty: '', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
   ...pageSections.value,
   datasheetSection.value,
 ])

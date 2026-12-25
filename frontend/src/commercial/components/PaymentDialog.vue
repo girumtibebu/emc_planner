@@ -41,7 +41,7 @@ const busy = ref(false)
 const title = computed(() => (props.kind === 'advance' ? 'Take an advance' : 'Receive payment'))
 const hint = computed(() =>
   props.kind === 'advance'
-    ? 'Saved as a draft. Once finance approves it, it is held on the order and applied to the next invoice.'
+    ? 'Saved as a draft until finance approves it.'
     : `Still due: ${props.outstanding ?? 0}. Saved as a draft until finance approves it.`,
 )
 

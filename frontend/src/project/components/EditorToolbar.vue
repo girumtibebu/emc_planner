@@ -29,7 +29,7 @@
     </Popover>
 
     <template v-for="(group, gi) in GROUPS" :key="gi">
-      <span class="mx-1.5 h-5 w-px shrink-0 bg-outline-gray-2" />
+      <span class="mx-1.5 h-5 w-px shrink-0 bg-surface-gray-3" />
       <button
         v-for="b in group"
         :key="b.icon"
@@ -105,7 +105,7 @@ const BG = {
 const colorDot = computed(() => {
   tick.value
   const name = props.editor.getAttributes('textStyle')?.color
-  return name ? TEXT[name]?.replace('text-', 'bg-') : 'bg-ink-gray-8'
+  return name ? `bg-current ${TEXT[name]}` : 'bg-surface-gray-8'
 })
 
 const GROUPS = [

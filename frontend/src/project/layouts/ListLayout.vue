@@ -49,7 +49,7 @@
             :style="{ color: typeIndex[item.type]?.ep_color || 'var(--ink-gray-5)' }"
           />
           <!-- on phones the title takes its own line; the id and properties sit under it -->
-          <button type="button" class="min-w-0 flex-1 truncate rounded text-left text-sm text-ink-gray-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-4 max-md:order-first max-md:basis-full" :title="item.subject" @click.stop="emit('open', item)">{{ item.subject }}</button>
+          <button type="button" class="min-w-0 flex-1 truncate rounded text-left text-sm leading-5 text-ink-gray-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-4 max-md:order-first max-md:basis-full" :title="item.subject" @click.stop="emit('open', item)">{{ item.subject }}</button>
           <span v-if="item.is_milestone" class="lucide-diamond size-3.5 text-ink-amber-3" title="Milestone" />
           <template v-if="show('labels')">
             <span
@@ -58,7 +58,7 @@
               class="hidden rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6 lg:inline"
             >{{ label }}</span>
           </template>
-          <span v-if="show('group') && item.ep_action_category" class="hidden items-center gap-1 text-xs text-ink-gray-6 md:inline-flex">
+          <span v-if="show('group') && groupBy !== 'group' && item.ep_action_category" class="hidden items-center gap-1 text-xs text-ink-gray-6 md:inline-flex">
             <span class="size-2 rounded-full" :style="{ background: groupIndex[item.ep_action_category]?.color || '#9CA3AF' }" />
             {{ groupIndex[item.ep_action_category]?.title }}
           </span>

@@ -27,7 +27,6 @@
             </li>
             <li v-if="!people.length" class="text-base text-ink-gray-6">No one is assigned.</li>
           </ul>
-          <p class="text-sm text-ink-gray-6">Each person gets a ToDo and a notification. The plan's owner is assigned when set.</p>
         </div>
       </template>
     </Dialog>

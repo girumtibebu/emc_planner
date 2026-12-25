@@ -2,7 +2,6 @@
   <!-- A project made in the desk (e.g. from a Sales Order) opens here for the first time: pick its board -->
   <Dialog :model-value="modelValue" :title="`Set up ${ctx.project?.project_name || 'this project'}`" :options="{ size: '3xl' }" @update:model-value="(v) => emit('update:modelValue', v)">
     <div class="flex flex-col gap-3">
-      <p class="text-sm text-ink-gray-6">This project was made in the desk. Start it from a saved board, or keep it as it is.</p>
       <TemplateCards v-if="templates" v-model="template" :templates="templates" @deleted="(n) => (templates = templates.filter((t) => t.name !== n))" />
       <div v-else class="flex h-24 items-center justify-center"><LoadingIndicator class="size-5" /></div>
     </div>

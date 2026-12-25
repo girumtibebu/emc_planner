@@ -6,7 +6,6 @@
         <h1 class="flex items-center gap-2 text-xl font-semibold text-ink-gray-9">
           <ItemIcon :icon="icon" class="size-5 text-ink-gray-6" />{{ title }}
         </h1>
-        <p v-if="subtitle" class="mt-1.5 text-base text-ink-gray-6">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2">
         <Popover v-if="tags.length" align="end">
@@ -40,7 +39,7 @@
           v-for="c in ['', ...categories]"
           :key="c"
           class="h-7 rounded-full px-3 text-sm transition"
-          :class="category === c ? 'bg-surface-gray-7 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-7 hover:bg-surface-gray-3'"
+          :class="category === c ? 'bg-surface-gray-9 text-ink-base' : 'bg-surface-gray-2 text-ink-gray-7 hover:bg-surface-gray-3'"
           :aria-pressed="category === c"
           @click="category = c"
         >{{ c || 'All' }}</button>
@@ -106,7 +105,6 @@ import ItemIcon from './ItemIcon.vue'
 
 const props = defineProps({
   title: { type: String, default: '' },
-  subtitle: { type: String, default: '' },
   icon: { type: String, default: 'lucide-file-plus' },
   cards: { type: Array, default: () => [] }, // { key, title, icon, description, category, tags, removable }
   blankTitle: { type: String, default: 'Blank' },

@@ -10,7 +10,6 @@
         <TextInput v-model="description" size="sm" placeholder="Description, shown on the card" />
         <Combobox v-model="category" :options="categoryOptions" placeholder="Category" />
         <TagInput v-model="tags" />
-        <p class="text-sm text-ink-gray-6">The page's text becomes the template. New pages made from it start with that text.</p>
       </div>
     </template>
     <template #actions>

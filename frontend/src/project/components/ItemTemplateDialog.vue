@@ -6,7 +6,7 @@
       <div v-else-if="!templates.length" class="flex flex-col items-center gap-2 px-6 py-10 text-center">
         <span class="lucide-layout-template size-8 text-ink-gray-5" />
         <p class="text-sm font-medium text-ink-gray-8">No task templates yet</p>
-        <p class="max-w-sm text-sm text-ink-gray-6">Save a view and its tasks from the view menu (the bookmark), or one task and its sub-items from the item's menu.</p>
+        <p class="max-w-sm text-sm text-ink-gray-6">Save one from a view's or a task's menu.</p>
       </div>
       <TemplateChooser v-else :cards="cards" :show-blank="false" :can-write="!busy" @pick="apply" />
     </template>

@@ -2,11 +2,7 @@
   <div class="h-full overflow-y-auto bg-surface-base">
     <div class="mx-auto flex max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <!-- summary: how many documents, and the status mix -->
-      <header class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-semibold text-ink-gray-9">Documents</h2>
-          <p class="text-sm text-ink-gray-6">The deal's sales and purchase documents, from quotation to payment.</p>
-        </div>
+      <header v-if="documents.length">
         <div class="flex items-center gap-2 text-sm text-ink-gray-6">
           <span class="rounded-full bg-surface-gray-2 px-2.5 py-1">{{ documents.length }} linked</span>
           <span v-if="openCount" class="rounded-full bg-surface-blue-2 px-2.5 py-1 text-ink-blue-7">{{ openCount }} open</span>
@@ -15,10 +11,10 @@
 
       <!-- the plan's own links: what it follows, changed or unlinked here -->
       <section v-if="links.length" class="flex flex-col gap-2">
-        <div class="px-1 text-xs font-medium uppercase tracking-wide text-ink-gray-6">This plan follows</div>
+        <div class="px-1 text-sm font-medium text-ink-gray-6">This plan follows</div>
         <ul class="flex flex-col divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-2">
-          <li v-for="row in links" :key="row.doctype" class="flex min-h-11 items-center gap-3 px-4 py-1.5 text-base">
-            <span class="w-32 shrink-0 text-ink-gray-6">{{ row.doctype }}</span>
+          <li v-for="row in links" :key="row.doctype" class="flex min-h-11 items-center gap-x-3 gap-y-1 px-4 py-1.5 text-base max-sm:flex-wrap">
+            <span class="w-full shrink-0 sm:w-32 text-ink-gray-6">{{ row.doctype }}</span>
             <template v-if="editing?.doctype === row.doctype && !editing.confirm">
               <div class="cp-input flex h-8 max-w-sm flex-1 items-center">
                 <LinkInput :doctype="row.doctype" :initial="row.name || ''" @commit="(name) => pick(row, name)" @cancel="editing = null" />
@@ -48,13 +44,12 @@
       <div v-else-if="!documents.length" class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-outline-gray-3 px-6 py-12 text-center">
         <span class="lucide-files size-8 text-ink-gray-5" />
         <p class="text-sm font-medium text-ink-gray-8">Nothing is linked yet</p>
-        <p class="max-w-sm text-sm text-ink-gray-6">Quotations, orders, purchases and payments appear here as they are made.</p>
       </div>
 
       <!-- one group per document type: its documents as cards -->
       <section v-for="group in groups" :key="group.type" class="flex flex-col gap-2">
         <div class="flex items-center gap-2 px-1">
-          <span class="text-xs font-medium uppercase tracking-wide text-ink-gray-6">{{ group.type }}</span>
+          <span class="text-sm font-medium text-ink-gray-6">{{ group.type }}</span>
           <span class="text-xs text-ink-gray-5">{{ group.items.length }}</span>
         </div>
         <div class="grid gap-2 md:grid-cols-2">
@@ -71,9 +66,9 @@
               <div class="mt-1.5 flex items-center gap-2">
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
-                  :class="statusTone(doc.status).chip"
+                  :class="statusTone(doc.status)"
                 >
-                  <span class="size-1.5 rounded-full" :class="statusTone(doc.status).dot" />
+                  <span class="size-1.5 rounded-full bg-current" />
                   {{ doc.status || 'No status' }}
                 </span>
               </div>
@@ -174,11 +169,11 @@ const openCount = computed(() => documents.value.filter((doc) => !['Closed', 'Co
 
 // status colours follow the desk: draft grey, open blue, done green, cancelled red
 const TONES = {
-  draft: { chip: 'bg-surface-gray-2 text-ink-gray-7', dot: 'bg-ink-gray-4' },
-  open: { chip: 'bg-surface-blue-2 text-ink-blue-7', dot: 'bg-ink-blue-5' },
-  done: { chip: 'bg-surface-green-2 text-ink-green-7', dot: 'bg-ink-green-5' },
-  cancelled: { chip: 'bg-surface-red-2 text-ink-red-7', dot: 'bg-ink-red-5' },
-  other: { chip: 'bg-surface-amber-2 text-ink-amber-7', dot: 'bg-ink-amber-5' },
+  draft: 'bg-surface-gray-2 text-ink-gray-7',
+  open: 'bg-surface-blue-2 text-ink-blue-7',
+  done: 'bg-surface-green-2 text-ink-green-7',
+  cancelled: 'bg-surface-red-2 text-ink-red-7',
+  other: 'bg-surface-amber-2 text-ink-amber-7',
 }
 const statusTone = (status) => {
   const s = (status || '').toLowerCase()

@@ -28,7 +28,6 @@
       </div>
     </template>
     <template v-else>
-      <span class="text-ink-gray-7">Urgent request or scope change?</span>
       <span v-if="summary.contingency" class="text-ink-gray-6">
         Contingency left {{ fmt.money(summary.contingency_left) }} of {{ fmt.money(summary.contingency) }}
       </span>

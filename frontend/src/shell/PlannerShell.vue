@@ -7,13 +7,13 @@
       :class="['relative z-50 flex h-full shrink-0 border-r border-outline-gray-1 max-md:!fixed max-md:inset-y-0 max-md:left-0 max-md:bg-surface-base max-md:shadow-xl max-md:transition-transform', drawerOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full']"
     >
       <Sidebar v-model:collapsed="collapsed">
-        <div class="px-2">
+        <div class="planner-head px-2">
           <SidebarHeader :title="title" :subtitle="subtitle" :logo="logo" :menu-items="menu" />
         </div>
         <div class="flex min-h-0 flex-1 flex-col">
           <slot name="sidebar" />
         </div>
-        <div class="mt-auto flex flex-col gap-0.5 px-2 pb-2">
+        <div class="mt-auto flex flex-col gap-0.5 px-2 pb-2 pt-1">
           <ClosingPanel v-if="project" :project="project" :class="module === 'projects' && !collapsed && 'pl-3'" @changed="onClosed?.()" />
           <slot name="footer" />
         </div>
@@ -25,7 +25,7 @@
         :title="collapsed ? 'Open sidebar' : 'Collapse sidebar'"
         @click="collapsed = !collapsed"
       >
-        <span class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-outline-gray-2 group-hover:w-0.5 group-hover:bg-ink-gray-6" />
+        <span class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-surface-gray-3 group-hover:w-0.5 group-hover:bg-surface-gray-8" />
       </div>
       <button
         type="button"

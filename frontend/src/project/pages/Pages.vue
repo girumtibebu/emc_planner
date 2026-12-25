@@ -29,7 +29,7 @@
         :content="page.content"
         :editable="!readOnly"
         editor-class="wiki-content prose prose-gray max-w-none"
-        :placeholder="isList ? 'Write anything else for this list here. Only the working table is sent to the warehouse.' : 'Start writing. Markdown works: # heading, - list, [] checklist, > quote'"
+        :placeholder="isList ? 'Notes, not sent to the warehouse…' : 'Write something…'"
         :fixed-menu="false"
         :bubble-menu="readOnly ? false : BUBBLE"
         :floating-menu="false"
@@ -81,7 +81,7 @@
 
             <!-- sub-pages -->
             <section v-if="children.length || ctx.can.write" class="mt-16 border-t border-outline-gray-1 pt-6">
-              <div class="mb-3 text-xs font-medium uppercase tracking-wide text-ink-gray-6">Sub-pages</div>
+              <div class="mb-3 text-sm font-medium text-ink-gray-6">Sub-pages</div>
               <div class="grid gap-2 sm:grid-cols-2">
                 <router-link
                   v-for="child in children"

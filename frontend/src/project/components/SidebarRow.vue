@@ -31,7 +31,7 @@
     <ItemIcon v-if="row.emoji" :icon="row.emoji" :fallback-color="row.color" class="size-4" />
     <span v-else :class="[row.icon, row.color || 'text-ink-gray-6']" class="size-4 shrink-0" />
     <template v-if="!collapsed">
-      <span class="ml-1 min-w-0 flex-1 truncate">{{ row.label }}</span>
+      <span class="ml-1 min-w-0 flex-1 truncate leading-5">{{ row.label }}</span>
       <span v-if="row.is_locked" class="lucide-lock size-3 shrink-0 text-ink-gray-5" title="Locked: only its owner can change it" />
       <Dropdown v-if="menu.length" :options="menu" placement="right">
         <button

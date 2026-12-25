@@ -24,7 +24,7 @@
                 <span class="lucide-ban size-3.5 text-ink-gray-6" />
               </button>
             </div>
-            <div class="my-1 h-px bg-outline-gray-1" />
+            <div class="my-1 h-px bg-surface-gray-3" />
             <button v-for="item in items(kind)" :key="item.label" class="tc-item" :class="item.danger && 'text-ink-red-5'" @click="act(close, item.run)">
               <span :class="item.icon" class="size-4" /> {{ item.label }}
             </button>

@@ -2,11 +2,6 @@
   <Dialog v-model="open" :options="{ title: 'New version', size: 'lg' }">
     <template #body-content>
       <div class="grid gap-3 text-sm">
-        <p class="text-ink-gray-6">
-          A copy you can edit. The version it comes from stays as it is, so the two can be compared. Rounds and the
-          Agreed budget are saved automatically when documents are submitted; use this to keep planning after that.
-        </p>
-
         <label class="grid gap-1">
           <span class="text-ink-gray-6">Copy from</span>
           <select v-model="from" class="cp-input">
@@ -26,7 +21,7 @@
           <span>
             <span class="text-ink-gray-8">Bring in the changes from the document</span>
             <span class="block text-xs text-ink-gray-6">
-              New items, quantity, unit and selling price are updated from {{ sourceName || 'the document' }}. Lines you edited keep your values.
+              From {{ sourceName || 'the document' }}. Lines you edited keep your values.
             </span>
           </span>
         </label>

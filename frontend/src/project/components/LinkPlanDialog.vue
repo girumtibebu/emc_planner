@@ -4,7 +4,7 @@
     <template #body-content>
       <div class="flex flex-col gap-3">
         <p class="text-sm text-ink-gray-6">
-          This project has no commercial plan yet. Pick the quotation or sales order it comes from: the project joins that document's plan, or a plan starts from it.
+          This project has no commercial plan yet.
         </p>
         <div class="flex items-center gap-2">
           <div class="flex rounded-md bg-surface-gray-2 p-0.5" role="tablist">

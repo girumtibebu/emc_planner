@@ -1,5 +1,5 @@
 <template>
-  <PageFrame subtitle="Versions lock when their document is sent or submitted. Tick versions to compare them.">
+  <PageFrame>
     <template #actions>
       <Button variant="solid" :disabled="!ws.plan.can_write" @click="openCreate(null)">
         <template #prefix><Icon name="plus" :size="13" /></template>

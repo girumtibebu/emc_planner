@@ -32,7 +32,7 @@
         <p v-else class="mt-6 text-sm text-ink-gray-6">This project has no tasks, orders or bills to check.</p>
 
         <section v-if="state.reminders.length" class="mt-5">
-          <h3 class="text-sm text-ink-gray-6">Reminders, these do not stop closing</h3>
+          <h3 class="text-sm text-ink-gray-6">Reminders, not required</h3>
           <ul class="mt-1 divide-y divide-outline-gray-1">
             <li v-for="check in state.reminders" :key="check.key" class="flex items-start gap-2.5 py-2.5">
               <span class="lucide-info mt-0.5 size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />

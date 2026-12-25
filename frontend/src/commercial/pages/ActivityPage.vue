@@ -1,5 +1,5 @@
 <template>
-  <PageFrame subtitle="Discuss this plan, follow what changed, and see who works on it.">
+  <PageFrame>
     <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
     <div class="flex min-w-0 max-w-3xl flex-1 flex-col gap-7 pb-8">
 
@@ -40,7 +40,7 @@
 
         <ol v-else class="flex flex-col">
           <li v-for="(item, index) in timeline" :key="item.id" class="relative pb-5 pl-10">
-            <div v-if="index < timeline.length - 1" class="absolute bottom-0 left-[13px] top-7 w-px bg-outline-gray-2" />
+            <div v-if="index < timeline.length - 1" class="absolute bottom-0 left-[13px] top-7 w-px bg-surface-gray-3" />
 
             <!-- a comment: a speech bubble on the rail, then the post as a card -->
             <template v-if="item.type === 'comment'">
@@ -68,7 +68,7 @@
 
             <!-- a change: a dot on the rail and one line of text -->
             <template v-else>
-              <span class="absolute left-[11px] top-[9px] size-1.5 rounded-full bg-ink-gray-7" />
+              <span class="absolute left-[11px] top-[9px] size-1.5 rounded-full bg-surface-gray-8" />
               <div class="text-sm leading-relaxed text-ink-gray-6">
                 <span class="font-medium text-ink-gray-9">{{ whoOf(item) }}</span>
                 <span v-if="item.version" class="ml-1.5 rounded bg-surface-gray-2 px-1.5 text-2xs text-ink-gray-6">{{ item.version }}</span>

@@ -13,7 +13,7 @@
         ref="input"
         v-model="title"
         class="h-7 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0"
-        placeholder="Task title, Enter to add, Esc to stop"
+        placeholder="Task title"
         @keydown.enter.prevent="submit"
         @keydown.esc="open = false"
         @blur="!title && (open = false)"

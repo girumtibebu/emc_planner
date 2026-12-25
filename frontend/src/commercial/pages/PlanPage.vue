@@ -1,10 +1,10 @@
 <template>
-  <PageFrame subtitle="Build the internal cost behind each quotation item, compare versions, and watch the margin.">
+  <PageFrame>
     <div
       v-if="ws.plan.created_from === 'Project' && !ws.plan.sales_order"
       class="rounded-lg border border-outline-blue-1 bg-surface-blue-2 px-4 py-2 text-sm text-ink-blue-8"
     >
-      This project has no Sales Order, so there is no client selling price to compare against — costs only.
+      No Sales Order yet, so there is no client price to compare.
     </div>
 
     <SyncBanner

@@ -17,11 +17,8 @@
         <!-- Schedule on (left) and Send / Update (right) -->
         <section class="flex items-center justify-between gap-4 pb-2">
           <div class="flex items-center gap-3">
-            <Switch v-model="s.on" @update:modelValue="changed" />
-            <div>
-              <div class="text-sm text-ink-gray-8">Schedule</div>
-              <div class="text-xs text-ink-gray-6">Turn on when the schedule is ready to share with the team.</div>
-            </div>
+            <Switch v-model="s.on" aria-label="Ready to share" @update:modelValue="changed" />
+            <span class="text-sm text-ink-gray-8">Ready to share</span>
           </div>
           <div v-if="s.on" class="flex items-center gap-3">
             <span v-if="sentNote" class="text-xs text-ink-gray-6">{{ sentNote }}</span>

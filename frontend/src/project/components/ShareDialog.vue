@@ -4,8 +4,7 @@
     <template #body-content>
       <div class="flex flex-col gap-5">
         <section class="flex flex-col gap-2">
-          <div class="text-sm font-medium text-ink-gray-8">Private</div>
-          <p class="text-sm text-ink-gray-6">Opens for people who have access to this project.</p>
+          <div class="text-sm font-medium text-ink-gray-8">People on this project</div>
           <div class="flex gap-2">
             <TextInput :model-value="teamUrl" readonly size="sm" class="flex-1" />
             <Button label="Copy" @click="copy(teamUrl)" />
@@ -44,7 +43,6 @@
 
         <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
           <div class="text-sm font-medium text-ink-gray-8">Export</div>
-          <p class="text-sm text-ink-gray-6">{{ exportText }}</p>
           <div>
             <Button icon-left="lucide-printer" label="Print or export PDF" @click="openPrint" />
           </div>
@@ -81,17 +79,7 @@ const printOpen = ref(false)
 
 const teamUrl = computed(() => window.location.href.split('?')[0])
 const isPage = computed(() => props.source === 'Page')
-const noun = computed(() => (props.source === 'View' ? 'view' : 'datasheet'))
-const publicText = computed(() =>
-  isPage.value
-    ? 'Anyone with the link can read these pages, without signing in, until it expires.'
-    : `Anyone with the link can open this ${noun.value} without signing in, until it expires. Visitors can sort, filter and group it. They cannot change anything.`,
-)
-const exportText = computed(() =>
-  isPage.value
-    ? 'Preview the pages chosen above, pick a print format, then print or download a PDF.'
-    : `Preview this ${noun.value} as it is now, pick a print format, then print or download a PDF.`,
-)
+const publicText = 'Anyone with the link can view it without signing in, until it expires.'
 const absolute = (url) => `${window.location.origin}${url}`
 
 function togglePage(name, on) {

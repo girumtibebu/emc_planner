@@ -48,7 +48,7 @@
           @pick="(k) => openProps('item', k)"
           @remove="removeItemTemplate"
         />
-        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">None yet. Save a view from its menu (the bookmark), or a task from its menu.</p>
+        <p v-if="!itemCards.length" class="px-6 pb-6 text-sm text-ink-gray-6">No task templates yet</p>
       </template>
       <TemplateChooser
         v-else
@@ -116,7 +116,7 @@
             </div>
             <TagInput v-model="templateDrafts[editList.name].tags" />
             <div v-for="(line, i) in templateDrafts[editList.name].lines" :key="i" class="flex flex-wrap items-center gap-2">
-              <input v-model="line.item" list="template-item-options" placeholder="Item" class="h-7 w-56 rounded border border-outline-gray-2 bg-surface-white px-2 text-sm" />
+              <input v-model="line.item" list="template-item-options" placeholder="Item" class="h-7 w-56 rounded border border-outline-gray-2 bg-surface-base px-2 text-sm" />
               <TextInput v-model="line.note" size="sm" placeholder="Note" class="min-w-40 flex-1" />
               <Select v-model="line.sourcing" :options="SOURCING" size="sm" class="w-28" />
               <template v-for="col in drafts[editList.list_type].columns.filter((c) => c.label)" :key="col.label">
@@ -141,7 +141,6 @@
         <div v-else-if="editProps" class="flex flex-col gap-3">
           <div class="flex items-center gap-2">
             <IconField v-model="editProps.icon" :fallback="editKind === 'project' ? 'lucide-folder-kanban' : 'lucide-layout-template'" />
-            <span class="text-sm text-ink-gray-6">The card's icon and its colour</span>
           </div>
           <TagInput v-model="editProps.tags" />
         </div>

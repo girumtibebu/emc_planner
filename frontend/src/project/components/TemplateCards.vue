@@ -6,7 +6,7 @@
       v-for="g in tags"
       :key="g"
       class="h-6 rounded-full border px-2.5 text-xs transition"
-      :class="tag === g ? 'border-outline-gray-8 bg-surface-gray-7 text-ink-white' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
+      :class="tag === g ? 'border-outline-gray-8 bg-surface-gray-9 text-ink-base' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-2'"
       :aria-pressed="tag === g"
       @click="tag = tag === g ? '' : g"
     >{{ g }}</button>

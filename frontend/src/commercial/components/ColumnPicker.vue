@@ -18,7 +18,6 @@
             {{ name }}
           </button>
         </div>
-        <p class="mb-1 px-1 text-xs text-ink-gray-6">Tick to show · drag to reorder · saved for you on every device</p>
         <ul class="max-h-80 overflow-auto">
           <li
             v-for="col in ordered"

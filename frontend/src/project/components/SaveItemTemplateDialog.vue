@@ -9,13 +9,9 @@
         </div>
         <TextInput v-model="description" size="sm" placeholder="Description, shown on the card" aria-label="Description" />
         <TagInput v-model="tags" />
-        <p v-if="viewConfig" class="text-sm text-ink-gray-6">
-          Saves the view (layout, filters, grouping and fields) and the {{ subCount }} task{{ subCount === 1 ? '' : 's' }} it shows, with their sub-items:
-          titles, types, priorities, categories and properties. Dates, people and comments are not saved. Using the template adds the view and its items to a project.
-        </p>
-        <p v-else class="text-sm text-ink-gray-6">
-          Saves this task<template v-if="subCount"> and its {{ subCount }} sub-item{{ subCount === 1 ? '' : 's' }}</template>:
-          titles, types, priorities, categories and properties. Dates, people and comments are not saved.
+        <p class="text-sm text-ink-gray-6">
+          {{ viewConfig ? `Includes ${subCount} task${subCount === 1 ? '' : 's'}.` : subCount ? `Includes ${subCount} sub-item${subCount === 1 ? '' : 's'}.` : '' }}
+          Dates, people and comments are not saved.
         </p>
         <p v-if="exists" class="text-sm text-ink-amber-7">A template called {{ name.trim() }} already exists. Saving replaces it.</p>
       </div>

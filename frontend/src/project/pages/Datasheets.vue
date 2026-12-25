@@ -21,7 +21,7 @@
       :content="content"
       :editable="canWrite"
       editor-class="wiki-content prose prose-gray max-w-none"
-      placeholder="Write anything about this datasheet here. Markdown works: # heading, - list, [] checklist"
+      placeholder="Write something…"
       :fixed-menu="false"
       :bubble-menu="canWrite ? BUBBLE : false"
       :floating-menu="false"
@@ -48,7 +48,6 @@
                 <!-- an empty datasheet offers to create its table -->
                 <div v-else class="mb-8 flex max-w-md flex-col gap-2 rounded-lg border border-dashed border-outline-gray-2 p-4">
                   <span class="text-sm font-medium text-ink-gray-8">No table yet</span>
-                  <span class="text-sm text-ink-gray-6">Choose the columns for this datasheet, such as Tech BOM, and its table appears here.</span>
                   <div v-if="canWrite" class="flex items-center gap-2">
                     <Select v-model="tableType" :options="listTypeOptions" size="sm" placeholder="Choose columns" class="flex-1" />
                     <Button variant="solid" size="sm" label="Create table" :disabled="!tableType" @click="createTable" />
@@ -182,7 +181,7 @@ async function load() {
           icon: tpl.icon || t.icon || 'lucide-package',
           tags: tagList(tpl.tags),
           category: t.name,
-          description: tpl.description || [tpl.department !== tpl.name && tpl.department, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines yet'].filter(Boolean).join(' · '),
+          description: tpl.description || [tpl.department !== tpl.name && tpl.department, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · '),
         })),
       )
     }

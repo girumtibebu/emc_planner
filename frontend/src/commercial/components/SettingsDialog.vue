@@ -47,7 +47,6 @@
           </template>
 
           <template v-else-if="current === 'divisions'">
-            <p class="text-ink-gray-6">Internal suppliers: work bought from them is settled between cost centers instead of paid.</p>
             <table class="w-full border-collapse">
               <thead>
                 <tr class="border-b border-outline-gray-2 text-left text-ink-gray-6">
@@ -77,7 +76,7 @@
           </template>
 
           <template v-else-if="current === 'approval'">
-            <p class="text-ink-gray-6">After winning, a budget revision needs approval when any check triggers against the Agreed budget. 0 turns a check off.</p>
+            <p class="text-ink-gray-6">A budget revision needs approval when any of these is reached. 0 turns a check off.</p>
             <div class="grid gap-4 sm:grid-cols-2">
               <Field hint="Client lines with an agreed cost at or above this are checked; a free extra at or above it needs approval.">
                 <NumberField v-model="doc.line_threshold" label="Line threshold" :disabled="!canWrite" />
@@ -98,11 +97,11 @@
             <label class="grid gap-1">
               <span class="text-ink-gray-6">Draft workflow states</span>
               <textarea v-model="doc.draft_workflow_states" rows="5" class="cp-input" :disabled="!canWrite" />
-              <span class="text-xs text-ink-gray-6">One per line. While a Quotation or Sales Order is in one of these states its plan is editable; any other unsubmitted state locks it.</span>
+              <span class="text-xs text-ink-gray-6">One per line. The plan can be edited only in these states.</span>
             </label>
           </template>
 
-          <p class="text-xs text-ink-gray-6">
+          <p v-if="current === 'general'" class="text-xs text-ink-gray-6">
             Planner columns are set in
             <a class="underline" :href="deskPath('Commercial Planner Settings', 'Commercial Planner Settings')" target="_blank">Desk</a>.
           </p>
@@ -190,8 +189,8 @@ async function save() {
   }
 }
 
-/** A field with its hint under it. */
-const Field = (props, { slots }) => h('div', { class: 'grid gap-1' }, [slots.default?.(), h('span', { class: 'text-xs text-ink-gray-6' }, props.hint)])
+/** A field; its hint shows on hover. */
+const Field = (props, { slots }) => h('div', { title: props.hint }, slots.default?.())
 Field.props = ['hint']
 
 const NumberField = (props, { emit }) =>
