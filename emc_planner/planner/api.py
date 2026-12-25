@@ -129,7 +129,7 @@ def get_project(project: str):
 		"views": get_views(project, doc.project_type),
 		# the work item types that have pages of their own (Show Its Own Page on the type)
 		"task_types": frappe.get_all("Task Type", filters={"ep_page": 1}, fields=["name", "ep_icon", "ep_color", "description"], order_by="name asc"),
-		"pages": frappe.get_all(
+		"pages": [] if job_access.task_only(project) else frappe.get_all(
 			"EMC Planner Page",
 			filters={"project": project},
 			fields=["name", "title", "icon", "parent_page", "page_kind", "page_category", "list_type", "list_section", "list_status", "sort_order", "is_locked", "owner", "modified"],
@@ -338,13 +338,15 @@ def bulk_update(names, data):
 	names = frappe.parse_json(names) or []
 	if len(names) > 200:
 		frappe.throw(_("Update at most 200 work items at once"))
-	return [update_item(name, data) for name in names]
+	done = {name: update_item(name, data) for name in sorted(names)}  # in one fixed order, so two edits wait instead of deadlock
+	return [done[name] for name in names]
 
 
 @frappe.whitelist(methods=["POST"])
 def reorder(names):
 	"""Manual order inside a list group or Kanban column."""
-	for index, name in enumerate(frappe.parse_json(names) or []):
+	places = {name: index for index, name in enumerate(frappe.parse_json(names) or [])}
+	for name, index in sorted(places.items()):  # in one fixed order, so two reorders wait instead of deadlock
 		frappe.has_permission("Task", "write", name, throw=True)
 		frappe.db.set_value("Task", name, "ep_sort_order", index, update_modified=False)
 

@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import get_datetime
 
 from emc_planner.planner.api import check_project
+from emc_planner.planner.job_access import task_or_filters
 
 VEHICLE = "Vehicle"  # properties with this label are matched as vehicles
 
@@ -30,6 +31,7 @@ def get_clashes(project: str):
 	for task in frappe.get_all(
 		"Task",
 		filters={"project": project, **timed},
+		or_filters=task_or_filters(project),
 		fields=["name", "type", "exp_start_date", "exp_end_date", "_assign", *vehicle_fields],
 	):
 		others = {"project": ["!=", project], "exp_start_date": ["<", task.exp_end_date], "exp_end_date": [">", task.exp_start_date]}

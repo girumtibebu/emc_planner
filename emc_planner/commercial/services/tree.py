@@ -231,6 +231,8 @@ def op_load_template(revision, tree, op, created):
 
 
 def op_update(revision, tree, op, created):
+	from emc_planner.commercial.services import revisions
+
 	row = tree.get(op["row_key"])
 	values = clean_values(op.get("values"))
 	new_type = values.get("row_type")
@@ -238,7 +240,7 @@ def op_update(revision, tree, op, created):
 		change_type(revision, tree, row, new_type)
 	if row.row_type == CATEGORY:
 		reject_calculated(row, values)
-		if any(key in values for key in CLIENT_FIELDS) and row.variation_order:
+		if any(key in values for key in CLIENT_FIELDS) and row.variation_order and revisions.live_order(row.variation_order):
 			frappe.throw(_("{0} is billed on {1}: change it there").format(row.description, row.variation_order))
 		if any(key in values for key in CLIENT_FIELDS) and not tree.client_editable(row):
 			frappe.throw(_("{0} follows {1} {2}, which can no longer be edited. Make the change there, or in a new version").format(

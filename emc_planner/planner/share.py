@@ -15,7 +15,7 @@ from frappe.utils import add_days, cint, escape_html, getdate, md_to_html, nowda
 
 from emc_planner.planner import job_access
 from emc_planner.planner.api import check_project
-from emc_planner.planner.datasheets import datasheet_rows
+from emc_planner.planner.datasheets import ASSIGNEE_COLUMN, datasheet_rows
 from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
 from emc_planner.planner.view_table import view_table
 from emc_planner.planner.work_items import project_type_of
@@ -78,12 +78,15 @@ SOURCE_TYPES = {"View": "EMC Planner View", "Datasheet": "EMC Planner Datasheet"
 @contextmanager
 def _as_user(user):
 	"""Read as this user, so a public link shows only what its maker can see."""
-	previous = frappe.session.user
+	# set_user empties the session, which Frappe then saves: keep the visitor's own (its CSRF token and audit marks)
+	previous, form = dict(frappe.local.session), frappe.local.form_dict
 	frappe.set_user(user)
 	try:
 		yield
 	finally:
-		frappe.set_user(previous)
+		frappe.set_user(previous["user"])
+		frappe.local.session.update(previous)
+		frappe.local.form_dict = form
 
 
 def _source_data(project, source, source_name):
@@ -107,6 +110,9 @@ def _doc_data(project, doc):
 	found = datasheet_rows(doc.name)
 	columns = [{"key": c, "label": c.replace("_", " ").capitalize()} for c in found["columns"]]
 	rows = [{c["key"]: row.get(c["key"]) for c in columns} for row in found["rows"]]
+	for row in rows:  # as on the screen: the person's name, never the login email
+		if row.get(ASSIGNEE_COLUMN):
+			row[ASSIGNEE_COLUMN] = frappe.utils.get_fullname(row[ASSIGNEE_COLUMN])
 	return {"title": doc.title or "", "layout": "Table", "columns": columns, "rows": rows}
 
 
@@ -179,7 +185,7 @@ def get_shared(t):
 		["project", "pages", "all_pages", "expires_on", "revoked", "source", "source_name", "owner"],
 		as_dict=True,
 	)
-	if not share or share.revoked:
+	if not share or share.revoked or not frappe.db.get_value("User", share.owner, "enabled"):
 		return {"error": _("This link is no longer active.")}
 	if share.expires_on and str(share.expires_on) < nowdate():
 		return {"error": _("This link has expired.")}

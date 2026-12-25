@@ -9,6 +9,7 @@ System Manager has all of them. A user with both a technical and a commercial ro
 
 import frappe
 from frappe import _
+from frappe.auth import validate_auth
 
 TECHNICAL = "Technical Planner"
 MANAGER = "Planner Manager"
@@ -41,21 +42,21 @@ def require_manager():
 		frappe.throw(_("Only a Planner Manager can change the planner's settings."), frappe.PermissionError)
 
 
-def requested_method():
+def requested_methods():
+	"""What the request names: the method in its path, and `cmd`, which Frappe runs instead of the path when both are there."""
 	path = frappe.request.path if getattr(frappe.local, "request", None) else ""
-	for prefix in METHOD_PATHS:
-		if path.startswith(prefix):
-			return path[len(prefix) :]
-	return frappe.form_dict.get("cmd")
+	found = [path[len(prefix) :] for prefix in METHOD_PATHS if path.startswith(prefix)]
+	return [*found, frappe.form_dict.get("cmd")]
 
 
 def gate_technical_api():
 	"""before_request: every technical planner call needs a technical role.
 
 	Guests are left to each method's own allow_guest, so a signed-out share link still works."""
-	method = requested_method()
-	if not isinstance(method, str) or not method.startswith(API_PREFIX) or method in OPEN_METHODS:
+	if not any(isinstance(m, str) and m.startswith(API_PREFIX) and m not in OPEN_METHODS for m in requested_methods()):
 		return
+	if frappe.session.user == "Guest" and frappe.get_request_header("Authorization"):
+		validate_auth()  # Frappe signs an API key or token in only after this hook
 	if frappe.session.user == "Guest" or can_use_technical():
 		return
 	frappe.throw(_("You do not have access to the technical planner."), frappe.PermissionError)

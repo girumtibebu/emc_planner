@@ -7,27 +7,27 @@ within EDIT_WINDOW are shown as one entry.
 import json
 
 import frappe
-from frappe import _
+from frappe import _, _lt
 from frappe.utils import get_datetime
 
 EDIT_WINDOW = 15 * 60  # seconds
 LIMIT = 300
 
 PAGE_FIELDS = {
-	"title": _("title"),
-	"icon": _("icon"),
-	"page_kind": _("kind"),
-	"list_status": _("list status"),
-	"list_type": _("list type"),
-	"list_section": _("department"),
-	"parent_page": _("parent page"),
+	"title": _lt("title"),
+	"icon": _lt("icon"),
+	"page_kind": _lt("kind"),
+	"list_status": _lt("list status"),
+	"list_type": _lt("list type"),
+	"list_section": _lt("department"),
+	"parent_page": _lt("parent page"),
 }
 LINE_FIELDS = {
-	"item": _("item"),
-	"qty": _("qty"),
-	"unit": _("unit"),
-	"sourcing": _("source"),
-	"note": _("note"),
+	"item": _lt("item"),
+	"qty": _lt("qty"),
+	"unit": _lt("unit"),
+	"sourcing": _lt("source"),
+	"note": _lt("note"),
 }
 
 
@@ -56,7 +56,7 @@ def page_history(page: str):
 def line_events(page, list_type=None):
 	from emc_planner.emc_planner.doctype.emc_planner_list_type.emc_planner_list_type import columns
 
-	labels = {c.key: c.label for c in columns(list_type)}
+	labels = {c.key: frappe.utils.escape_html(c.label or "") for c in columns(list_type)}
 	lines = frappe.get_all("EMC Planner List Line", filters={"page": page}, fields=["name", "item", "owner", "creation"])
 	items = {line.name: line.item for line in lines}
 	out = [event(line.owner, line.creation, _("added {0}").format(bold(line.item)), kind="add") for line in lines]

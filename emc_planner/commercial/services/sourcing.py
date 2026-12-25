@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import add_days, flt, nowdate
 
 from emc_planner.commercial.services import actuals, permissions, quote_sync, selling, tree
+from emc_planner.commercial.services import version as version_service
 
 VERSION = "Commercial Planner Version"
 PLAN = "Commercial Planner"
@@ -101,6 +102,7 @@ def get_sourcing(version_name):
 	for row in view.ordered():
 		data = {field: row.get(field) for field in ROW_FIELDS}
 		data["rfqs"] = sorted({rfq_of[item] for item in rfq_items_of(row) if item in rfq_of})
+		data["settlement"] = live_settlement(row.settlement)  # a cancelled one leaves the work to settle again
 		data["depth"] = view.depth(row.row_key) - 1
 		data["internal"] = bool(row.supplier and row.supplier in internal)
 		data["planned_cost_center"] = row.cost_center or (cost_center_for(row.supplier, conf, job_center) if row.row_type == tree.COST_ITEM else None)
@@ -368,13 +370,15 @@ def cost_center_summary(version, rows, conf, lead):
 
 # -------------------------------------------------------------- LTA prices
 def lta_rate(price_list, item_code, supplier):
+	from emc_planner.commercial.services import cost_template
+
 	if not item_code:
 		return None
 	base = {"price_list": price_list, "item_code": item_code}
 	for filters in ({**base, "supplier": supplier}, {**base, "supplier": ["is", "not set"]}) if supplier else ({**base, "supplier": ["is", "not set"]},):
-		rate = frappe.db.get_value("Item Price", filters, "price_list_rate")
+		rate = cost_template.valid_rate(filters)
 		if rate is not None:
-			return flt(rate)
+			return rate
 	return None
 
 
@@ -515,7 +519,8 @@ def validate_supplier_quotation(doc):
 		source = asked.get(row.get("request_for_quotation_item"))
 		if not source:
 			problems.append(_("Row {0}: {1} is not on the Request for Quotation").format(row.idx, row.item_code))
-		elif row.item_code != source.item_code or flt(row.qty) != flt(source.qty):
+		# ERPNext rounds the quantity of a quotation, but not that of a request
+		elif row.item_code != source.item_code or flt(row.qty, row.precision("qty")) != flt(source.qty, row.precision("qty")):
 			problems.append(_("Row {0}: item and quantity must stay as requested ({1} x {2})").format(row.idx, source.item_code, source.qty))
 	if problems:
 		frappe.throw("<br>".join(problems), title=_("Quote only the requested items"))
@@ -557,8 +562,6 @@ def quotation_info(version_name):
 # --------------------------------------------------------- purchase orders
 def orders_for_sales_order(so_name):
 	"""Sales Order submitted: raise draft POs from the plan's Sales Order version (quietly skip if nothing to order)."""
-	from emc_planner.commercial.services import version as version_service
-
 	plan = version_service.get_plan_for("Sales Order", so_name)
 	if not plan:
 		return []
@@ -587,10 +590,12 @@ def create_purchase_orders(version_name, submit=False, quiet=False, supplier=Non
 	if submit and version.is_revision and version.revision_status != "Approved":
 		submit = False  # costs from an unapproved revision stay on draft POs until it is approved
 		frappe.msgprint(_("This revision is not approved yet, so its Purchase Orders stay draft"), alert=True)
+	version_service.lock_plan(plan.name)
+	ordered = ordered_keys(plan.name)
 	by_supplier = {}
 	for row in cost_lines(version):
 		# an estimate is not a price a supplier gave, so it is never ordered
-		if row.supplier and flt(row.unit_cost) > 0 and not flt(row.estimate_pct) and awaiting_po(row) and supplier in (None, row.supplier):
+		if row.supplier and flt(row.unit_cost) > 0 and not flt(row.estimate_pct) and row.row_key not in ordered and supplier in (None, row.supplier):
 			by_supplier.setdefault(row.supplier, []).append(row)
 	if not by_supplier:
 		if quiet:
@@ -624,6 +629,19 @@ def create_purchase_orders(version_name, submit=False, quiet=False, supplier=Non
 	if submit:
 		actuals.sync(plan.name)  # the PO's submit event ran before the lines pointed at it
 	return created
+
+
+def ordered_keys(plan_name):
+	"""The lines that are on a Purchase Order in any version of the plan, not cancelled. Read `for update`, so that an
+	order another request just made counts too."""
+	rows = frappe.db.sql(
+		f"""select item.row_key, item.purchase_order from `tabCommercial Planner Item` item
+		join `tab{VERSION}` ver on ver.name = item.parent
+		where ver.planning = %s and ifnull(item.purchase_order, '') != '' for update""",
+		plan_name,
+		as_dict=True,
+	)
+	return {row.row_key for row in rows if has_live_po(row)}
 
 
 def awaiting_po(row):
@@ -670,12 +688,12 @@ def settle_internal(version_name):
 	conf = settings()
 	require_setting(conf, "lead_cost_center", "internal_charge_account", "internal_income_account")
 	internal = divisions(conf)
-	by_po = {}
-	for row in cost_lines(version):
-		if row.purchase_order and not row.settlement and row.supplier in internal:
-			by_po.setdefault(row.purchase_order, []).append(row)
+	version_service.lock_plan(plan.name)
+	names = dict.fromkeys(row.purchase_order for row in cost_lines(version) if row.purchase_order and row.supplier in internal)
 	settled, waiting = [], []
-	for po_name, rows in by_po.items():
+	for po_name in names:
+		if order_settled(po_name):
+			continue
 		po = frappe.get_doc("Purchase Order", po_name)
 		if po.docstatus == 2:
 			continue  # cancelled: nothing to settle; its lines can be ordered again
@@ -686,12 +704,46 @@ def settle_internal(version_name):
 			frappe.throw(_("{0} already has a Purchase Invoice. Cancel that invoice, then settle the division work").format(po_name))
 		je = settlement_entry(po, plan, conf, internal[po.supplier])
 		update_status("Closed", po.name)
-		for row in rows:
-			set_links(row, settlement=je.name)
+		# on every version's copy of the lines, so no other version settles the order again
+		frappe.db.set_value("Commercial Planner Item", {"purchase_order": po.name, "parenttype": VERSION}, "settlement", je.name, update_modified=False)
 		settled.append({"purchase_order": po.name, "journal_entry": je.name, "amount": po.base_net_total})
 	if settled:
 		actuals.sync(plan.name)  # the JE's submit event ran before the lines pointed at it
 	return {"settled": settled, "waiting_submit": waiting}
+
+
+def live_settlement(name):
+	"""The settlement entry of a line; None once it is cancelled, unless it is being amended."""
+	if not name:
+		return None
+	if frappe.db.get_value("Journal Entry", name, "docstatus") != 2:
+		return name
+	return frappe.db.get_value("Journal Entry", {"amended_from": name, "docstatus": ["<", 2]}, "name")
+
+
+def order_settled(po_name):
+	"""Read `for update`, so that a settlement another request just posted counts too."""
+	entries = frappe.db.sql(
+		"select distinct settlement from `tabCommercial Planner Item` where purchase_order = %s and ifnull(settlement, '') != '' for update",
+		po_name,
+	)
+	return any(live_settlement(name) for (name,) in entries)
+
+
+def settlement_changed(entry):
+	"""A cancelled settlement opens its division order again, so the work can be settled again. An amended one takes
+	the place of the entry it replaces."""
+	name = entry.name if entry.docstatus == 2 else entry.get("amended_from")
+	lines = {"settlement": name, "parenttype": VERSION}
+	orders = frappe.get_all("Commercial Planner Item", lines, pluck="purchase_order", distinct=True) if name else []
+	if not orders:
+		return
+	if entry.docstatus == 1:
+		frappe.db.set_value("Commercial Planner Item", lines, "settlement", entry.name, update_modified=False)
+	for order in orders:
+		po = frappe.get_doc("Purchase Order", order)
+		if po.docstatus == 1 and (po.status == "Closed") == (entry.docstatus == 2):
+			po.update_status("Submitted" if entry.docstatus == 2 else "Closed")
 
 
 def settlement_entry(po, plan, conf, division_center):

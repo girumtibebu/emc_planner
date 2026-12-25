@@ -121,6 +121,8 @@ def before_validate_task(doc, method=None):
 	"""Task before_validate: runs before ERPNext's own checks, so a state move is checked like a status change."""
 	if not doc.project:
 		return
+	if doc.status == "Completed" and (doc.is_new() or doc.has_value_changed("status")):
+		check_required_properties(doc)
 	states = project_states(doc.project)
 	if states[0]["name"].startswith("status:"):
 		doc.ep_state = None

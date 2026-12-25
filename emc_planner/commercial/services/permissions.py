@@ -29,6 +29,18 @@ def can_view_plans(user=None):
 	return has_any_role(PLAN_ROLES, user)
 
 
+def has_plan_child_permission(doc, ptype=None, user=None):
+	"""Hook for actual costs, expenses and vendor quotes: they follow their plan, its company limit included."""
+	return not doc.get("planning") or bool(frappe.has_permission(PLANNER, "read", doc=doc.planning, user=user))
+
+
+def plan_child_conditions(user=None, doctype=None):
+	from frappe.desk.reportview import build_match_conditions
+
+	plans = build_match_conditions("Commercial Planner", user=user)
+	return f"`tab{doctype}`.planning in (select `tabCommercial Planner`.name from `tabCommercial Planner` where {plans})" if plans else ""
+
+
 def editor_roles(version):
 	if version.template:
 		roles = frappe.get_all(

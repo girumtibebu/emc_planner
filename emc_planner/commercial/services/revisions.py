@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import add_days, flt, nowdate
 
 from emc_planner.commercial.services import lifecycle
+from emc_planner.commercial.services import version as version_service
 
 VERSION = "Commercial Planner Version"
 PLAN = "Commercial Planner"
@@ -48,6 +49,13 @@ def is_variation(sales_order):
 	return bool(frappe.db.exists("Commercial Planner Item", {"variation_order": sales_order}))
 
 
+def live_order(name):
+	"""The order that bills a line; None once it is cancelled, unless it is being amended: the line can be billed again."""
+	if not name or frappe.db.get_value("Sales Order", name, "docstatus") != 2:
+		return name
+	return frappe.db.get_value("Sales Order", {"amended_from": name, "docstatus": ["<", 2]}, "name")
+
+
 def follow_variation(order):
 	"""An amended variation order bills the lines of the one it replaces."""
 	frappe.db.set_value("Commercial Planner Item", {"variation_order": order.amended_from}, "variation_order", order.name, update_modified=False)
@@ -60,9 +68,12 @@ def variations(planning):
 		join `tab{VERSION}` ver on ver.name = item.parent where ver.planning = %s and ifnull(item.variation_order, '') != ''""",
 		planning,
 	)
+	fields = ["status", "docstatus", "net_total"]
+	if frappe.get_meta("Sales Order").has_field("workflow_state"):  # only a site with a workflow has it
+		fields.append("workflow_state")
 	found = {}
 	for (name,) in names:
-		row = frappe.db.get_value("Sales Order", name, ["status", "docstatus", "net_total", "workflow_state"], as_dict=True)
+		row = frappe.db.get_value("Sales Order", name, fields, as_dict=True)
 		if row:
 			found[name] = row
 	return found
@@ -110,7 +121,7 @@ def reasons_for(revision):
 		cost = flt(row.cost_amount)
 		old = before.get(row.row_key)
 		if old is None:
-			if limits["line_threshold"] and cost >= limits["line_threshold"] and not row.variation_order:
+			if limits["line_threshold"] and cost >= limits["line_threshold"] and not live_order(row.variation_order):
 				found.append(_("Free extra {0}: cost {1} is at or above the line threshold {2}").format(
 					row.description, frappe.format(cost, "Currency"), frappe.format(limits["line_threshold"], "Currency")))
 			continue
@@ -142,7 +153,8 @@ def submit(version):
 	require_revision(version, "Draft")
 	if version.status != "Working":
 		frappe.throw(_("{0} is locked").format(version.name))
-	waiting = frappe.db.get_value(VERSION, {"planning": version.planning, "revision_status": "Needs approval"}, "name")
+	version_service.lock_plan(version.planning)
+	waiting = frappe.db.get_value(VERSION, {"planning": version.planning, "revision_status": "Needs approval"}, "name", for_update=True)
 	if waiting:
 		frappe.throw(_("{0} is already waiting for approval; approve or reject it first").format(waiting))
 	from emc_planner.commercial.services import change_requests
@@ -210,6 +222,18 @@ def notify(version, reasons):
 
 
 # ------------------------------------------------------------------ variations
+def billed_lines(planning):
+	"""{row_key: order} of the lines a live order bills. Read `for update`, so that an order another request just made
+	counts too."""
+	rows = frappe.db.sql(
+		f"""select item.row_key, item.variation_order from `tabCommercial Planner Item` item
+		join `tab{VERSION}` ver on ver.name = item.parent
+		where ver.planning = %s and ifnull(item.variation_order, '') != '' for update""",
+		planning,
+	)
+	return {key: live_order(order) for key, order in rows if live_order(order)}
+
+
 def bill_to_client(version, row_keys):
 	"""A draft Variation Sales Order for client lines added after agreement; it goes through the normal approval."""
 	plan = frappe.get_doc(PLAN, version.planning)
@@ -219,11 +243,13 @@ def bill_to_client(version, row_keys):
 	rows = [row for row in version.items if row.row_key in set(row_keys or [])]
 	if not rows:
 		frappe.throw(_("Pick the lines to bill"))
+	version_service.lock_plan(plan.name)
+	billed = billed_lines(plan.name)
 	for row in rows:
 		if row.row_type != CATEGORY or row.parent_key or not row.after_agreement:
 			frappe.throw(_("Only client lines added after agreement can be billed ({0})").format(row.description))
-		if row.variation_order:
-			frappe.throw(_("{0} is already on {1}").format(row.description, row.variation_order))
+		if billed.get(row.row_key):
+			frappe.throw(_("{0} is already on {1}").format(row.description, billed[row.row_key]))
 		if flt(row.rate) <= 0:
 			frappe.throw(_("Set a rate on {0} before billing it").format(row.description))
 	from emc_planner.commercial.services.quote_sync import units_to_item

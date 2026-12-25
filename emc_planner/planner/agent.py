@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, getdate, today
 
+from emc_planner.planner.job_access import task_or_filters
 from emc_planner.planner.api import check_project, create_item, update_item
 
 CLOSED_STATUSES = ("Completed", "Cancelled", "Template")  # the same as the app: anything else is open
@@ -75,7 +76,7 @@ def list_work_items(project: str, state=None, type=None, open_only=1, limit=50):
 		filters["ep_state"] = _state(project, state)
 	if cint(open_only):
 		filters["status"] = ["not in", list(CLOSED_STATUSES)]
-	rows = frappe.get_all("Task", filters=filters, fields=SUMMARY_FIELDS, order_by="modified desc", limit=min(cint(limit) or 50, 200))
+	rows = frappe.get_all("Task", filters=filters, or_filters=task_or_filters(project), fields=SUMMARY_FIELDS, order_by="modified desc", limit=min(cint(limit) or 50, 200))
 	titles = _state_titles()
 	return [_summary(row, titles) for row in rows]
 
@@ -103,7 +104,7 @@ def set_work_item_state(name: str, state):
 def project_status(project: str):
 	"""How a project is going: counts by state, what is overdue, and what is due in the next 7 days."""
 	check_project(project, "read")
-	rows = frappe.get_all("Task", filters={"project": project}, fields=SUMMARY_FIELDS, limit=5000)
+	rows = frappe.get_all("Task", filters={"project": project}, or_filters=task_or_filters(project), fields=SUMMARY_FIELDS, limit=5000)
 	titles = _state_titles()
 	open_rows = [r for r in rows if r.get("status") not in CLOSED_STATUSES]
 	by_state = {}

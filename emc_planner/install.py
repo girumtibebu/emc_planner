@@ -425,7 +425,20 @@ def _remove_custom_fields():
         frappe.db.delete("Custom Field", {"dt": "Task", "fieldname": fieldname})
     for fieldname in TASK_TYPE_FIELDNAMES:
         frappe.db.delete("Custom Field", {"dt": "Task Type", "fieldname": fieldname})
-    frappe.db.delete("Custom Field", {"dt": "Item Group", "fieldname": "ep_cost_pct"})
+    others = {
+        "Item Group": ["ep_cost_pct"],
+        "Department": ["ep_department_head"],
+        # links to this app's DocTypes: left behind, a filled one stops its document from saving
+        "Quotation": ["cp_plan", "cp_cost_template"],
+        "Project": ["crm_deal"],
+        "CRM Deal": ["bid_project"],
+        "Request for Quotation": ["division_rfq"],
+    }
+    for doctype, fieldnames in others.items():
+        frappe.db.delete("Custom Field", {"dt": doctype, "fieldname": ["in", fieldnames]})
+    frappe.db.delete("Custom Field", {"dt": "Task", "fieldname": ["like", "ep\\_p\\_%"]})
+    frappe.delete_doc_if_exists("Notification", "Division RFQ sent", force=True)  # its condition reads division_rfq
+    frappe.clear_cache()
 
 
 # ---------------------------------------------------------------------------

@@ -21,16 +21,18 @@ CATEGORY = "Category"
 
 
 # ------------------------------------------------------------------ contingency
-def contingency_used(planning):
+def contingency_used(planning, for_update=False):
 	return flt(
 		frappe.db.sql(
-			f"select sum(contingency_used) from `tab{VERSION}` where planning = %s and revision_status = 'Approved'", planning
+			f"select sum(contingency_used) from `tab{VERSION}` where planning = %s and revision_status = 'Approved'"
+			+ (" for update" if for_update else ""),
+			planning,
 		)[0][0]
 	)
 
 
-def contingency_left(planning):
-	return flt(frappe.db.get_value(PLAN, planning, "contingency")) - contingency_used(planning)
+def contingency_left(planning, for_update=False):
+	return flt(frappe.db.get_value(PLAN, planning, "contingency", for_update=for_update)) - contingency_used(planning, for_update)
 
 
 def default_contingency(planning):
@@ -51,7 +53,7 @@ def covered_by_contingency(revision):
 	from emc_planner.commercial.services import revisions
 
 	increase = flt(revision.total_cost) - flt(revisions.estimate_version(revision.planning).total_cost)
-	if increase <= 0 or increase > contingency_left(revision.planning):
+	if increase <= 0 or increase > contingency_left(revision.planning, for_update=True):
 		return None
 	return flt(increase, 2)
 
@@ -59,6 +61,8 @@ def covered_by_contingency(revision):
 # ------------------------------------------------------------------ the won order
 def lines_to_add(version, row_keys=None):
 	"""Client lines added after agreement, priced, and not yet on any order."""
+	from emc_planner.commercial.services import revisions
+
 	wanted = set(row_keys or [])
 	return [
 		row
@@ -67,7 +71,7 @@ def lines_to_add(version, row_keys=None):
 		and not row.parent_key
 		and row.after_agreement
 		and not row.get("added_to_order")
-		and not row.variation_order
+		and not revisions.live_order(row.variation_order)
 		and flt(row.rate) > 0
 		and (not wanted or row.row_key in wanted)
 	]

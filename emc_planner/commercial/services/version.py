@@ -20,6 +20,27 @@ def get_plan_for(doctype, name):
 	return frappe.db.get_value(PLAN, {PLAN_FIELD[doctype]: name}, "name")
 
 
+def known_documents(planning):
+	"""{(doctype, name)} of the documents the plan and its versions already follow."""
+	plan = frappe.db.get_value(PLAN, planning, list(PLAN_FIELD.values()), as_dict=True) or {}
+	versions = frappe.get_all(VERSION, {"planning": planning}, ["name", "source_doctype", "source_name"])
+	rows = frappe.get_all(
+		"Commercial Planner Item", {"parenttype": VERSION, "parent": ["in", [ver.name for ver in versions] or [""]]}, ["purchase_order", "variation_order"]
+	)
+	return (
+		{(doctype, plan.get(field)) for doctype, field in PLAN_FIELD.items()}
+		| {(ver.source_doctype, ver.source_name) for ver in versions}
+		| {("Purchase Order", row.purchase_order) for row in rows}
+		| {("Sales Order", row.variation_order) for row in rows}
+	)
+
+
+def lock_plan(name):
+	"""One change of this kind at a time on a plan. Read what decides it `for update` after this: a plain read can
+	still show the state from before the wait."""
+	frappe.db.get_value(PLAN, name, "name", for_update=True)
+
+
 def get_template(trigger):
 	name = frappe.db.get_value(TEMPLATE, {"trigger": trigger}, "name", order_by="creation asc")
 	return frappe.get_doc(TEMPLATE, name) if name else None

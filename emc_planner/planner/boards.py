@@ -108,7 +108,8 @@ def delete_template(template):
 def setup_project(project: str, template=None, blank=0):
 	"""Set up a project made in the desk (e.g. from a Sales Order): from a template, blank, or as it is."""
 	check_project(project, "write")
-	if not needs_setup(project):
+	# locks the project: a second setup waits here, then finds the parts of the first
+	if frappe.db.get_value("Project", project, "ep_parts", for_update=True) or not needs_setup(project):
 		frappe.throw(_("This project is already set up."))
 	if template:
 		apply(project, template_board(template))

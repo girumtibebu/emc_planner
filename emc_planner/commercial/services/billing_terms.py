@@ -222,7 +222,7 @@ def register_payment(plan_name, invoice, amount, reference=None, posting_date=No
 	if frappe.db.get_value("Sales Invoice", invoice, "docstatus") != 1:
 		frappe.throw(_("Approve {0} before receiving payment").format(invoice))
 	amount = flt(amount, 2)
-	due = flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")) - pending_amount("Sales Invoice", invoice)
+	due = flt(flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")) - pending_amount("Sales Invoice", invoice), 2)
 	if amount <= 0 or amount > due:
 		frappe.throw(_("Enter an amount from 0.01 up to the {0} still due on {1}").format(due, invoice))
 	entry = get_payment_entry("Sales Invoice", invoice, party_amount=amount)

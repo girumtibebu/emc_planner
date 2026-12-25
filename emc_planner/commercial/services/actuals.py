@@ -9,6 +9,8 @@ Entries written here carry provider "erpnext" and are rebuilt on every sync; man
 import frappe
 from frappe.utils import flt, nowdate
 
+from emc_planner.commercial.services import version as version_service
+
 PLAN = "Commercial Planner"
 VERSION = "Commercial Planner Version"
 ACTUAL = "Commercial Planner Actual"
@@ -80,16 +82,17 @@ def entries_for(plan):
 			settled = line.settlement and frappe.db.get_value("Journal Entry", line.settlement, "docstatus") == 1
 			if settled:  # division work: the internal transfer is the actual cost
 				counted.add(line.settlement)
-				entries.append(entry(plan, line.row_key, "Actual", share, "Journal Entry", line.settlement, line.description))
+				entries.append(entry(plan, line.row_key, "Actual", share, "Journal Entry", line.settlement, line.description,
+					date=frappe.db.get_value("Journal Entry", line.settlement, "posting_date")))
 				continue
 			if line.po_item in po_rows:
 				done = flt(billed.get(line.po_item))
 			else:
 				done = billed_total * share / (flt(po.base_net_total) or 1)
 			if done:
-				entries.append(entry(plan, line.row_key, "Actual", done, "Purchase Invoice", invoices[0].parent, line.description, po_name))
+				entries.append(entry(plan, line.row_key, "Actual", done, "Purchase Invoice", invoices[0].parent, line.description, po_name, date=invoices[0].posting_date))
 			if po.status != "Closed" and share - done > 0.005:
-				entries.append(entry(plan, line.row_key, "Committed", share - done, "Purchase Order", po_name, line.description))
+				entries.append(entry(plan, line.row_key, "Committed", share - done, "Purchase Order", po_name, line.description, date=po.transaction_date))
 	entries.extend(project_costs(plan, counted))
 	entries.extend(timesheet_costs(plan))
 	return entries
@@ -158,6 +161,7 @@ def entry(plan, row_key, basis, amount, doctype, name, description, detail=None,
 
 def sync(plan_name):
 	"""Rebuild the ERPNext-sourced entries of one plan and its actual cost total."""
+	version_service.lock_plan(plan_name)
 	plan = frappe.get_doc(PLAN, plan_name)
 	frappe.db.delete(ACTUAL, {"planning": plan_name, "provider": PROVIDER})
 	for values in entries_for(plan):
@@ -198,3 +202,10 @@ def plans_for_document(doc):
 def sync_for_document(doc):
 	for plan_name in plans_for_document(doc):
 		sync(plan_name)
+		# a cost document submitted at the same moment is not visible to this request yet: count once more after the commit
+		frappe.enqueue(resync, queue="short", plan_name=plan_name, enqueue_after_commit=True)
+
+
+def resync(plan_name):
+	frappe.db.commit()  # nothing is written yet: this only starts a new view of the data
+	sync(plan_name)

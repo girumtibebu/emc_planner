@@ -21,6 +21,7 @@ def can_open():
 
 @frappe.whitelist()
 def cost_templates():
+	permissions.require(permissions.can_view_plans(), _("You do not have access to Commercial Planner"))
 	return frappe.get_all("Commercial Cost Template", pluck="name", order_by="name")
 
 

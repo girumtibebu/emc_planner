@@ -174,6 +174,9 @@ def _clusters(events):
 
 
 # ── gantt ────────────────────────────────────────────────────────────────────
+MAX_GANTT_PAGES = 100  # a typing error in a year would draw thousands
+
+
 def gantt(project, view, collapsed=None):
 	"""{pages: [{months, days, rows, links}], note}. The zoom sets the scale: a longer or taller chart takes more pages."""
 	shown = load_view(project, view)
@@ -185,6 +188,8 @@ def gantt(project, view, collapsed=None):
 	zoom = shown.display.get("zoom") if shown.display.get("zoom") in PAGE_DAYS else "week"
 	first, last = min(s for s, _e in spans), max(e for _s, e in spans)
 	fit = PAGE_DAYS[zoom]
+	if (last - first).days > MAX_GANTT_PAGES * fit:
+		frappe.throw(_("The dates run from {0} to {1}, too long to print. Correct the wrong date, or zoom out.").format(formatdate(first), formatdate(last)))
 	# spare room is spread around the work, so a short plan is not pushed to one side
 	spare = max(0, fit - (last - first).days - 1)
 	first -= min(spare // 2, 2) * DAY

@@ -5,6 +5,7 @@ from frappe import _
 from frappe.desk.form import assign_to
 
 from emc_planner.commercial.api.activity import full_name, get_plan
+from emc_planner.commercial.services import permissions
 from emc_planner.commercial.services.workspace import linked_documents
 from emc_planner.commercial.api.linking import plan_links
 
@@ -63,6 +64,7 @@ def unassign(plan: str, user):
 @frappe.whitelist()
 def users():
 	"""The people a plan can be assigned to or owned by: enabled desk users, by name (as Desk's assign dialog offers)."""
+	permissions.require(permissions.can_view_plans(), _("You do not have access to Commercial Planner"))
 	return frappe.get_all("User", filters={"enabled": 1, "user_type": "System User"}, fields=["name", "full_name", "user_image"], order_by="full_name asc")
 
 

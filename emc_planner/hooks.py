@@ -94,7 +94,10 @@ doc_events = {
     "CRM Deal": {"on_update": "emc_planner.commercial.events.deal_changed"},
     "Commercial Planner": {"on_update": "emc_planner.commercial.services.job.plan_changed"},
     "Document Template": {"after_insert": "emc_planner.commercial.services.quote_templates.saved"},
-    "Supplier Quotation": {"validate": "emc_planner.commercial.events.supplier_quotation_validate"},
+    "Supplier Quotation": {
+        "validate": "emc_planner.commercial.events.supplier_quotation_validate",
+        "before_update_after_submit": "emc_planner.commercial.events.supplier_quotation_validate",
+    },
     "Sales Invoice": {"validate": "emc_planner.commercial.services.billing_terms.refuse_double_billing"},
     # actual / committed cost of plans follows these documents
     "Purchase Order": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
@@ -111,6 +114,9 @@ has_permission = {
     "EMC Planner Share": "emc_planner.planner.job_access.has_share_permission",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.has_permission",
     "EMC Planner List Line": "emc_planner.emc_planner.doctype.emc_planner_list_line.emc_planner_list_line.has_permission",
+    "Commercial Planner Actual": "emc_planner.commercial.services.permissions.has_plan_child_permission",
+    "Commercial Planner Expense": "emc_planner.commercial.services.permissions.has_plan_child_permission",
+    "Commercial Vendor Quote": "emc_planner.commercial.services.permissions.has_plan_child_permission",
 }
 
 permission_query_conditions = {
@@ -121,6 +127,9 @@ permission_query_conditions = {
     "EMC Planner Share": "emc_planner.planner.job_access.linked_conditions",
     "EMC Planner List Line": "emc_planner.planner.job_access.list_line_conditions",
     "EMC Planner View": "emc_planner.emc_planner.doctype.emc_planner_view.emc_planner_view.get_permission_query_conditions",
+    "Commercial Planner Actual": "emc_planner.commercial.services.permissions.plan_child_conditions",
+    "Commercial Planner Expense": "emc_planner.commercial.services.permissions.plan_child_conditions",
+    "Commercial Vendor Quote": "emc_planner.commercial.services.permissions.plan_child_conditions",
 }
 
 # Actual cost providers: dotted paths to callables (plan) -> iterable of ledger dicts.

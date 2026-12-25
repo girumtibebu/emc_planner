@@ -92,15 +92,21 @@ def before_migrate():
 
 
 def after_install():
-	ensure_seed_data()
+	from emc_planner.patches import set_division_profit_share
+
+	after_migrate()  # a new site works before its first migrate
+	set_division_profit_share.execute()  # install marks the patches as done without running them
 
 
 def after_migrate():
 	from emc_planner.commercial.services import job
+	from emc_planner.patches import create_division_rfq_notification
 
 	ensure_seed_data()
 	ensure_quotation_fields()
 	job.ensure_custom_fields()
+	if not frappe.db.exists("Custom Field", {"dt": "Request for Quotation", "fieldname": create_division_rfq_notification.FIELD}):
+		create_division_rfq_notification.execute()
 
 
 def ensure_quotation_fields():

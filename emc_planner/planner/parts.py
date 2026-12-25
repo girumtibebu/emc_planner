@@ -173,16 +173,14 @@ def owner_project(page=None, datasheet=None, ptype="read"):
 	"""The project a list page or a datasheet belongs to; the caller must have the permission on it."""
 	from emc_planner.planner.api import check_project
 
-	if datasheet:
-		project = frappe.db.get_value("EMC Planner Datasheet", datasheet, "project")
-	else:
-		project = frappe.db.get_value("EMC Planner Page", page, "project")
-	check_project(project, ptype)
-	return project
+	doc = frappe.get_doc("EMC Planner Datasheet", datasheet) if datasheet else frappe.get_doc("EMC Planner Page", page)
+	check_project(doc.project, ptype)
+	doc.check_permission(ptype)
+	return doc.project
 
 
 @frappe.whitelist()
-def sales_order_items(page=None, datasheet=None):
+def sales_order_items(page: str | None = None, datasheet: str | None = None):
 	"""The items of the project's sales order, summed per item, to load into an item list."""
 	so = frappe.db.get_value("Project", owner_project(page, datasheet), "sales_order")
 	if not so:
@@ -198,7 +196,7 @@ def sales_order_items(page=None, datasheet=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def load_sales_order_items(page=None, datasheet=None, items=None):
+def load_sales_order_items(page: str | None = None, datasheet: str | None = None, items=None):
 	"""Add the picked sales order items as lines. Items the list already has are skipped."""
 	owner_project(page, datasheet, "write")
 	owner = {"datasheet": datasheet} if datasheet else {"page": page}
@@ -356,8 +354,15 @@ def add_page_part(project, part):
 	if part == "brief":
 		template = BRIEF_TEMPLATE if frappe.db.exists("EMC Page Template", BRIEF_TEMPLATE) else None
 		return create_page(project, title=_("Event brief"), template=template, page_kind="Brief")["name"]
-	template = frappe.db.get_value("EMC Page Template", {"kind": "debrief", "is_active": 1})
+	template = debrief_template(frappe.db.get_value("Project", project, "project_type"))
 	return create_page(project, title=_("Debrief"), template=template, page_kind="Debrief")["name"]
+
+
+def debrief_template(project_type):
+	"""The debrief of the project's type (category Conference for a "Conference" project), else the first default one."""
+	rows = frappe.get_all("EMC Page Template", {"kind": "debrief", "is_active": 1}, ["name", "category"], order_by="is_default desc, creation asc")
+	fitting = [row for row in rows if row.category and row.category.lower() in (project_type or "").lower()]
+	return next((row.name for row in fitting or rows), None)
 
 
 def new_list(project, template=None, list_type=None, title=None):

@@ -6,12 +6,17 @@ from emc_planner.commercial.services import version as version_service
 
 
 def guarded(action):
-	"""Run `action`; on failure log it instead of breaking Quotation / Sales Order saving (raise in tests)."""
+	"""Run `action`; on failure undo what it wrote and log it, instead of breaking the document's save (raise in tests)."""
+	save_point = f"cp_{frappe.generate_hash(length=8)}"  # actions nest, so each has its own
+	frappe.db.savepoint(save_point)
 	try:
 		action()
+	except frappe.QueryDeadlockError:
+		raise  # the database already dropped the whole transaction, the document's own save included
 	except Exception:
 		if frappe.flags.in_test:
 			raise
+		frappe.db.rollback(save_point=save_point)
 		frappe.log_error(title="Commercial Planner could not follow a document")
 
 
@@ -103,8 +108,10 @@ def variation_submitted(doc):
 
 def cost_document_changed(doc, method=None):
 	"""A PO, Purchase Invoice or Journal Entry was submitted or cancelled: refresh the plans it touches."""
-	from emc_planner.commercial.services import actuals
+	from emc_planner.commercial.services import actuals, sourcing
 
+	if doc.doctype == "Journal Entry":
+		guarded(lambda: sourcing.settlement_changed(doc))
 	guarded(lambda: actuals.sync_for_document(doc))
 
 

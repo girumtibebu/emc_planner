@@ -1,6 +1,8 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from emc_planner.planner.test_job_access import make_user
+
 PLAN = "Commercial Planner"
 
 
@@ -10,8 +12,7 @@ class TestPlanOwner(IntegrationTestCase):
 	def test_owner_is_assigned_and_can_edit(self):
 		frappe.set_user("Administrator")
 		email = "_plan_owner@example.com"
-		if not frappe.db.exists("User", email):
-			frappe.get_doc({"doctype": "User", "email": email, "first_name": "Plan Owner", "send_welcome_email": 0}).insert()
+		make_user(email, "Commercial Planner")  # a user without a desk role cannot own a plan
 		company = frappe.db.get_single_value("Global Defaults", "default_company") or "Eternal Media and Communication"
 		plan = frappe.get_doc({"doctype": PLAN, "title": "_Owned plan", "company": company, "currency": "ETB", "created_from": "Manual"}).insert()
 		plan.plan_owner = email

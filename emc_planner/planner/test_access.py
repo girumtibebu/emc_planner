@@ -41,7 +41,7 @@ class TestPlannerAccess(IntegrationTestCase):
 	def call(self, user, method):
 		"""Run the before_request gate as if `user` called `method`."""
 		frappe.set_user(user)
-		frappe.local.request = SimpleNamespace(path=f"/api/method/{method}")
+		frappe.local.request = SimpleNamespace(path=f"/api/method/{method}", headers={})
 		access.gate_technical_api()
 
 	def test_commercial_only_user_cannot_call_the_technical_planner(self):

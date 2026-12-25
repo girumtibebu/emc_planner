@@ -90,6 +90,7 @@ def open_job(deal):
 	if project:
 		if frappe.db.get_value("Project", project, "status") == "Cancelled":  # a lost Deal is back in play
 			set_project_status(project, "Open", _("Deal {0} reopened").format(deal.name))
+			reopen_quotations(deal)
 		return project
 	doc = frappe.get_doc(
 		{
@@ -127,6 +128,14 @@ def cancel_job(deal):
 	if project_flow():  # the client said no: its open quotations are lost too
 		for name in frappe.get_all("Quotation", {"crm_deal": deal.name, "docstatus": 1, "status": ["in", ("Open", "Replied")]}, pluck="name"):
 			frappe.db.set_value("Quotation", name, "status", "Lost")
+
+
+def reopen_quotations(deal):
+	"""The quotations cancel_job marked Lost. One lost in ERPNext has its own reasons and stays lost."""
+	for name in frappe.get_all("Quotation", {"crm_deal": deal.name, "docstatus": 1, "status": "Lost"}, pluck="name") if project_flow() else []:
+		quotation = frappe.get_doc("Quotation", name)
+		if not quotation.lost_reasons:
+			quotation.set_status(update=True, status="Open")
 
 
 def deal_won(order):
@@ -284,9 +293,11 @@ def close_job(project, reason=None):
 		frappe.throw("<br>".join(problems), title=_("This job cannot close yet"))
 	set_project_status(project, "Completed", _("Work completed"))  # a project without tasks is completed by closing it
 	closing.store(project, closing.CLOSED, _("{0} of {1}").format(state["done"], state["total"]))
-	note = [_("Job closed")] + ([_("Reason: {0}").format(frappe.utils.escape_html(reason))] if reason else []) + problems
-	frappe.get_doc("Project", project).add_comment("Info", "<br>".join(note))
-	return set_plan_status(project, "Closed", _("Job closed"))
+	note = [_("Job closed")] + ([_("Reason: {0}").format(frappe.utils.escape_html(reason))] if reason else [])
+	# every project user reads the Project: the open amounts go on the plan only
+	still_open = [_("Still open: {0}").format(check["label"]) for check in state["checks"] if not check["done"]]
+	frappe.get_doc("Project", project).add_comment("Info", "<br>".join(note + still_open))
+	return set_plan_status(project, "Closed", "<br>".join(note + problems))
 
 
 def reopen_job(project, reason):

@@ -48,6 +48,8 @@ def take(*roots):
 	"""The items and their sub-items, parents first, as template rows (key and parent stand for the tree)."""
 	if not roots:
 		return []
+	from emc_planner.planner.job_access import task_or_filters
+
 	project = frappe.db.get_value("Task", roots[0], "project")
 	task = frappe.qb.DocType("Task")
 	spans = frappe.get_all("Task", filters={"name": ["in", roots], "project": project}, fields=["lft", "rgt"])
@@ -60,6 +62,7 @@ def take(*roots):
 	rows = frappe.get_all(
 		"Task",
 		filters={"name": ["in", names or [""]]},
+		or_filters=task_or_filters(project),  # a department user keeps only the sub-items that are theirs
 		fields=["name", "parent_task", "ep_action_category", *KEPT, *props],
 		order_by="lft asc",
 	)

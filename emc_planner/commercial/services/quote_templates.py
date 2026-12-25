@@ -63,3 +63,5 @@ def clear_foreign_plan(doc, method=None):
 	plan = frappe.db.get_value("Commercial Planner", doc.cp_plan, ["name", "quotation"], as_dict=True)
 	if not plan or (plan.quotation and plan.quotation != doc.name):
 		doc.cp_plan = None
+	elif doc.is_new() and not plan.quotation and not doc.flags.ignore_permissions and not frappe.has_permission("Commercial Planner", "write", doc=plan.name):
+		doc.cp_plan = None  # joining a plan changes it, so it takes the right to edit it

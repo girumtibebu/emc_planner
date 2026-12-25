@@ -96,7 +96,7 @@
     <div class="flex flex-wrap items-center gap-2 text-xs text-ink-gray-6">
       <span>Sales Order:</span>
       <a v-for="order in data?.billing.orders || []" :key="order.name" class="cp-chip" :href="deskPath('Sales Order', order.name)" target="_blank">
-        {{ order.name }} · {{ order.docstatus === 1 ? order.status : 'Draft' }}
+        {{ order.name }} · {{ docLabel(order) }}
       </a>
       <span v-if="!data?.billing.orders.length" class="text-ink-gray-6">none yet</span>
       <span class="ml-2">Invoices:</span>
@@ -127,7 +127,7 @@
             <tr class="border-b border-outline-gray-1">
               <td class="px-3 py-2">
                 <a class="underline" :href="deskPath('Purchase Order', po.name)" target="_blank">{{ po.name }}</a>
-                <span class="ml-2 text-xs text-ink-gray-6">{{ po.docstatus === 1 ? po.status : 'Draft' }}</span>
+                <span class="ml-2 text-xs text-ink-gray-6">{{ docLabel(po) }}</span>
               </td>
               <td class="px-3 py-2">{{ po.supplier }}</td>
               <td class="px-3 py-2 text-right">{{ fmt.money(po.grand_total) }}</td>
@@ -183,7 +183,7 @@
             <td class="px-3 py-2 text-right">{{ fmt.money(exp.amount) }}</td>
             <td class="px-3 py-2">
               <a class="cp-chip" :class="docTone(exp)" :href="deskPath('Journal Entry', exp.journal_entry)" target="_blank">
-                {{ exp.journal_entry }} · {{ exp.docstatus === 0 ? 'Draft' : 'Submitted' }}
+                {{ exp.journal_entry }} · {{ docLabel(exp) }}
               </a>
             </td>
           </tr>
@@ -268,6 +268,7 @@ async function requestPayment(term) {
   }
 }
 
+const docLabel = (doc) => ['Draft', doc.status || 'Submitted', 'Cancelled'][doc.docstatus]
 const docTone = (doc) => (doc.docstatus === 0 ? 'bg-surface-amber-2 text-ink-amber-8' : 'bg-surface-gray-2 text-ink-gray-7')
 /** Submitted and still running: closed, completed or cancelled orders take no new invoices or advances. */
 const open = (order) => order.docstatus === 1 && !['Closed', 'Completed', 'Cancelled'].includes(order.status)

@@ -76,6 +76,7 @@ def list_request(page: str):
 
 	doc = owner_doc(page)
 	check_project(doc.project)
+	doc.check_permission("read")
 	if not enabled() or not is_pickable(doc):
 		return {"enabled": False}
 	name = open_request(doc.project)

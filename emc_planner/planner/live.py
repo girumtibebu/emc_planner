@@ -47,8 +47,10 @@ def poll(project: str, scopes="", edited=0):
 
 
 def _changed(project):
-	"""A page, view, work item or list row of the project changed: the others' screens reload."""
-	frappe.cache.set_value(_stamp_key(project), {"stamp": str(time.time_ns()), "by": frappe.session.user})
+	"""A page, view, work item or list row of the project changed: the others' screens reload. Told after the commit:
+	a screen that reloads sooner still reads the old data."""
+	user = frappe.session.user
+	frappe.db.after_commit.add(lambda: frappe.cache.set_value(_stamp_key(project), {"stamp": str(time.time_ns()), "by": user}))
 
 
 def notify_change(doc, method=None):

@@ -2,14 +2,27 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, nowdate
 
+
+
+def valid_rate(filters):
+	"""The rate of the Item Price in force today, for the item's stock unit; None when there is none.
+	A general price goes before the price of one supplier."""
+	today, unit = nowdate(), frappe.db.get_value("Item", filters["item_code"], "stock_uom")
+	rows = frappe.get_all("Item Price", filters, ["price_list_rate", "supplier", "uom", "valid_from", "valid_upto"], order_by="valid_from desc, creation desc")
+	rows = [
+		row for row in rows
+		if row.uom in (None, "", unit) and str(row.valid_from or today) <= today and str(row.valid_upto or today) >= today
+	]
+	rows.sort(key=lambda row: bool(row.supplier))  # stable: the newest stays first in each part
+	return flt(rows[0].price_list_rate) if rows else None
 
 
 def buying_price(item_code):
 	"""What we pay suppliers: the site's default buying price list, then ERPNext's Standard Buying."""
 	for price_list in (frappe.db.get_single_value("Buying Settings", "buying_price_list"), "Standard Buying"):
-		price = price_list and frappe.db.get_value("Item Price", {"item_code": item_code, "price_list": price_list}, "price_list_rate")
+		price = price_list and valid_rate({"item_code": item_code, "price_list": price_list})
 		if price:
 			return price
 

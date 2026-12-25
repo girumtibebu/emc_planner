@@ -26,6 +26,7 @@ class CommercialPlannerVersion(Document):
 	def validate(self):
 		self.guard_frozen()
 		self.require_reason()
+		self.check_documents()
 		selling.validate_links(self)
 		self.compute()
 
@@ -53,6 +54,18 @@ class CommercialPlannerVersion(Document):
 		if changed:
 			labels = ", ".join(_(self.meta.get_label(f)) for f in changed)
 			frappe.throw(_("{0} cannot be set by hand: use the planner's submit, approve and reject").format(labels), frappe.PermissionError)
+
+	def check_documents(self):
+		"""The planner shows the items and amounts of the documents named here. One the plan does not have yet must be
+		one the user may read."""
+		if self.flags.ignore_permissions:
+			return
+		named = {("Purchase Order", row.purchase_order) for row in self.items} | {("Sales Order", row.variation_order) for row in self.items}
+		named.add((self.source_doctype, self.source_name))
+		named -= version_service.known_documents(self.planning)
+		for doctype, name in named:
+			if doctype and name:
+				frappe.has_permission(doctype, "read", doc=name, throw=True)
 
 	def require_reason(self):
 		if (self.version_no or 1) > 1 and not (self.reason or "").strip():

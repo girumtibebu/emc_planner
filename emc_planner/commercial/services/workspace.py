@@ -5,7 +5,7 @@ from frappe.utils import flt
 
 from emc_planner.commercial.services import change_requests, finance, profit_share
 from emc_planner.commercial.services import columns as grid_columns
-from emc_planner.commercial.services import permissions, quote_sync, revisions
+from emc_planner.commercial.services import permissions, quote_sync, revisions, sourcing
 from emc_planner.commercial.services import sync as sync_service
 
 VERSION = "Commercial Planner Version"
@@ -310,12 +310,16 @@ def column_for(ver):
 
 def version_rows(name):
 	fields = list(IDENTITY + VALUE_FIELDS)
-	return frappe.get_all(
+	rows = frappe.get_all(
 		"Commercial Planner Item",
 		filters={"parent": name, "parenttype": VERSION},
 		fields=fields,
 		order_by="idx asc",
 	)
+	for row in rows:  # a line on a cancelled order can be billed or settled again
+		row.variation_order = revisions.live_order(row.variation_order)
+		row.settlement = sourcing.live_settlement(row.settlement)
+	return rows
 
 
 def merged_rows(selected):

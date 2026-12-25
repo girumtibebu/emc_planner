@@ -20,8 +20,8 @@ def jobs(filters):
 	rows = []
 	for name in frappe.get_list("Commercial Planner", conditions, pluck="name", order_by="creation desc", limit=0):
 		plan = frappe.get_doc("Commercial Planner", name)
-		order = frappe.db.get_value("Sales Order", plan.sales_order, ["transaction_date", "conversion_rate"], as_dict=True)
-		if not order or not in_dates(order.transaction_date, filters):
+		order = frappe.db.get_value("Sales Order", plan.sales_order, ["transaction_date", "conversion_rate", "docstatus"], as_dict=True)
+		if not order or order.docstatus == 2 or not in_dates(order.transaction_date, filters):
 			continue
 		project = frappe.db.get_value("Project", plan.project, ["project_name", "ep_closing_status", "status"], as_dict=True) if plan.project else None
 		stage = (project and (project.ep_closing_status or project.status)) or plan.status

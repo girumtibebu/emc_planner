@@ -1,4 +1,5 @@
 import frappe
+import frappe.share
 from frappe import _
 from frappe.model.document import Document
 
@@ -8,9 +9,29 @@ from emc_planner.commercial.services import version as version_service
 class CommercialPlanner(Document):
 	def validate(self):
 		self.current_stage = version_service.derive_stage(self)
+		self.check_owner()
+		self.check_documents()
+
+	def check_owner(self):
+		if self.plan_owner and self.has_value_changed("plan_owner"):
+			if not frappe.db.exists("User", {"name": self.plan_owner, "enabled": 1, "user_type": "System User"}):
+				frappe.throw(_("The plan owner must be an active desk user"))
+
+	def check_documents(self):
+		"""The plan shows the amounts of its documents, so a user links only what they may read themself."""
+		if self.flags.ignore_permissions:
+			return
+		for doctype, field in version_service.PLAN_FIELD.items():
+			if self.get(field) and self.has_value_changed(field):
+				frappe.has_permission(doctype, "read", doc=self.get(field), throw=True)
 
 	def on_update(self):
-		if self.plan_owner and self.has_value_changed("plan_owner"):
+		if not self.has_value_changed("plan_owner"):
+			return
+		before = self.get_doc_before_save()
+		if before and before.plan_owner:  # the edit right of the owner ends with the ownership
+			frappe.share.remove(self.doctype, self.name, before.plan_owner, flags={"ignore_permissions": True})
+		if self.plan_owner:
 			from emc_planner.commercial.services import job
 
 			job.give_plan_to(self, self.plan_owner)

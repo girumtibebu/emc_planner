@@ -29,6 +29,8 @@ class EMCPlannerProperty(Document):
 			self.options = "\n".join(options)
 		if self.is_new() or not self.fieldname:
 			self.fieldname = self.unique_fieldname()
+		elif self.has_value_changed("fieldname"):  # it could name a field of another app
+			frappe.throw(_("The field of a property cannot change."), frappe.PermissionError)
 		elif self.has_value_changed("property_type") and self.has_values():
 			frappe.throw(_("The property type cannot change while work items have a value for it."))
 
@@ -64,7 +66,23 @@ class EMCPlannerProperty(Document):
 		else:
 			create_custom_field("Task", definition)
 
+	def check_unused(self):
+		"""A view that filters or groups by a missing property cannot load, on a client's public link either."""
+
+		def uses(view):
+			return view.get("group_by") == self.fieldname or f'"{self.fieldname}"' in (view.get("filters") or "")
+
+		views = [view for view in frappe.get_all("EMC Planner View", fields=["title", "project", "group_by", "filters"]) if uses(view)]
+		used = [f"{view.title} ({view.project})" if view.project else view.title for view in views]
+		for template, snapshot in frappe.get_all("EMC Planner Template", fields=["name", "snapshot"], as_list=True):
+			if any(uses(view) for view in (frappe.parse_json(snapshot or "{}") or {}).get("views") or []):
+				used.append(template)
+		if used:
+			names = ", ".join(frappe.utils.escape_html(name or "") for name in used[:6])
+			frappe.throw(_("{0} is used in: {1}. Remove it there first.").format(frappe.bold(self.label), names))
+
 	def on_trash(self):
+		self.check_unused()
 		# keep the column and its data; only hide the field
 		frappe.db.set_value("Custom Field", {"dt": "Task", "fieldname": self.fieldname}, "hidden", 1)
 		frappe.clear_cache(doctype="Task")
