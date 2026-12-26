@@ -2,6 +2,35 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.4.0
+
+Client payment requests before the invoice, a Documents list, a starting cost from the item group, and the fixes of the audit. Every site needs a `bench migrate`, because fields and role rights change.
+
+### Added
+
+- Finance drafts an ERPNext Payment Request for each unpaid payment term, before the invoice. It sends no email on submit.
+- An order without named payment terms shows as one "Whole order" row and counts in Received, Remaining and Overdue.
+- Item Group has the field Cost % of Price. A line with no known cost starts from this share of its price, marked "≈".
+
+### Changed
+
+- The Documents page is one table by document type, with status, party, date and total.
+- After the Sales Order is submitted, the quotation link of a plan is locked. Only Commercial Management can change the project.
+- A Projects Manager reads plan costs and does not change them. Users who change costs need the Commercial Planner role. Billed amounts are hidden without a commercial role or the right to read Sales Invoices.
+- Only Commercial Management can raise the contingency of a plan.
+- Only a Projects Manager, a Planner Manager or a System Manager changes shared project templates.
+- Locked pages, views and datasheets are now locked for other users on the server too.
+- Repeated and instruction text is removed from the screens.
+
+### Fixed
+
+- An amended Sales Order takes the place of the cancelled one on the plan and the project.
+- A line is ordered, billed and settled once, also over several versions. A second identical draft is refused.
+- A supplier is not asked twice for a line while the first request waits for a bid.
+- Pages, datasheets, share links and plan costs follow the access to their job.
+- The planner no longer opens again over a new desk page.
+- Task categories can be deleted, and the Action Plan prints.
+
 ## 2.3.0
 
 Closing a job, a safer path from quotation to invoice, and one flow between the technical and the commercial planner. Every site needs a `bench migrate`. Release it with `emc_utils` 1.4.0 where that app is used.
