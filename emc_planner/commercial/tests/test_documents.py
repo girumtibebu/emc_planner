@@ -31,6 +31,13 @@ class TestDocuments(test_finance.TestFinance):
 						 ("Payment Entry", advance), ("Sales Invoice", sales_invoice)]:
 			self.assertIn(expected, listed)
 
+		rows = {row["name"]: row for row in workspace.document_rows(frappe.get_doc(PLAN, plan))}
+		self.assertEqual(rows[po.name]["party"], po.supplier_name)
+		self.assertEqual(str(rows[po.name]["date"]), nowdate())
+		self.assertEqual(rows[po.name]["total"], 700)
+		self.assertEqual(rows[advance]["total"], frappe.db.get_value("Payment Entry", advance, "base_paid_amount"))
+		self.assertEqual(rows[advance]["status"], "Draft")
+
 	# the inherited finance tests run in test_finance
 	for name in [n for n in dir(test_finance.TestFinance) if n.startswith("test_")]:
 		locals()[name] = None

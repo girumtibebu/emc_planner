@@ -94,7 +94,10 @@ def get_documents(plan: str):
 	"""The plan's commercial documents for the Documents tab (searched on demand: it follows document chains)."""
 	doc = frappe.get_doc(PLAN, plan)
 	doc.check_permission("read")
-	return workspace.documents_of(doc)
+	found = workspace.document_rows(doc)
+	if permissions.can_view_plans():
+		return found
+	return [row for row in found if frappe.has_permission(row["doctype"], "read", doc=row["name"])]
 
 
 @frappe.whitelist()

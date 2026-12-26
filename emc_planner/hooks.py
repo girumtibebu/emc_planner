@@ -22,7 +22,8 @@ before_uninstall = "emc_planner.install.before_uninstall"
 
 # Global script: the commercial planner launcher (Planner menu on Quotation, Sales Order and Project)
 app_include_js = [
-    "/assets/emc_planner/js/planner_overlay.js",  # window.planner_overlay: opens a planner over the desk
+    # window.planner_overlay: opens a planner over the desk. Raise v when the file changes: browsers keep the old one
+    "/assets/emc_planner/js/planner_overlay.js?v=2",
     "/assets/emc_planner/commercial/js/cp_launcher_v2.js",
 ]
 
@@ -102,7 +103,7 @@ doc_events = {
     # actual / committed cost of plans follows these documents
     "Purchase Order": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
     "Purchase Invoice": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
-    "Journal Entry": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
+    "Journal Entry": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed", "on_trash": "emc_planner.commercial.events.expense_entry_deleted"},
     "Timesheet": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
 }
 

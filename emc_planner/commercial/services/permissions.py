@@ -7,15 +7,15 @@ PLANNER = "Commercial Planner"
 MANAGEMENT = "Commercial Management"
 PROJECTS_MANAGER = "Projects Manager"
 ADMIN_ROLES = (MANAGEMENT, "System Manager")
-# who opens the commercial planner (Projects Manager does not: give such users Commercial Planner too)
+# who works in the commercial planner. A Projects Manager only reads plans: give such users Commercial Planner too
 PLAN_ROLES = (PLANNER, MANAGEMENT, "System Manager")
 
 # Used when a version has no template (ad-hoc versions).
 STAGE_EDITORS = {
 	"Quotation": (PLANNER,),
 	"Sales Order": (PLANNER,),
-	"Project": (PLANNER, PROJECTS_MANAGER),
-	"Execution": (PLANNER, PROJECTS_MANAGER),
+	"Project": (PLANNER,),
+	"Execution": (PLANNER,),
 }
 
 EDITABLE_STATUS = "Working"
@@ -27,6 +27,11 @@ def has_any_role(roles, user=None):
 
 def can_view_plans(user=None):
 	return has_any_role(PLAN_ROLES, user)
+
+
+def can_view_billing():
+	"""What the client was billed and paid: for the commercial roles, and for whoever reads invoices anyway."""
+	return can_view_plans() or bool(frappe.has_permission("Sales Invoice", "read"))
 
 
 def has_plan_child_permission(doc, ptype=None, user=None):
@@ -83,7 +88,7 @@ def can_set_role(version, role, user=None):
 	"""Budget needs Management and an Approved version; Baseline/Forecast need an editor of the plan."""
 	if role == "Budget":
 		return version.status == "Approved" and has_any_role(ADMIN_ROLES, user)
-	return has_any_role((PLANNER, PROJECTS_MANAGER) + ADMIN_ROLES, user)
+	return has_any_role(PLAN_ROLES, user)
 
 
 SALES_ONLY_FIELDS = {"important"}

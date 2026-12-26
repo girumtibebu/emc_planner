@@ -196,13 +196,43 @@ def linked_documents(doc):
 # plan's rows; project records (Project, Task, Timesheet, Expense Claim) belong to the technical planner.
 DOCUMENT_TYPES = [
 	"Request for Quotation", "Supplier Quotation", "Material Request", "Purchase Order", "Purchase Receipt",
-	"Purchase Invoice", "Delivery Note", "Sales Invoice", "Payment Entry", "Journal Entry",
+	"Purchase Invoice", "Delivery Note", "Sales Invoice", "Payment Request", "Payment Entry", "Journal Entry",
 ]
 COMMERCIAL_TYPES = {"CRM Deal", "Quotation", "Sales Order", *DOCUMENT_TYPES}
 
 
 def status_of(doctype, name):
 	return frappe.db.get_value(doctype, name, "status") if frappe.get_meta(doctype).has_field("status") else None
+
+
+# what the Documents list shows of each type; the first field a type has is used. Totals are in the company's
+# currency, except a Payment Request's: it only has the client's.
+LIST_FIELDS = {
+	"party": ("supplier_name", "customer_name", "party_name", "organization"),
+	"date": ("transaction_date", "posting_date"),
+	"total": ("base_grand_total", "base_paid_amount", "total_debit", "grand_total"),
+}
+
+
+def document_rows(doc):
+	"""The plan's documents with party, date and total. One with no status field shows if it is a draft or submitted."""
+	rows = documents_of(doc)
+	by_type = {}
+	for row in rows:
+		by_type.setdefault(row["doctype"], []).append(row["name"])
+	values = {}
+	for doctype, names in by_type.items():
+		meta = frappe.get_meta(doctype)
+		fields = {key: next((f for f in options if meta.has_field(f)), None) for key, options in LIST_FIELDS.items()}
+		wanted = ["name", "docstatus", *filter(None, fields.values())]
+		for found in frappe.get_all(doctype, {"name": ["in", names]}, wanted):
+			values[doctype, found.name] = {key: found.get(field) if field else None for key, field in fields.items()}
+			values[doctype, found.name]["docstatus"] = found.docstatus
+	for row in rows:
+		row.update(values[row["doctype"], row["name"]])
+		docstatus = row.pop("docstatus")
+		row["status"] = row["status"] or ("Draft", "Submitted", "Cancelled")[docstatus]
+	return sorted(rows, key=lambda row: (str(row["date"] or ""), row["name"]))
 
 
 def documents_of(doc):
@@ -442,7 +472,7 @@ def summary(doc, all_versions):
 	)
 	spent = flt(doc.actual_cost)
 	totals = revisions.agreed_totals(doc.name) if won else None
-	billed = finance.billing(doc) if (doc.sales_order or doc.project) else None
+	billed = finance.billing(doc) if (doc.sales_order or doc.project) and permissions.can_view_billing() else None
 	agreed = totals["cost"] if totals else None
 	if totals:
 		selling = totals["price"]  # the original agreement plus agreed variations

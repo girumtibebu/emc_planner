@@ -45,7 +45,7 @@ def get_state(project):
 def get_visible_state(project):
 	"""The state for the user on screen: client and vendor amounts only for those who may see them."""
 	state = get_state(project)
-	if not (permissions.can_view_plans() or frappe.has_permission("Sales Invoice", "read")):
+	if not permissions.can_view_billing():
 		for check in state["checks"]:
 			if check["key"] != "work":
 				check.update(detail=_("Done") if check["done"] else _("Open"), links=[])

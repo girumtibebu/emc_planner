@@ -393,6 +393,8 @@ def send_rfq(version_name, row_keys, suppliers, message=None):
 	if not suppliers:
 		frappe.throw(_("Choose at least one supplier"))
 	conf = settings()
+	version_service.lock_plan(plan.name)
+	refuse_open_request(plan.name, rows, suppliers, conf)
 	check_distinct_items(rows, conf, _("Request for Quotation"))
 	due = add_days(nowdate(), 7)
 	rfq = frappe.get_doc(
@@ -417,6 +419,34 @@ def send_rfq(version_name, row_keys, suppliers, message=None):
 		set_links(row, rfq=rfq.name, rfq_item=item.name, rfq_items=",".join(rfq_items_of(row) + [item.name]), pricing_basis="Requirement")
 	draft_division_bids(rfq.name, suppliers, conf)
 	return rfq.name
+
+
+def refuse_open_request(plan_name, rows, suppliers, conf):
+	"""A supplier is not asked again for a line while an earlier request waits for its bid. Another supplier can be
+	asked, and so can the same one after it answered. Read `for update`, as in ordered_keys."""
+	sent = frappe.db.sql(
+		f"""select item.rfq_item, item.rfq_items from `tabCommercial Planner Item` item
+		join `tab{VERSION}` ver on ver.name = item.parent
+		where ver.planning = %s and item.row_key in %s for update""",
+		(plan_name, tuple(row.row_key for row in rows)),
+		as_dict=True,
+	)
+	items = {name for row in sent for name in rfq_items_of(row)}
+	if not items:
+		return
+	asked = frappe.db.sql(
+		"""select rfq.name, invited.supplier from `tabRequest for Quotation Item` item
+		join `tabRequest for Quotation` rfq on rfq.name = item.parent
+		join `tabRequest for Quotation Supplier` invited on invited.parent = rfq.name
+		where item.name in %s and invited.supplier in %s and rfq.docstatus < 2 for update""",
+		(tuple(items), tuple(suppliers)),
+	)
+	for rfq, supplier in sorted(set(asked)):
+		# a division gets its draft bid with the request, so only a submitted one is its answer
+		answered = ["=", 1] if supplier in divisions(conf) else ["<", 2]
+		bids = frappe.get_all("Supplier Quotation Item", {"request_for_quotation": rfq}, pluck="parent")
+		if not bids or not frappe.db.exists("Supplier Quotation", {"name": ["in", bids], "supplier": supplier, "docstatus": answered}):
+			frappe.throw(_("{0} already asks {1} for these lines and waits for the bid. Cancel it in Desk to ask again").format(rfq, supplier))
 
 
 def draft_division_bids(rfq_name, suppliers, conf):

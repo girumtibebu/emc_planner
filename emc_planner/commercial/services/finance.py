@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.workflow import get_workflow_name
 from frappe.utils import flt, nowdate
 
+from emc_planner.commercial.services import version as version_service
+
 PLAN = "Commercial Planner"
 VERSION = "Commercial Planner Version"
 EXPENSE = "Commercial Planner Expense"
@@ -20,6 +22,23 @@ def mapper(module, name):
 		return frappe.get_attr(f"{module}.mapper.{name}")
 	except (ImportError, AttributeError):
 		return frappe.get_attr(f"{module}.{module.rsplit('.', 1)[1]}.{name}")
+
+
+def refuse_second_draft(plan_name, doctype, child, condition, values):
+	"""A repeated click must not draft the same document twice. `condition` is on `line` (the child row) and `doc`.
+	Read `for update` after the lock, so that a draft another request just made counts too."""
+	version_service.lock_plan(plan_name)
+	found = frappe.db.sql(
+		f"""select doc.name from `tab{child}` line join `tab{doctype}` doc on doc.name = line.parent
+		where doc.docstatus = 0 and {condition} limit 1 for update""",
+		values,
+	)
+	if found:
+		say_drafted(doctype, found[0][0])
+
+
+def say_drafted(doctype, name):
+	frappe.throw(_("{0} {1} is already drafted for this. Approve or delete it first").format(_(doctype), name))
 
 
 # ------------------------------------------------------------------ what belongs to the plan
@@ -85,6 +104,7 @@ def draft_sales_invoice(plan_name, sales_order):
 		frappe.throw(_("{0} is not an order of {1}").format(sales_order, plan.name))
 	if frappe.db.get_value("Sales Order", sales_order, "docstatus") != 1:
 		frappe.throw(_("Submit {0} before billing it").format(sales_order))
+	refuse_second_draft(plan_name, "Sales Invoice", "Sales Invoice Item", "line.sales_order = %s and doc.is_return = 0", (sales_order,))
 	invoice = make_sales_invoice(sales_order)
 	if not invoice.get("items"):
 		frappe.throw(_("{0} is fully billed").format(sales_order))
@@ -169,6 +189,7 @@ def draft_purchase_invoice(plan_name, purchase_order):
 	"""Draft Purchase Invoice for what the PO has not billed yet (ERPNext's Create > Purchase Invoice)."""
 	make_purchase_invoice = mapper("erpnext.buying.doctype.purchase_order", "make_purchase_invoice")
 	require_plan_order(plan_name, purchase_order)
+	refuse_second_draft(plan_name, "Purchase Invoice", "Purchase Invoice Item", "line.purchase_order = %s and doc.is_return = 0", (purchase_order,))
 	invoice = make_purchase_invoice(purchase_order)
 	if not invoice.get("items"):
 		frappe.throw(_("{0} is fully invoiced").format(purchase_order))
@@ -181,6 +202,9 @@ def draft_advance(plan_name, purchase_order):
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	require_plan_order(plan_name, purchase_order)
+	refuse_second_draft(
+		plan_name, "Payment Entry", "Payment Entry Reference", "line.reference_doctype = 'Purchase Order' and line.reference_name = %s", (purchase_order,)
+	)
 	payment = get_payment_entry("Purchase Order", purchase_order)
 	if not payment.get("reference_no"):  # bank payments need a reference: finance replaces it with the cheque or transfer number
 		payment.reference_no, payment.reference_date = purchase_order, nowdate()
@@ -211,6 +235,7 @@ def record_expense(version_name, row_key, amount, description, posting_date=None
 	choices = (row.cost_center, sourcing.job_cost_center(plan, sourcing.settings()), company.cost_center)
 	center = next((c for c in choices if c and frappe.get_cached_value("Cost Center", c, "company") == company.name), None)
 	note = (description or "").strip() or row.description
+	refuse_same_expense(plan.name, row_key, note, amount)
 	entry = frappe.get_doc(
 		{
 			"doctype": "Journal Entry",
@@ -229,6 +254,19 @@ def record_expense(version_name, row_key, amount, description, posting_date=None
 		{"doctype": EXPENSE, "planning": plan.name, "row_key": row_key, "description": note, "amount": amount, "journal_entry": entry.name}
 	).insert(ignore_permissions=True)
 	return entry.name
+
+
+def refuse_same_expense(plan_name, row_key, note, amount):
+	"""Two receipts of one amount on a line are possible: their descriptions tell them apart."""
+	version_service.lock_plan(plan_name)
+	entries = frappe.db.sql(
+		f"""select journal_entry from `tab{EXPENSE}`
+		where planning = %s and row_key = %s and description = %s and abs(amount - %s) < 0.005 for update""",
+		(plan_name, row_key, note, amount),
+	)
+	for (entry,) in entries:
+		if entry and frappe.db.get_value("Journal Entry", entry, "docstatus", for_update=True) == 0:
+			say_drafted("Journal Entry", entry)
 
 
 def expenses(plan):

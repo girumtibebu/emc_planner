@@ -2,7 +2,7 @@
   <!-- A project made in the desk (e.g. from a Sales Order) opens here for the first time: pick its board -->
   <Dialog :model-value="modelValue" :title="`Set up ${ctx.project?.project_name || 'this project'}`" :options="{ size: '3xl' }" @update:model-value="(v) => emit('update:modelValue', v)">
     <div class="flex flex-col gap-3">
-      <TemplateCards v-if="templates" v-model="template" :templates="templates" @deleted="(n) => (templates = templates.filter((t) => t.name !== n))" />
+      <TemplateCards v-if="templates" v-model="template" :templates="templates" :can-delete="canDelete" @deleted="(n) => (templates = templates.filter((t) => t.name !== n))" />
       <div v-else class="flex h-24 items-center justify-center"><LoadingIndicator class="size-5" /></div>
     </div>
     <template #actions>
@@ -24,6 +24,7 @@ import { ctx, fail, loadProject } from '../store'
 const props = defineProps({ modelValue: Boolean })
 const emit = defineEmits(['update:modelValue'])
 const templates = ref(null)
+const canDelete = ref(false)
 const template = ref('')
 const busy = ref('')
 
@@ -32,7 +33,9 @@ watch(
   async (open) => {
     if (!open || templates.value) return
     try {
-      templates.value = (await api.newProjectOptions()).templates
+      const options = await api.newProjectOptions()
+      templates.value = options.templates
+      canDelete.value = options.can_delete_templates
       const own = templates.value.find((t) => t.project_type && t.project_type === ctx.project?.project_type)
       template.value = (own || templates.value[0])?.name || ''
     } catch (err) {

@@ -6,6 +6,7 @@ from emc_planner.commercial.api import planning as planning_api
 from emc_planner.commercial.tests.test_conversions import sales_order_from, submitted_quotation
 from emc_planner.commercial.tests.test_planning import make_quotation
 from emc_planner.commercial.tests import test_projects
+from emc_planner.commercial.tests.test_owner_rules import new_user
 
 PLAN = "Commercial Planner"
 VERSION = "Commercial Planner Version"
@@ -75,15 +76,11 @@ class TestLinking(IntegrationTestCase):
 		planning_api.open_for("Quotation", taken.name)
 		self.assertRaises(frappe.ValidationError, linking.change_link, plan, "Quotation", taken.name)
 
-	def test_unlink_and_relink_a_quotation(self):
+	def test_a_quotation_is_never_only_unlinked(self):
 		quotation = submitted_quotation()
 		plan = planning_api.open_for("Quotation", quotation.name)
-		linking.change_link(plan, "Quotation", "")
-		self.assertFalse(frappe.db.get_value(PLAN, plan, "quotation"))
-		self.assertFalse(frappe.db.get_value("Quotation", quotation.name, "cp_plan"))
-		linking.change_link(plan, "Quotation", quotation.name)
+		self.assertRaises(frappe.ValidationError, linking.change_link, plan, "Quotation", "")
 		self.assertEqual(frappe.db.get_value(PLAN, plan, "quotation"), quotation.name)
-		self.assertEqual(frappe.db.count(VERSION, {"planning": plan}), 2)  # relinking starts a version from it
 
 	def test_a_submitted_sales_order_stays(self):
 		quotation = submitted_quotation()
@@ -102,10 +99,31 @@ class TestLinking(IntegrationTestCase):
 		linking.change_link(plan, "Sales Order", "")
 		self.assertFalse(frappe.db.get_value(PLAN, plan, "sales_order"))
 
-	def test_project_changes_freely(self):
+	def test_the_submitted_order_locks_quotation_and_project(self):
+		quotation = submitted_quotation()
+		plan = planning_api.open_for("Quotation", quotation.name)
+		first, second = make_project(name="First"), make_project(name="Second")
+		linking.change_link(plan, "Project", first.name)
+		sales_order_from(quotation).submit()
+		self.assertRaises(frappe.ValidationError, linking.change_link, plan, "Quotation", submitted_quotation().name)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(new_user("Commercial Planner", "Projects User"))
+		self.assertRaisesRegex(frappe.ValidationError, "stays linked", linking.change_link, plan, "Project", second.name)
+		doc = frappe.get_doc(PLAN, plan)  # the desk form is no way around it
+		doc.project = second.name
+		self.assertRaisesRegex(frappe.ValidationError, "stays linked", doc.save)
+		locked = {row["doctype"]: bool(row["locked"]) for row in linking.details(plan)["links"]}
+		self.assertEqual(locked, {"CRM Deal": False, "Quotation": True, "Sales Order": True, "Project": True})
+
+		frappe.set_user("Administrator")
+		linking.change_link(plan, "Project", second.name)
+		self.assertEqual(frappe.db.get_value(PLAN, plan, "project"), second.name)
+
+	def test_project_is_replaced_not_removed_before_the_order(self):
 		plan = planning_api.open_for("Quotation", submitted_quotation().name)
 		project = make_project(name="Swap in")
 		linking.change_link(plan, "Project", project.name)
 		self.assertEqual(frappe.db.get_value(PLAN, plan, "project"), project.name)
-		linking.change_link(plan, "Project", None)
-		self.assertFalse(frappe.db.get_value(PLAN, plan, "project"))
+		self.assertRaises(frappe.ValidationError, linking.change_link, plan, "Project", None)
+		self.assertEqual(frappe.db.get_value(PLAN, plan, "project"), project.name)

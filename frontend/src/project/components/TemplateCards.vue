@@ -31,7 +31,7 @@
         </span>
       </button>
       <button
-        v-if="t.name && confirming !== t.name"
+        v-if="canDelete && t.name && confirming !== t.name"
         class="absolute right-1.5 top-1.5 rounded p-1 text-ink-gray-5 opacity-0 hover:bg-surface-gray-3 hover:text-ink-red-4 focus:opacity-100 group-hover:opacity-100"
         :aria-label="`Delete template ${t.template_name}`"
         title="Delete template"
@@ -49,7 +49,7 @@ import { Button } from 'frappe-ui'
 import { api, tagList } from '../api'
 import { fail } from '../store'
 
-const props = defineProps({ modelValue: { type: String, default: '' }, templates: { type: Array, default: () => [] } })
+const props = defineProps({ modelValue: { type: String, default: '' }, templates: { type: Array, default: () => [] }, canDelete: Boolean })
 const emit = defineEmits(['update:modelValue', 'deleted'])
 const cards = computed(() => [{ name: '', template_name: 'Blank' }, ...props.templates])
 const tag = ref('')

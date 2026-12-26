@@ -18,8 +18,7 @@ def refresh(plan: str, versions=None):
 
 @frappe.whitelist()
 def add_manual(planning: str, amount, row_key=None, description=None, basis="Actual", posting_date=None):
-	editors = (permissions.PLANNER, permissions.PROJECTS_MANAGER) + permissions.ADMIN_ROLES
-	permissions.require(permissions.has_any_role(editors), _("You cannot enter actual costs"))
+	permissions.require(permissions.can_view_plans(), _("You cannot enter actual costs"))
 	frappe.has_permission("Commercial Planner", "read", doc=planning, throw=True)
 	entry = frappe.get_doc(
 		{

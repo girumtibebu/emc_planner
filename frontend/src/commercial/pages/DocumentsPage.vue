@@ -33,7 +33,7 @@
               <span v-if="row.locked" class="text-sm text-ink-gray-6">{{ row.locked }}</span>
               <template v-else-if="canWrite">
                 <Button size="sm" variant="ghost" :label="row.name ? 'Change' : 'Link'" @click="editing = { doctype: row.doctype }" />
-                <Button v-if="row.name" size="sm" variant="ghost" label="Unlink" @click="ask(row, '')" />
+                <Button v-if="row.can_unlink" size="sm" variant="ghost" label="Unlink" @click="ask(row, '')" />
               </template>
             </template>
           </li>
@@ -46,37 +46,46 @@
         <p class="text-sm font-medium text-ink-gray-8">Nothing is linked yet</p>
       </div>
 
-      <!-- one group per document type: its documents as cards -->
-      <section v-for="group in groups" :key="group.type" class="flex flex-col gap-2">
-        <div class="flex items-center gap-2 px-1">
-          <span class="text-sm font-medium text-ink-gray-6">{{ group.type }}</span>
-          <span class="text-xs text-ink-gray-5">{{ group.items.length }}</span>
-        </div>
-        <div class="grid gap-2 md:grid-cols-2">
-          <button
-            v-for="doc in group.items"
-            :key="doc.doctype + doc.name"
-            type="button"
-            class="group flex items-center gap-3 rounded-xl border border-outline-gray-2 bg-surface-base px-4 py-3 text-left shadow-2xs transition-colors hover:border-outline-gray-4"
-            :title="`Open ${doc.name} in the desk`"
-            @click="openPanel(doc.doctype, doc.name)"
-          >
-            <div class="min-w-0 flex-1">
-              <div class="truncate font-mono text-sm font-medium text-ink-gray-9">{{ doc.name }}</div>
-              <div class="mt-1.5 flex items-center gap-2">
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
-                  :class="statusTone(doc.status)"
-                >
+      <!-- every other document in one list, grouped by type in the order a job moves through them -->
+      <div v-if="groups.length" class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
+        <table class="w-full min-w-[800px] table-fixed border-collapse text-sm tabular-nums">
+          <thead>
+            <tr class="border-b border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6">
+              <th class="w-48 px-4 py-2 text-left font-normal">Document</th>
+              <th class="w-44 px-3 py-2 text-left font-normal">Status</th>
+              <th class="px-3 py-2 text-left font-normal">Party</th>
+              <th class="w-28 px-3 py-2 text-left font-normal">Date</th>
+              <th class="w-36 px-4 py-2 text-right font-normal">Total</th>
+            </tr>
+          </thead>
+          <tbody v-for="group in groups" :key="group.type" class="border-b border-outline-gray-2 last:border-0">
+            <tr>
+              <th colspan="5" scope="rowgroup" class="px-4 pb-1.5 pt-3 text-left text-sm font-medium text-ink-gray-8">
+                {{ group.type }} <span class="ml-1 text-xs font-normal text-ink-gray-5">{{ group.items.length }}</span>
+              </th>
+            </tr>
+            <tr
+              v-for="doc in group.items"
+              :key="doc.name"
+              class="cursor-pointer border-t border-outline-gray-1 hover:bg-surface-gray-1"
+              @click="openPanel(doc.doctype, doc.name)"
+            >
+              <td class="truncate px-4 py-2">
+                <a :href="deskPath(doc.doctype, doc.name)" class="font-mono text-ink-gray-9 hover:underline" @click.prevent>{{ doc.name }}</a>
+              </td>
+              <td class="px-3 py-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium" :class="statusTone(doc.status)">
                   <span class="size-1.5 rounded-full bg-current" />
-                  {{ doc.status || 'No status' }}
+                  {{ doc.status }}
                 </span>
-              </div>
-            </div>
-            <span class="lucide-external-link size-4 shrink-0 text-ink-gray-5 group-hover:text-ink-gray-8" />
-          </button>
-        </div>
-      </section>
+              </td>
+              <td class="truncate px-3 py-2 text-ink-gray-8" :title="doc.party">{{ doc.party }}</td>
+              <td class="px-3 py-2 text-ink-gray-7">{{ doc.date }}</td>
+              <td class="px-4 py-2 text-right text-ink-gray-8">{{ doc.total == null ? '' : fmt.money(doc.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </template>
@@ -88,7 +97,7 @@ import LinkInput from '../components/LinkInput.vue'
 import { api } from '../api'
 import { readError } from '../useWorkspace'
 
-const { planName, deskPath, openPanel, load: reloadPlan } = inject('cp')
+const { planName, deskPath, fmt, openPanel, load: reloadPlan } = inject('cp')
 
 // the plan's links (Quotation, Sales Order, ...): change or unlink each one
 const links = ref([])
@@ -108,6 +117,7 @@ onMounted(loadLinks)
 const EFFECT = {
   Quotation: 'The plan starts a new version from it; earlier versions stay.',
   'Sales Order': 'The plan makes a Sales Order version from its latest one.',
+  Project: 'Costs, orders and invoices will come from the new project. A budget already pushed stays on the old one.',
 }
 const editing = ref(null) // { doctype, name?, confirm? }
 const changing = ref(false)
@@ -151,7 +161,7 @@ async function loadDocuments() {
 onMounted(loadDocuments)
 
 // the document types in the order a job moves through them
-const ORDER = ['CRM Deal', 'Quotation', 'Sales Order', 'Material Request', 'Request for Quotation', 'Supplier Quotation', 'Purchase Order', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Sales Invoice', 'Payment Entry', 'Journal Entry']
+const ORDER = ['CRM Deal', 'Quotation', 'Sales Order', 'Material Request', 'Request for Quotation', 'Supplier Quotation', 'Purchase Order', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Payment Request', 'Sales Invoice', 'Payment Entry', 'Journal Entry']
 
 const groups = computed(() => {
   const byType = new Map()
@@ -165,7 +175,8 @@ const groups = computed(() => {
     .map(([type, items]) => ({ type, items }))
 })
 
-const openCount = computed(() => documents.value.filter((doc) => !['Closed', 'Completed', 'Cancelled', 'Paid'].includes(doc.status)).length)
+const MONEY = ['Payment Entry', 'Journal Entry'] // submitted is their last step
+const openCount = computed(() => documents.value.filter((doc) => !['Closed', 'Completed', 'Cancelled', 'Paid'].includes(doc.status) && !(doc.status === 'Submitted' && MONEY.includes(doc.doctype))).length)
 
 // status colours follow the desk: draft grey, open blue, done green, cancelled red
 const TONES = {

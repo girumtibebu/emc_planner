@@ -2,7 +2,9 @@
 raised (RFQs, bids, POs, settlements, variation orders), and any document that points at one of those."""
 
 import frappe
+from frappe import _
 
+from emc_planner.commercial.services import permissions
 from emc_planner.commercial.services.version import PLAN_FIELD, get_plan_for
 
 VERSION = "Commercial Planner Version"
@@ -27,6 +29,7 @@ REFERENCES = (
 	("purchase_invoice", "Purchase Invoice"),
 	("sales_invoice", "Sales Invoice"),
 )
+REPLACE_ONLY = ("Quotation", "Project")
 MAX_HOPS = 2  # e.g. Payment Entry -> Purchase Invoice -> Purchase Order
 
 
@@ -74,3 +77,30 @@ def references(doc):
 			if pair[0] and pair[1] and isinstance(pair[1], str) and pair not in seen:
 				seen.append(pair)
 	return seen
+
+
+def link_lock(plan, doctype):
+	"""Why this link of the plan cannot change now, or None. Once the Sales Order is submitted the budget is made:
+	costs, orders and invoices are found through the project, so another one would show another job's money."""
+	order = plan.get_db_value("sales_order")
+	if not order or frappe.db.get_value("Sales Order", order, "docstatus") != 1:
+		return None
+	if doctype == "Sales Order":
+		return _("Submitted: the budget was made from it.")
+	if doctype == "Quotation":
+		return _("Locked: the Sales Order is submitted.")
+	if doctype == "Project" and not permissions.has_any_role(permissions.ADMIN_ROLES):
+		return _("Locked: only Commercial Management can change it.")
+	return None
+
+
+def check_link_change(plan, doctype, field, new):
+	"""An empty link can always be filled. A quotation or project is replaced, never removed."""
+	old = plan.get_db_value(field)
+	if not old or old == new:
+		return
+	reason = link_lock(plan, doctype)
+	if reason:
+		frappe.throw(_("{0} {1} stays linked. {2}").format(_(doctype), frappe.bold(old), reason))
+	if not new and doctype in REPLACE_ONLY:
+		frappe.throw(_("{0} {1} cannot be unlinked. Change it to the right one instead.").format(_(doctype), frappe.bold(old)))

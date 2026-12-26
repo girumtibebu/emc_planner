@@ -29,7 +29,7 @@ COST_SOURCES = (
 STAGES = ("Quotation", "Sales Order", "Project", "Execution")
 PURPOSES = ("Estimate", "Pricing", "Budget", "Forecast", "Revision", "Final")
 
-PLANNER, MANAGEMENT, PROJECTS = "Commercial Planner", "Commercial Management", "Projects Manager"
+PLANNER = "Commercial Planner"
 
 TEMPLATES = (
 	{
@@ -66,7 +66,7 @@ TEMPLATES = (
 		"reference_role": "Budget",
 		"freeze_source": 1,
 		"requires_approval": 1,
-		"roles": (PLANNER, PROJECTS),
+		"roles": (PLANNER,),
 	},
 	{
 		"template_name": "Forecast",
@@ -78,7 +78,7 @@ TEMPLATES = (
 		"reference_role": "Forecast",
 		"freeze_source": 0,
 		"requires_approval": 0,
-		"roles": (PLANNER, PROJECTS),
+		"roles": (PLANNER,),
 	},
 )
 

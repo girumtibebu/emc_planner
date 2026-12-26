@@ -155,3 +155,8 @@ def deal_changed(doc, method=None):
 	from emc_planner.commercial.services import job
 
 	guarded(lambda: job.deal_changed(doc))
+
+
+def expense_entry_deleted(doc, method=None):
+	"""Journal Entry on_trash: a draft expense that finance deletes takes its planner row along, which would block it."""
+	frappe.db.delete("Commercial Planner Expense", {"journal_entry": doc.name})

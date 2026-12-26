@@ -28,6 +28,8 @@ window.planner_overlay = {
 		}
 	},
 	restore() {
+		// a page that the planner opens in a new tab gets a copy of this tab's storage: that is no reload
+		if (performance.getEntriesByType("navigation")[0]?.type === "navigate") return this.remember(null);
 		const url = sessionStorage.getItem("planner-overlay");
 		if (url && url.startsWith("/") && !document.getElementById("planner-overlay")) this.show(url);
 	},

@@ -87,6 +87,18 @@ class TestPlannerGuards(IntegrationTestCase):
 		frappe.set_user(make_user(f"{frappe.generate_hash(length=6)}@example.com", "Projects Manager"))
 		self.assertRaises(frappe.PermissionError, doc.validate)
 
+	def test_shared_templates_belong_to_managers(self):
+		name = frappe.get_doc({"doctype": "EMC Planner Template", "template_name": frappe.generate_hash(length=8), "parts": "[]"}).insert().name
+		frappe.db.set_value("Project", self.project, "ep_template", name)
+		frappe.set_user(make_user(f"{frappe.generate_hash(length=6)}@example.com", "Projects User", "Technical Planner"))
+		self.assertFalse(parts.new_project_options()["can_delete_templates"])
+		self.assertRaises(frappe.PermissionError, boards.delete_template, name)
+		self.assertRaises(frappe.PermissionError, frappe.get_doc("EMC Planner Template", name).save)
+		self.assertEqual(frappe.db.get_value("Project", self.project, "ep_template"), name)
+		frappe.set_user(make_user(f"{frappe.generate_hash(length=6)}@example.com", "Projects Manager"))
+		boards.delete_template(name)
+		self.assertFalse(frappe.db.exists("EMC Planner Template", name))
+
 	def test_the_debrief_fits_the_project_type(self):
 		names = {row.category: row.name for row in frappe.get_all("EMC Page Template", {"kind": "debrief", "is_active": 1}, ["name", "category"])}
 		if "Conference" not in names:

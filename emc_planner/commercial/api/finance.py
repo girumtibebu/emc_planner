@@ -53,9 +53,9 @@ def register_payment(plan: str, invoice: str, amount, reference=None, posting_da
 
 
 @frappe.whitelist(methods=["POST"])
-def request_payment(plan: str, invoice: str):
+def request_payment(plan: str, invoice: str | None = None, term: str | None = None):
 	require_plan(plan, "write")
-	return billing_terms.request_payment(plan, invoice)
+	return billing_terms.request_payment(plan, invoice, term)
 
 
 @frappe.whitelist(methods=["POST"])

@@ -80,7 +80,7 @@ export const api = {
   approvePayment: (plan, entry) => call(PREFIX + 'finance.approve_payment', { plan, entry }),
   registerPayment: (plan, invoice, amount, reference, postingDate) =>
     call(PREFIX + 'finance.register_payment', { plan, invoice, amount, reference, posting_date: postingDate }),
-  requestPayment: (plan, invoice) => call(PREFIX + 'finance.request_payment', { plan, invoice }),
+  requestPayment: (plan, term) => call(PREFIX + 'finance.request_payment', { plan, term }),
   registerAdvance: (plan, salesOrder, amount, reference, postingDate) =>
     call(PREFIX + 'finance.register_advance', { plan, sales_order: salesOrder, amount, reference, posting_date: postingDate }),
   recordExpense: (version, rowKey, amount, description, postingDate) =>

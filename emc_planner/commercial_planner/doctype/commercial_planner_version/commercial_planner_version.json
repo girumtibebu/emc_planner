@@ -318,7 +318,6 @@
   {
    "role": "Projects Manager",
    "read": 1,
-   "write": 1,
    "report": 1
   },
   {
@@ -350,5 +349,6 @@
  "sort_order": "DESC",
  "states": [],
  "track_changes": 1,
- "title_field": "version_name"
+ "title_field": "version_name",
+ "modified": "2026-12-26 09:00:00.000000"
 }

@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
+from emc_planner.commercial.services import finance
+
 PLAN = "Commercial Planner"
 SETTINGS = "Commercial Planner Settings"
 
@@ -27,6 +29,29 @@ def terms(order_name):
 		order_by="idx",
 	)
 	return [row for row in rows if row.payment_term or row.description]
+
+
+def whole_order(order_name):
+	"""The one unnamed row of an order without terms, or None. It is shown and requested like a term, never invoiced
+	by the daily job."""
+	rows = frappe.get_all(
+		"Payment Schedule",
+		{"parenttype": "Sales Order", "parent": order_name},
+		["name", "payment_term", "description", "due_date", "invoice_portion", "payment_amount"],
+	)
+	if len(rows) != 1 or rows[0].payment_term or rows[0].description:
+		return None
+	return rows[0].update({"description": _("Whole order")})
+
+
+def order_invoices(order_name):
+	"""The live invoices of an order, draft or approved, the oldest first."""
+	return frappe.get_all(
+		"Sales Invoice",
+		{"name": ["in", list({row.parent for row in billed_rows(order_name)})]},
+		["name", "docstatus", "status", "due_date", "grand_total", "outstanding_amount"],
+		order_by="posting_date, name",
+	)
 
 
 def term_key(row):
@@ -215,6 +240,15 @@ def pending_amount(doctype, name):
 	)
 
 
+def refuse_same_payment(plan_name, doctype, name, amount, reference):
+	"""Two part payments can wait together, but not two of one amount and reference: that is the same one again."""
+	finance.refuse_second_draft(
+		plan_name, "Payment Entry", "Payment Entry Reference",
+		"line.reference_doctype = %s and line.reference_name = %s and abs(line.allocated_amount - %s) < 0.005 and doc.reference_no = %s",
+		(doctype, name, amount, reference or name),
+	)
+
+
 def register_payment(plan_name, invoice, amount, reference=None, posting_date=None):
 	"""Draft Payment Entry from the client against one approved invoice. Finance approves it."""
 	plan = frappe.get_doc(PLAN, plan_name)
@@ -222,6 +256,7 @@ def register_payment(plan_name, invoice, amount, reference=None, posting_date=No
 	if frappe.db.get_value("Sales Invoice", invoice, "docstatus") != 1:
 		frappe.throw(_("Approve {0} before receiving payment").format(invoice))
 	amount = flt(amount, 2)
+	refuse_same_payment(plan_name, "Sales Invoice", invoice, amount, reference)
 	due = flt(flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")) - pending_amount("Sales Invoice", invoice), 2)
 	if amount <= 0 or amount > due:
 		frappe.throw(_("Enter an amount from 0.01 up to the {0} still due on {1}").format(due, invoice))
@@ -239,6 +274,7 @@ def register_advance(plan_name, sales_order, amount, reference=None, posting_dat
 	amount = flt(amount, 2)
 	if amount <= 0:
 		frappe.throw(_("Enter the advance amount"))
+	refuse_same_payment(plan_name, "Sales Order", sales_order, amount, reference)
 	entry = get_payment_entry("Sales Order", sales_order, party_amount=amount)
 	return _draft_payment(entry, reference or sales_order, posting_date)
 
@@ -257,19 +293,93 @@ def approve_payment(plan_name, entry_name):
 	return entry_name
 
 
-def request_payment(plan_name, invoice):
-	"""Payment Request (the letter asking the client to pay) for what an approved invoice still owes. Drafted, not sent:
-	Desk prints it or submits it to send it."""
-	from erpnext.accounts.doctype.payment_request.payment_request import make_payment_request
+def request_payment(plan_name, invoice=None, term=None):
+	"""Payment Request (the letter asking the client to pay). Drafted in Desk, and never emailed: people print it.
 
+	The client is asked before the invoice, so a term of the order is requested on the Sales Order. Once its invoice is
+	approved, what that invoice still owes is requested. An order without terms is one row: an approved invoice that
+	still owes comes first, then what is not invoiced. A second click gives the request the term has."""
 	plan = frappe.get_doc(PLAN, plan_name)
+	finance.version_service.lock_plan(plan_name)
+	row = None
+	if term:
+		rows = [*terms(plan.sales_order), whole_order(plan.sales_order)] if plan.sales_order else []
+		row = next((row for row in rows if row and row.name == term), None)
+		if not row:
+			frappe.throw(_("{0} is not a payment term of {1}").format(term, plan.name))
+		if rows[-1]:
+			invoice, row.payment_amount = owed_on_order(plan.sales_order)
+		else:
+			invoice = invoice_of_term(plan.sales_order, row)
+		live = request_of_term(row.name, invoice)
+		if live and live.status != "Paid":
+			return live.name
+		if invoice and frappe.db.get_value("Sales Invoice", invoice, "docstatus") == 0:
+			invoice = None  # not issued yet: the order is what the client knows
+		if live and not invoice:
+			frappe.throw(_("{0} is already paid with {1}").format(row.description or row.payment_term, live.name))
+	if not invoice:
+		return request_on_order(plan, row, row.payment_amount if row else 0)
 	require_invoice(plan, invoice)
 	if frappe.db.get_value("Sales Invoice", invoice, "docstatus") != 1 or flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")) <= 0:
 		frappe.throw(_("{0} has nothing left to request").format(invoice))
-	request = make_payment_request(dt="Sales Invoice", dn=invoice, submit_doc=0, payment_request_type="Inward", return_doc=1)
+	return new_request("Sales Invoice", invoice).name
+
+
+def owed_on_order(order_name):
+	"""(the first approved invoice that still owes, what the order has not invoiced yet)"""
+	issued = [doc for doc in order_invoices(order_name) if doc.docstatus == 1]
+	owing = next((doc.name for doc in issued if flt(doc.outstanding_amount) > 0), None)
+	return owing, flt(frappe.db.get_value("Sales Order", order_name, "grand_total")) - sum(flt(doc.grand_total) for doc in issued)
+
+
+def request_on_order(plan, term, amount):
+	order = plan.sales_order
+	if not order or frappe.db.get_value("Sales Order", order, "docstatus") != 1:
+		frappe.throw(_("Submit the Sales Order before requesting payment"))
+	if flt(amount, 2) <= 0:
+		frappe.throw(_("{0} has nothing left to request").format(order))
+	draft = frappe.db.get_value("Payment Request", {"reference_doctype": "Sales Order", "reference_name": order, "docstatus": 0})
+	if draft and term:  # ERPNext would add this term to the draft of another one
+		frappe.throw(_("Payment Request {0} is still a draft for this order. Submit or delete it first").format(draft))
+	return new_request("Sales Order", order, amount, term).name
+
+
+def new_request(doctype, name, amount=None, term=None):
+	"""ERPNext's own request. Its term picker refuses an order that has any payment, so the term is put on here."""
+	from erpnext.accounts.doctype.payment_request.payment_request import make_payment_request
+
+	request = make_payment_request(
+		dt=doctype, dn=name, submit_doc=0, payment_request_type="Inward", return_doc=1,
+		recipient_id=frappe.db.get_value(doctype, name, "contact_email"),  # without it ERPNext takes the document's owner
+	)
+	if amount:  # never over what the order still owes
+		request.grand_total = min(flt(amount), flt(request.grand_total))
+	if term:
+		request.set("payment_reference", [{
+			"payment_schedule": term.name, "payment_term": term.payment_term, "description": term.description,
+			"due_date": term.due_date, "amount": request.grand_total, "currency": request.currency,
+		}])
+	request.mute_email = 1  # ERPNext emails the client on submit, and hides this field in Desk
+	request.transaction_date = request.transaction_date or nowdate()  # ERPNext leaves it empty
 	if request.is_new():  # ERPNext saves the draft itself only when Accounts Settings says so
 		request.insert()
-	return request.name
+	else:
+		request.save()
+	return request
+
+
+def request_of_term(term, invoice=None):
+	"""The newest live Payment Request of a term: on the order for this term, or on the term's invoice."""
+	found = frappe.db.sql(
+		"""select pr.name, pr.docstatus, pr.status from `tabPayment Request` pr
+		left join `tabPayment Reference` line on line.parent = pr.name and line.parenttype = 'Payment Request'
+		where pr.docstatus < 2 and (line.payment_schedule = %s or (pr.reference_doctype = 'Sales Invoice' and pr.reference_name = %s))
+		order by pr.creation desc limit 1""",
+		(term, invoice or ""),
+		as_dict=True,
+	)
+	return found[0] if found else None
 
 
 def _draft_payment(entry, reference, posting_date):
@@ -286,16 +396,45 @@ def status(plan):
 	today = getdate(nowdate())
 	order_total = flt(frappe.db.get_value("Sales Order", plan.sales_order, "grand_total")) if plan.sales_order else 0
 	rows = [term_status(plan.sales_order, term, today) for term in terms(plan.sales_order)] if plan.sales_order else []
+	whole = whole_order(plan.sales_order) if plan.sales_order and not rows else None
 	advances = advances_of(plan)
+	shown = rows
+	if whole:
+		whole = whole_status(plan.sales_order, whole, today)
+		shown = [whole]
 	return {
 		"terms": rows,
+		"whole_order": whole,
 		"advances": advances,
 		"awaiting_approval": awaiting_approval(plan),
 		"contract": order_total,
-		"invoiced": sum(row["amount"] for row in rows if row["sales_invoice"]),
-		"collected": sum(row["paid"] for row in rows) + sum(flt(a.unallocated) for a in advances if a.docstatus == 1),
-		"to_collect": sum(row["outstanding"] for row in rows),
-		"overdue": sum(row["outstanding"] for row in rows if row["overdue"]),
+		"invoiced": sum(row["amount"] for row in shown if row["sales_invoice"]),
+		"collected": sum(row["paid"] for row in shown) + sum(flt(a.unallocated) for a in advances if a.docstatus == 1),
+		"to_collect": sum(row["outstanding"] for row in shown),
+		"overdue": sum(row["outstanding"] for row in shown if row["overdue"]),
+	}
+
+
+def whole_status(order_name, row, today):
+	"""An order without terms as one row, over all its invoices: people make those by hand, so there may be several."""
+	invoices = order_invoices(order_name)
+	approved = [doc for doc in invoices if doc.docstatus == 1]
+	owing = [doc for doc in approved if flt(doc.outstanding_amount) > 0]
+	shown = (owing or approved[-1:] or invoices or [None])[0]
+	paid = sum(flt(doc.grand_total) - flt(doc.outstanding_amount) for doc in approved)
+	return {
+		"name": row.name,
+		"description": row.description,
+		"percent": 100,
+		"due_date": row.due_date,
+		"sales_invoice": shown.name if shown else None,
+		"invoice_status": ("Draft" if shown.docstatus == 0 else shown.status) if shown else None,
+		"amount": flt(row.payment_amount),
+		"paid": paid,
+		"outstanding": max(flt(flt(row.payment_amount) - paid, 2), 0),
+		"overdue": any(getdate(doc.due_date) < today for doc in owing),
+		"payments": payments_against("Sales Invoice", shown.name) if shown else [],
+		"request": request_of_term(row.name, shown.name if shown else None),
 	}
 
 
@@ -317,6 +456,7 @@ def term_status(order_name, term, today):
 		"outstanding": outstanding,
 		"overdue": bool(approved and outstanding > 0 and getdate(term.due_date) < today),
 		"payments": payments_against("Sales Invoice", invoice_name) if invoice_name else [],
+		"request": request_of_term(term.name, invoice_name),
 	}
 
 

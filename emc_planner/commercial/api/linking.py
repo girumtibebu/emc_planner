@@ -2,7 +2,9 @@
 
 A project with no plan picks the quotation or sales order its plan comes from, or starts an empty plan. A plan
 changes or unlinks its Deal, Quotation, Sales Order or Project:
-- Deal and Project only say whose job it is: they change any time.
+- The Deal only says whose job it is: it changes any time.
+- A Quotation or Project is replaced, never removed. Both are locked once the Sales Order is submitted; only
+  Commercial Management can still correct the Project.
 - A different Quotation starts a new version from it (the latest version carried over, as for a revision); earlier
   versions stay. A plan with no quotation gets a first version from it.
 - The Sales Order changes only while it is a draft: a submitted order has made the budget.
@@ -98,6 +100,7 @@ def change_link(plan: str, doctype: str, name=None):
 	old, name = doc.get(field) or None, (name or "").strip() or None
 	if old == name:
 		return details(plan)
+	links.check_link_change(doc, doctype, field, name)
 	if name:
 		check_document(doctype, name)
 		other = links.find_plan(doctype, name) if doctype in ("Quotation", "Sales Order") else plan_with(field, name)
@@ -121,9 +124,6 @@ def change_quotation(plan, old, new):
 	if old:
 		frappe.db.set_value("Quotation", old, "cp_plan", None, update_modified=False)
 	retitle(plan, old, new)
-	if not new:
-		frappe.db.set_value(PLAN, plan, "quotation", None, update_modified=False)
-		return
 	if old:  # as a revision: a new version from the latest one, bound to the new quotation
 		version_service.follow_amendment(new, old_name=old)
 		return
@@ -140,16 +140,12 @@ def change_quotation(plan, old, new):
 def retitle(plan, old, new):
 	"""A title made from the old quotation ("Customer - SAL-QTN-…") follows the new one; a typed title stays."""
 	title = frappe.db.get_value(PLAN, plan, "title") or ""
-	if new and old and title.endswith(f" - {old}"):
+	if old and title.endswith(f" - {old}"):
 		customer = frappe.db.get_value("Quotation", new, "customer_name") or title[: -len(old) - 3]
 		frappe.db.set_value(PLAN, plan, "title", f"{customer} - {new}", update_modified=False)
 
 
 def change_sales_order(plan, old, new):
-	if old and frappe.db.get_value("Sales Order", old, "docstatus") == 1:
-		frappe.throw(
-			_("Sales Order {0} is submitted: the budget was made from it, so it stays linked. Amend it in the desk instead.").format(frappe.bold(old))
-		)
 	frappe.db.set_value(PLAN, plan, "sales_order", None, update_modified=False)
 	if not new:
 		return
@@ -176,9 +172,7 @@ def plan_links(doc):
 	out = []
 	for doctype, field in FIELDS.items():
 		name = doc.get(field)
-		locked = None
-		if doctype == "Sales Order" and name and frappe.db.get_value("Sales Order", name, "docstatus") == 1:
-			locked = _("Submitted: the budget was made from it.")
 		status = frappe.db.get_value(doctype, name, "status") if name and frappe.get_meta(doctype).has_field("status") else None
-		out.append({"doctype": doctype, "name": name, "status": status, "locked": locked})
+		out.append({"doctype": doctype, "name": name, "status": status, "locked": links.link_lock(doc, doctype) if name else None,
+			"can_unlink": bool(name) and doctype not in links.REPLACE_ONLY})
 	return out

@@ -50,23 +50,22 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!data?.terms.terms.length">
+          <tr v-if="!terms.length">
             <td colspan="6" class="px-3 py-3 text-ink-gray-6"><span class="cp-sticky-note">No payment terms yet</span></td>
           </tr>
-          <tr v-for="term in data?.terms.terms || []" :key="term.name" class="border-b border-outline-gray-1 last:border-0">
+          <tr v-for="term in terms" :key="term.name" class="border-b border-outline-gray-1 last:border-0">
             <td class="px-3 py-2">
               {{ term.description }}
               <a v-if="term.sales_invoice" class="ml-1 text-xs text-ink-gray-6 underline" :href="deskPath('Sales Invoice', term.sales_invoice)" target="_blank">{{ term.sales_invoice }}</a>
+              <a v-if="term.request" class="ml-1 text-xs text-ink-gray-6 underline" :href="deskPath('Payment Request', term.request.name)" target="_blank">{{ term.request.name }} · {{ term.request.status }}</a>
             </td>
             <td class="px-3 py-2" :class="term.overdue ? '!text-ink-red-6' : ''">{{ term.due_date }}</td>
             <td class="px-3 py-2 text-right">{{ fmt.money(term.amount) }}</td>
             <td class="px-3 py-2"><span class="cp-chip" :class="statusTone(term)">{{ statusOf(term) }}</span></td>
             <td class="px-3 py-2 text-right">{{ fmt.money(term.outstanding) }}</td>
             <td class="whitespace-nowrap px-3 py-2 text-right">
-              <template v-if="term.sales_invoice && term.invoice_status !== 'Draft' && term.outstanding > 0">
-                <Button size="sm" variant="solid" class="mr-1" :disabled="busy" @click="receive(term)">Receive</Button>
-                <Button size="sm" :disabled="busy" title="Payment request letter" @click="requestPayment(term)">Letter</Button>
-              </template>
+              <Button v-if="canRequest(term)" size="sm" :disabled="busy" @click="requestPayment(term)">Request payment</Button>
+              <Button v-if="invoiced(term) && term.outstanding > 0" size="sm" variant="solid" class="ml-1" :disabled="busy" @click="receive(term)">Receive</Button>
             </td>
           </tr>
         </tbody>
@@ -217,9 +216,19 @@ const payment = ref(null)
 const salesOrder = computed(() => data.value?.billing.orders.find((order) => open(order)) || null)
 const firstOrder = computed(() => data.value?.billing.orders[0] || null)
 
+const ordered = computed(() => firstOrder.value?.docstatus === 1)
+/** An order without terms shows as one row for the whole order. */
+const terms = computed(() => {
+  const { terms = [], whole_order: whole } = data.value?.terms || {}
+  return whole ? [{ ...whole, whole: true }] : terms
+})
+const invoiced = (term) => term.sales_invoice && term.invoice_status !== 'Draft'
+/** Asked for once, before or after its invoice. An invoice that still owes after a paid request is asked for again. */
+const canRequest = (term) => ordered.value && term.outstanding > 0 && (!term.request || (term.request.status === 'Paid' && invoiced(term)))
+
 /** One word per term, from what ERPNext holds for its invoice. */
 function statusOf(term) {
-  if (!term.sales_invoice) return 'Scheduled'
+  if (!term.sales_invoice) return term.whole ? 'Not invoiced' : 'Scheduled'
   if (term.invoice_status === 'Draft') return 'Awaiting approval'
   if (term.outstanding <= 0) return 'Paid'
   if (term.overdue) return 'Overdue'
@@ -249,15 +258,15 @@ async function approve(doc) {
 }
 
 function receive(term) {
-  payment.value = { kind: 'invoice', target: term.sales_invoice, outstanding: term.outstanding }
+  payment.value = { kind: 'invoice', target: term.sales_invoice, outstanding: data.value.billing.invoices.find((inv) => inv.name === term.sales_invoice)?.outstanding_amount ?? term.outstanding }
   paymentOpen.value = true
 }
 
-/** Drafts the Payment Request letter for what the invoice still owes, then opens it in Desk to print or send. */
+/** Drafts the Payment Request of a term, or of the whole order, and opens it in Desk to print or send. */
 async function requestPayment(term) {
   busy.value = true
   try {
-    const name = await api.requestPayment(planName, term.sales_invoice)
+    const name = await api.requestPayment(planName, term.name)
     toast.success(`Payment Request ${name} drafted`)
     window.open(deskPath('Payment Request', name), '_blank')
     await refresh()

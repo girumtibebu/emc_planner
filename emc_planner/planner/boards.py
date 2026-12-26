@@ -99,6 +99,7 @@ def save_as_template(project: str, title=None, description=None, replace=None, t
 @frappe.whitelist(methods=["POST"])
 def delete_template(template):
 	"""Projects made from the template keep everything they got from it."""
+	frappe.has_permission("EMC Planner Template", "delete", doc=template, throw=True)
 	# Unlink first: a project's link to a deleted template would block the delete.
 	frappe.db.sql("update `tabProject` set ep_template = NULL where ep_template = %s", template)
 	frappe.delete_doc("EMC Planner Template", template)
