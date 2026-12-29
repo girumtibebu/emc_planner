@@ -344,5 +344,15 @@ def ensure_custom_fields():
 		# the same field Frappe CRM adds when its ERPNext integration is switched on; quotations find their job by it
 		fields["Quotation"] = [{"fieldname": "crm_deal", "label": "Frappe CRM Deal", "fieldtype": "Data", "read_only": 1, "insert_after": "party_name"}]
 	# the deal's job, on the Deal itself, so the CRM deal page links to its Project
-	fields[DEAL] = [{"fieldname": "bid_project", "label": "Job Project", "fieldtype": "Link", "options": "Project", "read_only": 1, "insert_after": "organization"}]
+	fields[DEAL] = [{"fieldname": "bid_project", "label": "Job Project", "fieldtype": "Data", "read_only": 1, "insert_after": "organization"}]
+	make_plain(DEAL, "bid_project")
 	create_custom_fields(fields, update=True)
+
+
+def make_plain(doctype, fieldname):
+	"""A document that is pointed at must not point back with a Link: neither could be deleted first, and Desk's Delete
+	All would take both. Link and Data have the same column, but Custom Field refuses the change."""
+	field = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname, "fieldtype": "Link"}, "name")
+	if field:
+		frappe.db.set_value("Custom Field", field, {"fieldtype": "Data", "options": None})
+		frappe.clear_cache(doctype=doctype)

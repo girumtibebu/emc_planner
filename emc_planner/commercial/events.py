@@ -137,6 +137,20 @@ def project_created(doc, method=None):
 	guarded(lambda: push_agreed_budget(version_service.get_plan_for("Project", doc.name)))
 
 
+def project_deleted(doc, method=None):
+	"""Project after_delete: its CRM Deal no longer has a job."""
+	if doc.get("crm_deal"):
+		frappe.db.set_value("CRM Deal", {"bid_project": doc.name}, "bid_project", None, update_modified=False)
+
+
+def line_document_deleted(doc, method=None):
+	"""after_delete: a deleted draft or cancelled document frees the cost lines it was made for, also in a locked version."""
+	from emc_planner.commercial.services import links
+
+	field = links.LINE_FIELDS[doc.doctype]
+	frappe.db.set_value("Commercial Planner Item", {field: doc.name}, field, None, update_modified=False)
+
+
 def quotation_created(doc, method=None):
 	from emc_planner.commercial.services import job
 
@@ -158,5 +172,6 @@ def deal_changed(doc, method=None):
 
 
 def expense_entry_deleted(doc, method=None):
-	"""Journal Entry on_trash: a draft expense that finance deletes takes its planner row along, which would block it."""
+	"""Journal Entry after_delete: an expense that finance deletes takes its planner row along."""
 	frappe.db.delete("Commercial Planner Expense", {"journal_entry": doc.name})
+	line_document_deleted(doc)

@@ -1,9 +1,9 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import flt, get_link_to_form
 
-from emc_planner.commercial.services import selling, tree
+from emc_planner.commercial.services import links, selling, tree
 from emc_planner.commercial.services import version as version_service
 
 FROZEN = ("Frozen", "Approved")
@@ -34,8 +34,16 @@ class CommercialPlannerVersion(Document):
 		version_service.refresh_pointers(self.planning)
 
 	def on_trash(self):
-		if self.status in FROZEN:
-			frappe.throw(_("A frozen or approved version cannot be deleted"))
+		if self.flags.with_plan:
+			return
+		block = links.delete_block(self)
+		if block:
+			documents = [f"{_(ref['doctype'])} {get_link_to_form(ref['doctype'], ref['name'])} ({_(ref['status'])})" for ref in block["references"]]
+			frappe.throw("<br>".join([block["reason"], *documents]), title=_("This version cannot be deleted"))
+		# the versions made from this one now follow the one it was made from
+		frappe.db.set_value(
+			"Commercial Planner Version", {"created_from_version": self.name}, "created_from_version", self.created_from_version, update_modified=False
+		)
 
 	def after_delete(self):
 		version_service.refresh_pointers(self.planning)

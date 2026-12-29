@@ -66,6 +66,7 @@ doc_events = {
     "Project": {
         "validate": ["emc_planner.planner.work_items.validate_project", "emc_planner.commercial.services.closing.keep_stage"],
         "after_insert": "emc_planner.commercial.events.project_created",
+        "after_delete": "emc_planner.commercial.events.project_deleted",
         "on_update": [
             "emc_planner.planner.notify.on_project_update",
             "emc_planner.commercial.services.job.project_changed",
@@ -90,6 +91,7 @@ doc_events = {
         "after_insert": "emc_planner.commercial.events.sales_order_created",
         "on_update": "emc_planner.commercial.events.document_changed",
         "on_submit": "emc_planner.commercial.events.sales_order_submitted",
+        "after_delete": "emc_planner.commercial.events.line_document_deleted",
     },
     # one job from the CRM Deal to closing: see services/job.py
     "CRM Deal": {"on_update": "emc_planner.commercial.events.deal_changed"},
@@ -98,12 +100,14 @@ doc_events = {
     "Supplier Quotation": {
         "validate": "emc_planner.commercial.events.supplier_quotation_validate",
         "before_update_after_submit": "emc_planner.commercial.events.supplier_quotation_validate",
+        "after_delete": "emc_planner.commercial.events.line_document_deleted",
     },
+    "Request for Quotation": {"after_delete": "emc_planner.commercial.events.line_document_deleted"},
     "Sales Invoice": {"validate": "emc_planner.commercial.services.billing_terms.refuse_double_billing"},
     # actual / committed cost of plans follows these documents
-    "Purchase Order": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
+    "Purchase Order": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed", "after_delete": "emc_planner.commercial.events.line_document_deleted"},
     "Purchase Invoice": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
-    "Journal Entry": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed", "on_trash": "emc_planner.commercial.events.expense_entry_deleted"},
+    "Journal Entry": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed", "after_delete": "emc_planner.commercial.events.expense_entry_deleted"},
     "Timesheet": {"on_submit": "emc_planner.commercial.events.cost_document_changed", "on_cancel": "emc_planner.commercial.events.cost_document_changed"},
 }
 
@@ -132,6 +136,10 @@ permission_query_conditions = {
     "Commercial Planner Expense": "emc_planner.commercial.services.permissions.plan_child_conditions",
     "Commercial Vendor Quote": "emc_planner.commercial.services.permissions.plan_child_conditions",
 }
+
+# These belong to a plan: it checks them before it goes and takes them along. They never hold another document, and
+# Desk's Delete All does not list them, so it cannot delete a version or a cost on its own.
+ignore_links_on_delete = ["Commercial Planner Version", "Commercial Planner Actual", "Commercial Vendor Quote", "Commercial Planner Expense"]
 
 # Actual cost providers: dotted paths to callables (plan) -> iterable of ledger dicts.
 commercial_planner_actual_providers = []

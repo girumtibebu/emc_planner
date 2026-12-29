@@ -47,9 +47,19 @@ class CommercialPlanner(Document):
 			job.give_plan_to(self, self.plan_owner)
 
 	def on_trash(self):
-		if frappe.db.exists("Commercial Planner Version", {"planning": self.name, "status": ["in", ["Frozen", "Approved"]]}):
-			frappe.throw(_("A plan with frozen versions cannot be deleted; set its status to Cancelled instead"))
+		"""Only checks: the plan's own rows go in after_delete, so a refused delete changes nothing."""
+		locked = frappe.db.exists("Commercial Planner Version", {"planning": self.name, "status": ["in", ["Frozen", "Approved"]]})
+		if locked and self.status != "Cancelled":
+			frappe.throw(_("Plan {0} has locked versions. Set its status to Cancelled first, then delete it").format(self.name))
+		in_use = links.live_documents(self)
+		if in_use:
+			frappe.throw(_("Plan {0} is in use. Cancel or delete these first: {1}").format(self.name, ", ".join(in_use)))
+		if frappe.db.exists("Commercial Planner Actual", {"planning": self.name}):
+			frappe.throw(_("Plan {0} has actual costs and cannot be deleted").format(self.name))
+
+	def after_delete(self):
 		for version in frappe.get_all("Commercial Planner Version", {"planning": self.name}, pluck="name"):
-			frappe.delete_doc("Commercial Planner Version", version, force=True)
-		for doctype in ("Commercial Planner Actual", "Commercial Vendor Quote"):
+			frappe.delete_doc("Commercial Planner Version", version, force=True, ignore_permissions=True, flags={"with_plan": True})
+		for doctype in ("Commercial Vendor Quote", "Commercial Planner Expense"):
 			frappe.db.delete(doctype, {"planning": self.name})
+		frappe.db.set_value("Quotation", {"cp_plan": self.name}, "cp_plan", None, update_modified=False)

@@ -99,6 +99,20 @@ class TestSourcing(IntegrationTestCase):
 		self.assertNotEqual(created[0]["purchase_order"], old)
 		self.assertEqual({row.purchase_order for row in cost_lines(version)}, {created[0]["purchase_order"]})
 
+	def test_deleting_a_draft_po_or_request_frees_its_lines(self):
+		_plan, _order, version = self.won_with_suppliers((self.supplier, self.supplier))
+		old = cost_lines(version)[0].purchase_order
+		frappe.delete_doc("Purchase Order", old)  # the lines of a locked version pointed at it
+		self.assertEqual({row.purchase_order for row in cost_lines(version)}, {None})
+		self.assertEqual(len(sourcing.create_purchase_orders(version)), 1)
+		_plan, version = self.planned()
+		rfq = frappe.get_doc("Request for Quotation", sourcing.send_rfq(version, [cost_lines(version)[0].row_key], [self.supplier]))
+		self.assertRaises(frappe.ValidationError, frappe.delete_doc, "Request for Quotation", rfq.name)  # submitted
+		rfq.reload()
+		rfq.cancel()
+		frappe.delete_doc("Request for Quotation", rfq.name)
+		self.assertFalse(cost_lines(version)[0].rfq)
+
 	def test_a_live_po_is_not_ordered_twice(self):
 		_plan, _order, version = self.won_with_suppliers((self.supplier, self.supplier))
 		self.assertRaises(frappe.ValidationError, sourcing.create_purchase_orders, version)  # nothing waiting: the draft PO holds both lines

@@ -112,14 +112,17 @@ def after_migrate():
 def ensure_quotation_fields():
 	"""Hidden links on Quotation: its Commercial Planner plan, and the cost template of a quotation made from a
 	Document Template. Sites that never ran the old patch get them here."""
+	from emc_planner.commercial.services import job
+
 	fields = [
 		# copied freely: a new Quotation started from the planner carries it in; one copied from another quotation
 		# loses it in validate (quote_templates.clear_foreign_plan)
-		{"fieldname": "cp_plan", "label": "Commercial Planner", "fieldtype": "Link", "options": "Commercial Planner",
+		{"fieldname": "cp_plan", "label": "Commercial Planner", "fieldtype": "Data",
 		 "hidden": 1, "read_only": 1, "no_copy": 0, "print_hide": 1},
 		{"fieldname": "cp_cost_template", "label": "Commercial Cost Template", "fieldtype": "Link",
 		 "options": "Commercial Cost Template", "hidden": 1, "print_hide": 1},
 	]
+	job.make_plain("Quotation", "cp_plan")
 	for field in fields:
 		name = f"Quotation-{field['fieldname']}"
 		if not frappe.db.exists("Custom Field", name):

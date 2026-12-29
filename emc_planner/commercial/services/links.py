@@ -79,6 +79,59 @@ def references(doc):
 	return seen
 
 
+def live_documents(plan):
+	"""The documents that still depend on this plan, as readable names: the submitted ones, and draft expenses."""
+	found = {(doctype, plan.get(field)) for doctype, field in PLAN_FIELD.items() if doctype != "Project" and plan.get(field)}
+	found |= line_documents(frappe.get_all(VERSION, {"planning": plan.name}, pluck="name"))
+	expenses = frappe.get_all("Commercial Planner Expense", {"planning": plan.name, "journal_entry": ["is", "set"]}, pluck="journal_entry")
+	live = [ref for ref in describe(found) if ref["status"] == "Submitted"]
+	live += [ref for ref in describe({("Journal Entry", name) for name in expenses}) if ref["status"] != "Cancelled"]
+	return [f"{_(ref['doctype'])} {ref['name']}" for ref in live]
+
+
+def line_documents(versions):
+	"""{(doctype, name)} of the documents the lines of these versions point at."""
+	found = set()
+	fields = {*LINE_FIELDS.items(), ("Sales Order", "added_to_order")}
+	for doctype, field in fields if versions else ():
+		rows = frappe.get_all("Commercial Planner Item", {"parent": ["in", versions], field: ["is", "set"]}, pluck=field, distinct=True)
+		found.update((doctype, name) for name in rows)
+	return found
+
+
+def describe(documents):
+	"""The documents that exist, each with its state."""
+	result = []
+	for doctype, name in sorted(documents):
+		docstatus = frappe.db.get_value(doctype, name, "docstatus")
+		if docstatus is not None:
+			result.append({"doctype": doctype, "name": name, "status": ("Draft", "Submitted", "Cancelled")[docstatus]})
+	return result
+
+
+def delete_block(version):
+	"""Why this version cannot be deleted on its own and the documents behind that, or None when it can."""
+	label = f"V{version.version_no} {version.version_name}"
+	source = {(version.source_doctype, version.source_name)} if version.source_name else set()
+	others = frappe.db.get_values(
+		VERSION, {"planning": version.planning, "name": ["!=", version.name]}, ["name", "source_name"], as_dict=True, for_update=True
+	)
+	used = line_documents([version.name])
+	if version.status != permissions.EDITABLE_STATUS:
+		reason = _("{0} is locked: {1}. Locked versions stay as the record of what was reviewed, offered or agreed.")
+		return {"reason": reason.format(label, version.lock_reason or _(version.status)), "references": describe(source | used)}
+	if version.reference_role:
+		return {"reason": _("{0} is the {1} version of the plan.").format(label, _(version.reference_role)), "references": describe(source)}
+	deleted_source = others and source and not describe(source)
+	if not deleted_source and not any((other.source_name or None) == (version.source_name or None) for other in others):
+		reason = _("{0} is the only version of its document.") if source else _("{0} is the only version of its kind in the plan.")
+		return {"reason": reason.format(label), "references": describe(source)}
+	only_here = [ref for ref in describe(used - line_documents([other.name for other in others])) if ref["status"] == "Submitted"]
+	if only_here:
+		return {"reason": _("{0} is the only version linked to these submitted documents.").format(label), "references": only_here}
+	return None
+
+
 def link_lock(plan, doctype):
 	"""Why this link of the plan cannot change now, or None. Once the Sales Order is submitted the budget is made:
 	costs, orders and invoices are found through the project, so another one would show another job's money."""

@@ -152,23 +152,20 @@
   },
   {
    "fieldname": "baseline_version",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "label": "Baseline Version",
-   "options": "Commercial Planner Version",
    "read_only": 1
   },
   {
    "fieldname": "budget_version",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "label": "Budget Version",
-   "options": "Commercial Planner Version",
    "read_only": 1
   },
   {
    "fieldname": "forecast_version",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "label": "Forecast Version",
-   "options": "Commercial Planner Version",
    "read_only": 1
   },
   {
@@ -291,5 +288,5 @@
  "track_changes": 1,
  "track_views": 1,
  "search_fields": "title,customer,quotation",
- "modified": "2026-12-26 09:00:00.000000"
+ "modified": "2026-12-29 18:00:00.000000"
 }

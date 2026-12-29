@@ -4,7 +4,9 @@ from frappe.utils import flt
 
 from emc_planner.commercial.api import planning as planning_api
 from emc_planner.commercial.api import version as version_api
+from emc_planner.commercial.services import lifecycle
 from emc_planner.commercial.tests.test_planning import make_quotation
+from emc_planner.planner.test_job_access import make_user
 
 VERSION = "Commercial Planner Version"
 
@@ -47,6 +49,40 @@ class TestVersions(IntegrationTestCase):
 		self.assertEqual([c["short"] for c in payload["columns"]], ["V1", "V2"])
 		moved = next(r for r in payload["rows"] if r["row_key"] == line.row_key)
 		self.assertEqual((moved["values"][self.v1.name]["unit_cost"], moved["values"][v2.name]["unit_cost"]), (777, 900))
+
+	def test_a_planner_deletes_drafts_but_not_the_last_one(self):
+		v2 = self.make(version_name="Option A")
+		v3 = self.make(version_name="Option B", from_version=v2.name)
+		frappe.set_user(make_user("_version_planner@example.com", "Commercial Planner"))
+		version_api.delete(v2.name)  # another version was made from it
+		self.assertEqual(frappe.db.get_value(VERSION, v3.name, "created_from_version"), self.v1.name)
+		version_api.delete(self.v1.name)
+		self.assertFalse(frappe.db.exists(VERSION, self.v1.name))
+		block = version_api.delete_block(v3.name)
+		self.assertIn("only version", block["reason"])
+		self.assertEqual([ref["name"] for ref in block["references"]], [self.quotation.name])
+		self.assertRaises(frappe.ValidationError, version_api.delete, v3.name)
+		self.assertTrue(frappe.db.exists(VERSION, v3.name))
+
+	def test_a_locked_version_says_why_it_stays(self):
+		self.make(version_name="Next")
+		self.assertIsNone(version_api.delete_block(self.v1.name))
+		lifecycle.lock(self.v1, "Round", "Round 1 · sent to client")
+		block = version_api.delete_block(self.v1.name)
+		self.assertIn("Round 1 · sent to client", block["reason"])
+		self.assertEqual(block["references"], [{"doctype": "Quotation", "name": self.quotation.name, "status": "Draft"}])
+		with self.assertRaisesRegex(frappe.ValidationError, self.quotation.name):  # the same note in Desk
+			frappe.delete_doc(VERSION, self.v1.name)
+
+	def test_a_draft_with_the_only_link_to_a_submitted_document_stays(self):
+		v2 = self.make(version_name="Sourced")
+		rfq = frappe.get_doc({"doctype": "Request for Quotation", "name": frappe.generate_hash(length=10), "docstatus": 1})
+		rfq.db_insert()
+		frappe.db.set_value("Commercial Planner Item", v2.items[1].name, "rfq", rfq.name)
+		block = version_api.delete_block(v2.name)
+		self.assertEqual([ref["name"] for ref in block["references"]], [rfq.name])
+		self.make(version_name="Copy", from_version=v2.name)  # the copy holds the link too
+		self.assertIsNone(version_api.delete_block(v2.name))
 
 	def test_a_reason_is_required_for_new_versions(self):
 		with self.assertRaises(frappe.ValidationError):

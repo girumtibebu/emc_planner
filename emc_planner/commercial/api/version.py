@@ -92,27 +92,21 @@ def bill_to_client(version: str, rows, versions=None):
 	return {"sales_order": order, "workspace": refreshed(doc.planning, versions)}
 
 
-def check_deletable(version):
-	"""Core versions stay: the first version of each source (Quotation, Sales Order, Project) and any
-	Baseline, Budget or Forecast version. Custom versions can be deleted."""
-	from emc_planner.commercial.services import permissions
+@frappe.whitelist()
+def delete_block(version: str):
+	"""Why a version cannot be deleted, with the documents behind it. None: it can."""
+	from emc_planner.commercial.services import links
 
-	doc = frappe.get_doc(VERSION, version)
-	permissions.require_edit(doc)
-	plan = frappe.get_doc("Commercial Planner", doc.planning)
-	if version in [plan.get(field) for field in version_service.ROLE_FIELD.values()]:
-		frappe.throw(frappe._("{0} is the plan's Baseline, Budget or Forecast version and cannot be deleted").format(version))
-	first_of_source = {}
-	for ver in frappe.get_all(VERSION, filters={"planning": doc.planning}, fields=["name", "source_doctype"], order_by="version_no asc"):
-		first_of_source.setdefault(ver.source_doctype, ver.name)
-	if first_of_source.get(doc.source_doctype) == version:
-		frappe.throw(frappe._("{0} is a core version ({1}) and cannot be deleted").format(version, doc.source_doctype or "plan"))
-	return doc
+	return links.delete_block(_revision(version))
 
 
 @frappe.whitelist(methods=["POST"])
 def delete(version: str, versions=None):
-	"""Delete a custom version. Core and role versions are refused."""
-	planning = check_deletable(version).planning
-	frappe.delete_doc(VERSION, version)
-	return refreshed(planning, versions)
+	"""Delete a draft version. The version itself refuses when it must stay (see links.delete_block)."""
+	from emc_planner.commercial.services import permissions
+
+	doc = _revision(version)
+	permissions.require_edit(doc)
+	# whoever may edit a draft may delete it: the role itself has no delete right, which would open Desk's bulk delete
+	frappe.delete_doc(VERSION, version, ignore_permissions=True)
+	return refreshed(doc.planning, versions)

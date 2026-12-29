@@ -115,15 +115,31 @@
         </tbody>
       </table>
     </div>
+
+    <Dialog v-model="blockOpen" :options="{ title: 'This version cannot be deleted' }">
+      <template #body-content>
+        <div class="grid gap-3 text-sm">
+          <p class="text-ink-gray-8">{{ block.reason }}</p>
+          <ul v-if="block.references.length" class="grid gap-1.5">
+            <li v-for="ref in block.references" :key="ref.name" class="flex items-center justify-between gap-3">
+              <a class="truncate text-ink-gray-8 hover:underline" :href="deskPath(ref.doctype, ref.name)" target="_blank" @click.prevent="openPanel(ref.doctype, ref.name)">
+                {{ ref.doctype }} {{ ref.name }}
+              </a>
+              <span class="cp-chip shrink-0 bg-surface-gray-2 text-ink-gray-7">{{ ref.status }}</span>
+            </li>
+          </ul>
+        </div>
+      </template>
+    </Dialog>
   </PageFrame>
 </template>
 
 <script setup>
 import PageFrame from '../components/PageFrame.vue'
 import Icon from '../components/Icon.vue'
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Dropdown, toast } from 'frappe-ui'
+import { Button, Dialog, Dropdown, toast } from 'frappe-ui'
 import { api } from '../api'
 import { readError } from '../useWorkspace'
 import { fullDate, timeAgo } from '../format'
@@ -171,9 +187,18 @@ async function open(name) {
   router.push({ name: 'plan', params: { plan: planName } })
 }
 
+const block = ref({ reason: '', references: [] })
+const blockOpen = ref(false)
+
 async function remove(ver) {
-  if (!window.confirm(`Delete V${ver.version_no} ${ver.version_name}? This cannot be undone.`)) return
   try {
+    const reason = await api.deleteBlock(ver.name)
+    if (reason) {
+      block.value = reason
+      blockOpen.value = true
+      return
+    }
+    if (!window.confirm(`Delete V${ver.version_no} ${ver.version_name}? This cannot be undone.`)) return
     await api.deleteVersion(ver.name, ws.value.versions.map((v) => v.name))
     await load()
     toast.success(`Deleted V${ver.version_no}`)
@@ -186,7 +211,7 @@ function menu(ver) {
   return [
     { label: ver.can_edit ? 'Open and edit' : 'Open', onClick: () => open(ver.name) },
     { label: `New version from V${ver.version_no}…`, onClick: () => openCreate(ver.name) },
-    ...(ver.can_edit ? [{ label: 'Delete', theme: 'red', onClick: () => remove(ver) }] : []),
+    ...(ws.value.plan.can_write ? [{ label: 'Delete', theme: 'red', onClick: () => remove(ver) }] : []),
   ]
 }
 </script>

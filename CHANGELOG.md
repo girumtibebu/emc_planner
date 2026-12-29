@@ -2,6 +2,23 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.4.1
+
+A job made by mistake can be deleted the usual Frappe way: cancel, then delete. Every site needs a `bench migrate`, because two custom fields change.
+
+### Changed
+
+- A plan with locked versions can be deleted after its status is set to Cancelled. Its versions go with it. A plan with a submitted document, an open expense or actual costs stays.
+- Delete shows on each version in the Versions page. A version that must stay shows the reason and its documents.
+- Job Project on the CRM Deal, and the plan on the Quotation, are plain text and not links. A delete in Desk no longer takes the deal with its project, or the quotation with its plan.
+
+### Fixed
+
+- The quotation, project, plan and CRM Deal of a job no longer block each other's delete.
+- Delete All in Desk no longer deletes a newer version, or the actual costs of a plan.
+- A user with the Commercial Planner role can delete a draft version, also when another version was made from it.
+- A draft or cancelled Purchase Order, Request for Quotation, Supplier Quotation, settlement entry or variation order can be deleted. Its cost lines can be ordered again.
+
 ## 2.4.0
 
 Client payment requests before the invoice, a Documents list, a starting cost from the item group, and the fixes of the audit. Every site needs a `bench migrate`, because fields and role rights change.
