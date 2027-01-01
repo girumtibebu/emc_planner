@@ -1,16 +1,30 @@
 <template>
-  <div class="h-full overflow-y-auto">
-    <header class="flex h-12 items-center gap-2 border-b border-outline-gray-1 px-4">
-      <span class="lucide-calendar-days size-4 text-ink-gray-6" />
-      <h1 class="text-base font-semibold text-ink-gray-9">Schedule</h1>
-      <span class="ml-2 text-xs text-ink-gray-6">{{ saveStatus }}</span>
+  <div class="flex h-full flex-col">
+    <header class="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-outline-gray-1 px-4 py-1">
+      <span class="lucide-calendar-days size-4 text-ink-gray-6 max-md:hidden" />
+      <h1 class="text-base font-semibold text-ink-gray-9 max-md:hidden">Schedule</h1>
+      <TabButtons v-model="state.view" :options="VIEWS" class="md:ml-2" />
+      <span v-if="message" class="text-sm" :class="error ? 'text-ink-red-5' : 'text-ink-gray-6'" role="alert">{{ message }}</span>
+      <span v-else class="text-xs text-ink-gray-6 max-md:hidden">{{ saveStatus }}</span>
       <div class="ml-auto flex items-center gap-2">
-        <a v-if="s.on && s.time.length" :href="icsUrl" class="text-sm text-ink-blue-8 hover:underline">.ics</a>
+        <Button v-if="state.canWrite" size="sm" variant="ghost" icon="lucide-undo-2" aria-label="Undo" title="Undo" :disabled="!undoCount" @click="undo" />
+        <Button v-if="loaded" size="sm" variant="ghost" icon="lucide-share-2" title="Share or print the schedule" aria-label="Share or print the schedule" @click="share" />
       </div>
     </header>
 
-    <div class="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <p v-if="message" class="text-sm" :class="error ? 'text-ink-red-3' : 'text-ink-gray-6'">{{ message }}</p>
+    <div v-if="loaded && state.view !== 'list'" class="relative min-h-0 flex-1">
+      <CalendarView v-if="state.view === 'calendar'" />
+      <GanttView v-else />
+      <MobilePalette v-if="isMobile && state.canWrite" />
+    </div>
+    <DragLayer />
+    <ActivityDialog />
+    <LaneDialog />
+    <TypeDialog />
+    <ShareDialog v-model="shareOpen" source="Schedule" :source-name="project" :view="() => ({ layout: state.view })" />
+
+    <div v-if="!loaded || state.view === 'list'" class="min-h-0 flex-1 overflow-y-auto">
+    <div class="mx-auto flex max-w-6xl flex-col gap-6 p-6 max-md:px-3">
       <LoadingIndicator v-if="!loaded" class="size-5" />
 
       <template v-if="loaded">
@@ -32,133 +46,54 @@
           <FormControl v-model="s.location" label="Event location" placeholder="Venue" @change="changed" />
         </section>
 
-        <!-- Time schedule -->
-        <section class="flex flex-col gap-2">
-          <h2 class="text-sm font-semibold text-ink-gray-8">Time schedule</h2>
-          <div class="overflow-x-auto rounded-lg border border-outline-gray-2">
-            <table class="border-separate border-spacing-0 text-sm" :style="tableStyle(timeWidth)">
-              <colgroup>
-                <col style="width: 40px" />
-                <col v-for="c in TIME_COLS" :key="c.key" :style="{ width: `${width(timeWidths, c)}px` }" />
-                <col style="width: 40px" />
-              </colgroup>
-              <thead>
-                <tr class="text-left text-sm text-ink-gray-6">
-                  <th class="head px-0 text-center">#</th>
-                  <th v-for="c in TIME_COLS" :key="c.key" class="head group/th relative">
-                    <span class="block truncate">{{ c.label }}</span>
-                    <span class="resize" title="Drag to resize" @mousedown.prevent="startResize($event, 'time', c)" @dblclick="resetWidth('time', c)" />
-                  </th>
-                  <th class="head" />
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(row, r) in s.time" :key="row._key" class="group">
-                  <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
-                  <td class="row"><TextInput v-model="row.event_activity" placeholder="Setup day, dry run…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row"><DateTimePicker v-model="row.from_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row"><DateTimePicker v-model="row.to_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row text-center">
-                    <button class="lucide-x size-4 text-ink-gray-5 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.time, row)" />
-                  </td>
-                </tr>
-                <tr class="group cursor-pointer" @click="addTime">
-                  <td class="row px-0 text-center text-sm text-ink-gray-5">+</td>
-                  <td class="row px-2 text-ink-gray-5" :colspan="TIME_COLS.length + 1">Add row</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Equipment schedule -->
-        <section class="flex flex-col gap-2">
-          <h2 class="text-sm font-semibold text-ink-gray-8">Item schedule</h2>
-          <div class="overflow-x-auto rounded-lg border border-outline-gray-2">
-            <table class="border-separate border-spacing-0 text-sm" :style="tableStyle(equipWidth)">
-              <colgroup>
-                <col style="width: 40px" />
-                <col v-for="c in EQUIP_COLS" :key="c.key" :style="{ width: `${width(equipWidths, c)}px` }" />
-                <col style="width: 40px" />
-              </colgroup>
-              <thead>
-                <tr class="text-left text-sm text-ink-gray-6">
-                  <th class="head px-0 text-center">#</th>
-                  <th v-for="c in EQUIP_COLS" :key="c.key" class="head group/th relative" :class="c.align === 'center' && 'text-center'">
-                    <span class="block truncate">{{ c.label }}</span>
-                    <span class="resize" title="Drag to resize" @mousedown.prevent="startResize($event, 'equipment', c)" @dblclick="resetWidth('equipment', c)" />
-                  </th>
-                  <th class="head" />
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(row, r) in s.equipment" :key="row._key" class="group">
-                  <td class="row px-0 text-center text-sm text-ink-gray-5">{{ r + 1 }}</td>
-                  <td class="row"><TextInput v-model="row.equipment_bundle" placeholder="LED screen, podium…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row"><TextInput v-model="row.quantity" type="number" variant="ghost" class="cell-field qty-cell" @update:modelValue="changed" /></td>
-                  <td class="row"><select v-model="row.uom" class="uom-cell" :aria-label="`Unit of ${row.equipment_bundle || 'item'}`" @change="changed">
-                    <option v-for="u in unitsFor(row.uom)" :key="u" :value="u">{{ u }}</option>
-                  </select></td>
-                  <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row text-center">
-                    <button class="lucide-x size-4 text-ink-gray-5 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.equipment, row)" />
-                  </td>
-                </tr>
-                <tr class="group cursor-pointer" @click="addEquipment">
-                  <td class="row px-0 text-center text-sm text-ink-gray-5">+</td>
-                  <td class="row px-2 text-ink-gray-5" :colspan="EQUIP_COLS.length + 1">Add row</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <section class="flex flex-col gap-1">
+          <h2 class="text-sm font-semibold text-ink-gray-8">Activities</h2>
+          <ActivityList />
         </section>
 
         <!-- Note -->
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold text-ink-gray-8">Note</h2>
-          <FormControl v-model="s.note" type="textarea" placeholder="Anything the team should know…" @change="changed" />
+          <NoteEditor v-model="s.note" :editable="state.canWrite" @change="changed" />
         </section>
 
         <!-- What the team gets on Send / Update -->
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold text-ink-gray-8">Notification preview</h2>
-          <pre class="whitespace-pre-wrap font-sans text-xs text-ink-gray-5">{{ s.preview }}</pre>
+          <!-- the server escapes the text and adds only the message's own tags -->
+          <pre class="whitespace-pre-wrap font-sans text-xs text-ink-gray-5" v-html="s.preview" />
         </section>
       </template>
+    </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { Button, DateTimePicker, FormControl, LoadingIndicator, Switch, TextInput } from 'frappe-ui'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { Button, FormControl, LoadingIndicator, Switch, TabButtons } from 'frappe-ui'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
-import { UNITS } from '../utils'
+import ActivityDialog from '../schedule/ActivityDialog.vue'
+import ActivityList from '../schedule/ActivityList.vue'
+import CalendarView from '../schedule/CalendarView.vue'
+import DragLayer from '../schedule/DragLayer.vue'
+import GanttView from '../schedule/GanttView.vue'
+import LaneDialog from '../schedule/LaneDialog.vue'
+import NoteEditor from '../schedule/NoteEditor.vue'
+import MobilePalette from '../schedule/MobilePalette.vue'
+import TypeDialog from '../schedule/TypeDialog.vue'
+import { isMobile } from '../schedule/device'
+import { findActivity, load as loadActivities, nudge, setOptions, state, toSave, undo, undoCount, unschedule, VIEWS } from '../schedule/state'
+import { drag } from '../schedule/useDrag'
+import ShareDialog from '../components/ShareDialog.vue'
 
 const AUTOSAVE_MS = 800
-const TIME_COLS = [
-  { key: 'event_activity', label: 'Activity', w: 200 },
-  { key: 'from_datetime', label: 'From', w: 200 },
-  { key: 'to_datetime', label: 'To', w: 200 },
-  { key: 'remark', label: 'Remark', w: 240 },
-]
-const EQUIP_COLS = [
-  { key: 'equipment_bundle', label: 'Item', w: 240 },
-  { key: 'quantity', label: 'Quantity', w: 80, align: 'center' },
-  { key: 'uom', label: 'Unit', w: 124, align: 'center' },
-  { key: 'remark', label: 'Remark', w: 260 },
-]
-
-// a unit typed before the list existed stays a choice on its row
-const unitsFor = (uom) => (UNITS.includes(uom) ? UNITS : [uom || '', ...UNITS])
 
 const route = useRoute()
 const project = computed(() => route.params.project)
-const icsUrl = computed(() => `/api/method/emc_planner.planner.schedule.schedule_ics?project=${encodeURIComponent(project.value)}`)
 
-const s = reactive({ title: '', location: '', on: false, time: [], equipment: [], note: '', sent_at: null, changed: false, preview: '' })
+const s = reactive({ title: '', location: '', on: false, note: '', sent_at: null, changed: false, preview: '' })
 const loaded = ref(false)
 const saving = ref(false)
 const sending = ref(false)
@@ -167,73 +102,10 @@ const dirtyAt = ref(0)
 const message = ref('')
 const sentNote = ref('')
 const error = ref(false)
-let nextKey = 0
+const shareOpen = ref(false)
 let timer = null
 let ready = false
-
-// column widths, remembered per browser like the datasheet grid
-const timeKey = 'planner:schedule-widths:time'
-const equipKey = 'planner:schedule-widths:equipment'
-const timeWidths = ref(readWidths(timeKey))
-const equipWidths = ref(readWidths(equipKey))
-const timeWidth = computed(() => 80 + TIME_COLS.reduce((sum, c) => sum + width(timeWidths.value, c), 0))
-const equipWidth = computed(() => 80 + EQUIP_COLS.reduce((sum, c) => sum + width(equipWidths.value, c), 0))
-const tableStyle = (w) => ({ tableLayout: 'fixed', width: `${w}px`, minWidth: '100%' })
-
-function readWidths(key) {
-  try {
-    return JSON.parse(localStorage.getItem(key) || '{}')
-  } catch {
-    return {}
-  }
-}
-
-function saveWidths(key, widths) {
-  try {
-    localStorage.setItem(key, JSON.stringify(widths))
-  } catch {
-    // private window: widths last until the page closes
-  }
-}
-
-const width = (widths, c) => widths[c.key] || c.w
-
-const TABLES = { time: { widths: timeWidths, key: timeKey }, equipment: { widths: equipWidths, key: equipKey } }
-
-function startResize(event, table, c) {
-  const { widths, key } = TABLES[table]
-  const x0 = event.clientX
-  const w0 = width(widths.value, c)
-  const move = (e) => (widths.value = { ...widths.value, [c.key]: Math.max(60, Math.round(w0 + e.clientX - x0)) })
-  const up = () => {
-    window.removeEventListener('mousemove', move)
-    window.removeEventListener('mouseup', up)
-    document.body.style.cursor = ''
-    saveWidths(key, widths.value)
-  }
-  document.body.style.cursor = 'col-resize'
-  window.addEventListener('mousemove', move)
-  window.addEventListener('mouseup', up)
-}
-
-function resetWidth(table, c) {
-  const { widths, key } = TABLES[table]
-  const { [c.key]: _, ...rest } = widths.value
-  widths.value = rest
-  saveWidths(key, rest)
-}
-
-// the server and the pickers both use "YYYY-MM-DD HH:mm:ss"
-const stamp = (value) => (value ? String(value).slice(0, 19) : '')
-
-// Rows keep every field the classic planner stores; the table shows only some of them.
-function toTime(row) {
-  return { ...row, _key: nextKey++, from_datetime: stamp(row.from_datetime), to_datetime: stamp(row.to_datetime) }
-}
-
-function toEquipment(row) {
-  return { ...row, _key: nextKey++ }
-}
+let shown = '' // the project on screen; the route may already name the next one
 
 const sendLabel = computed(() => {
   if (!s.sent_at) return 'Send'
@@ -257,40 +129,20 @@ function changed() {
   timer = setTimeout(save, AUTOSAVE_MS)
 }
 
-function addTime() {
-  const last = s.time.length ? stamp(s.time[s.time.length - 1].from_datetime).slice(0, 10) : new Date().toISOString().slice(0, 10)
-  s.time.push(toTime({ event_activity: '', from_datetime: `${last} 09:00:00`, to_datetime: `${last} 10:00:00`, remark: '' }))
-  changed()
-}
-
-function addEquipment() {
-  s.equipment.push(toEquipment({ equipment_bundle: '', quantity: 1, uom: 'pcs', remark: '' }))
-  changed()
-}
-
-function removeRow(list, row) {
-  list.splice(list.indexOf(row), 1)
-  changed()
-}
-
 function apply(data) {
   s.title = data.title || ''
   s.location = data.location || ''
   s.on = !!data.on
-  s.time = (data.time || []).map(toTime)
-  s.equipment = (data.equipment || []).map(toEquipment)
+  loadActivities(data)
   s.note = data.note || ''
   s.sent_at = data.sent_at || null
   s.changed = !!data.changed
-  s.preview = data.preview || ''
+  s.preview = data.preview_html || ''
 }
 
 function payload() {
-  // "YYYY-MM-DD HH:mm" from the picker or "YYYY-MM-DD HH:mm:ss" from the server: keep the minutes, add the seconds once
-  const withSeconds = (value) => (value ? value.replace('T', ' ').slice(0, 16) + ':00' : '')
   return {
-    time: s.time.map(({ _key, from_datetime, to_datetime, ...rest }) => ({ ...rest, from_datetime: withSeconds(from_datetime), to_datetime: withSeconds(to_datetime) })),
-    equipment: s.equipment.map(({ _key, ...rest }) => rest),
+    ...toSave(),
     note: s.note,
     title: s.title,
     location: s.location,
@@ -305,11 +157,11 @@ async function save() {
   error.value = false
   const sentAt = dirtyAt.value
   try {
-    const data = await api.saveSchedule(project.value, payload())
+    const data = await api.saveSchedule(shown, payload())
     // Rows are not rebuilt after a save: rebuilding them moved the table while typing.
     s.sent_at = data.sent_at || null
     s.changed = !!data.changed
-    s.preview = data.preview || ''
+    s.preview = data.preview_html || ''
     if (dirtyAt.value === sentAt) {
       pending.value = false
     } else {
@@ -323,60 +175,71 @@ async function save() {
   }
 }
 
+// a link and a print show what is saved
+async function share() {
+  if (pending.value) await save()
+  if (!error.value) shareOpen.value = true
+}
+
 async function send() {
   sending.value = true
   error.value = false
   try {
     if (pending.value) await save()
+    ready = false
     apply(await api.sendSchedule(project.value))
+    await nextTick()
     sentNote.value = 'Sent to the team'
   } catch (e) {
     error.value = true
     message.value = e.messages?.[0] || e.message || 'Could not send the schedule'
   } finally {
+    ready = true
     sending.value = false
   }
 }
 
 async function load() {
+  if (pending.value) await save()
   ready = false
   loaded.value = false
   try {
-    apply(await api.schedule(project.value))
+    const name = project.value
+    apply(await api.schedule(name))
+    shown = name
     pending.value = false
+    if (state.canWrite) setOptions(await api.scheduleOptions(name))
   } catch (e) {
     error.value = true
     message.value = e.messages?.[0] || e.message || 'Could not load the schedule'
   } finally {
     loaded.value = true
+    await nextTick() // the load itself is not a change
     ready = true
   }
 }
 
-onMounted(load)
-watch(project, load)
-</script>
+const NUDGE = { ArrowUp: -5, ArrowLeft: -5, ArrowDown: 5, ArrowRight: 5 }
+function onKey(event) {
+  if (!state.canWrite || drag.mode || event.target.closest?.('input, textarea, select, [contenteditable], [role=dialog], [role=menu]')) return
+  if ((event.metaKey || event.ctrlKey) && event.key === 'z') return (event.preventDefault(), undo())
+  const activity = state.view === 'list' ? null : findActivity(state.selectedId)
+  if (!activity) return
+  if (event.key in NUDGE) return (event.preventDefault(), nudge(activity.id, NUDGE[event.key], event.shiftKey))
+  if (event.key === 'Backspace' || event.key === 'Delete') return unschedule(activity.id)
+  if (event.key === 'Enter') return (event.preventDefault(), (state.dialog = { ...activity }))
+  if (event.key === 'Escape') state.selectedId = null
+}
 
-<style scoped>
-/* the datasheet grid look (ListGrid.vue): soft header, quiet rows, fields that show only on hover or focus */
-.head {
-  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-sm font-normal text-ink-gray-6;
-}
-.row {
-  @apply h-8 border-b border-r border-outline-gray-2 bg-surface-base align-middle group-hover:bg-surface-gray-1;
-}
-/* a fixed height keeps every row the same size while typing and after adding one */
-.cell-field {
-  @apply h-8 w-full min-w-0;
-}
-/* the quantity is centred, its number inside the field too */
-.qty-cell :deep(input) {
-  text-align: center;
-}
-.uom-cell {
-  @apply h-8 w-full cursor-pointer border-0 bg-transparent py-0 pl-3 text-center text-sm focus:ring-1 focus:ring-outline-gray-4;
-}
-.resize {
-  @apply absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize hover:bg-surface-gray-3 active:bg-surface-gray-4;
-}
-</style>
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  state.dialog = state.laneDialog = state.typeDialog = null
+  if (pending.value) save() // do not lose the last change when the page closes
+})
+watch(project, load)
+watch(() => [state.activities, state.lanes, state.extraDays], changed, { deep: true })
+</script>

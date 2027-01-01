@@ -1,6 +1,6 @@
 import './index.css'
 
-import { createApp } from 'vue'
+import { createApp, defineAsyncComponent } from 'vue'
 import { FrappeUI, setConfig, frappeRequest, useTheme } from 'frappe-ui'
 import App from './App.vue'
 import router from './router'
@@ -13,9 +13,14 @@ setupEmbed()
 const theme = useTheme()
 if (deskTheme()) theme.setTheme(deskTheme())
 
+// a shared schedule is this page with only that screen: www/emc_planner.py
+const sharedSchedule = window.shared_schedule
+
 // benches other than the first use another socket port (e.g. 9001), so take it from the server
-const app = createApp(App)
-  .use(FrappeUI, { socketio: { port: Number(window.socketio_port) || 9000 } })
-  .use(router)
-startLive()
+const app = createApp(sharedSchedule ? defineAsyncComponent(() => import('./project/schedule/SharedSchedule.vue')) : App, sharedSchedule && { data: sharedSchedule })
+  .use(FrappeUI, { socketio: !sharedSchedule && { port: Number(window.socketio_port) || 9000 } })
+if (!sharedSchedule) {
+  app.use(router)
+  startLive()
+}
 app.mount('#app')

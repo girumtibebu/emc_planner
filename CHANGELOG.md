@@ -2,6 +2,33 @@
 
 All notable changes to this app are listed here. The version follows [Semantic Versioning](https://semver.org/).
 
+## 2.5.0
+
+The schedule of a project is a schedule builder, and it can be shared and printed. Every site needs a `bench migrate`, because fields, a print format and role rights change.
+
+### Added
+
+- The Schedule page has three views: List, Schedule and Gantt. Activities can be dragged to another time, day or department.
+- An activity has a type, and is done by a department, a vendor or an external company, with a team or a contact.
+- Activity types with an icon, a color and a usual length. The types of all projects are in Settings, under Schedule. A project can also have its own types.
+- Share the schedule. A private link needs a sign-in and access to the project. A public link needs no sign-in and expires. Both open the three views, read-only. A public link shows the contacts of vendors and external companies.
+- Print or export the schedule with the print format Planner Schedule. It prints the view that is open.
+- The Share window of pages, views and datasheets also has the private link.
+
+### Changed
+
+- The note of the schedule is a text editor and is saved as Markdown. Telegram gets its bold, italic, links and lists.
+- The item schedule is not on the Schedule page or in the messages for now. The rows that a project has are kept.
+
+### Removed
+
+- The calendar file (.ics) of the schedule.
+
+### Fixed
+
+- A schedule with an item quantity no longer looks changed after a save with no change.
+- After a sign-in, a link to a saved view opens that view.
+
 ## 2.4.1
 
 A job made by mistake can be deleted the usual Frappe way: cancel, then delete. Every site needs a `bench migrate`, because two custom fields change.

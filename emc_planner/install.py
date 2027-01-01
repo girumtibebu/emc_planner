@@ -393,13 +393,14 @@ def after_migrate():
     _create_custom_fields()
     backfill_template_kind()
     seed_default_templates()
-    from emc_planner.planner import lists, parts
+    from emc_planner.planner import activity_types, lists, parts
 
     lists.ensure()  # list types, properties and template views; adds only what is missing
     parts.ensure_list_types()
     parts.ensure_page_categories()
     parts.ensure_brief_template()
     parts.ensure_starter_templates()
+    activity_types.ensure_starters()
     frappe.db.commit()
 
 

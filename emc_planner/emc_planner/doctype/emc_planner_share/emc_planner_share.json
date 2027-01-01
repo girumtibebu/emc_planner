@@ -50,7 +50,7 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Page\nView\nDatasheet",
+   "options": "Page\nView\nDatasheet\nSchedule",
    "default": "Page"
   },
   {
@@ -95,5 +95,5 @@
    "delete": 1
   }
  ],
- "modified": "2026-12-11 18:00:00.000000"
+ "modified": "2026-12-31 23:50:00.000000"
 }

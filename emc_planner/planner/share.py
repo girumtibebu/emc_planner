@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, escape_html, getdate, md_to_html, nowdate, sanitize_html
 
-from emc_planner.planner import job_access
+from emc_planner.planner import job_access, schedule
 from emc_planner.planner.api import check_project
 from emc_planner.planner.datasheets import ASSIGNEE_COLUMN, datasheet_rows
 from emc_planner.planner.filters import validate_filters, validate_group_by, validate_order_by
@@ -68,11 +68,11 @@ def _structure(pages):
 	return nav, sections
 
 
-def _share_url(token):
-	return f"/shared?t={token}"
+def share_url(token, source="Page"):
+	return f"/shared-schedule/{token}" if source == "Schedule" else f"/shared?t={token}"
 
 
-SOURCE_TYPES = {"View": "EMC Planner View", "Datasheet": "EMC Planner Datasheet"}
+SOURCE_TYPES = {"View": "EMC Planner View", "Datasheet": "EMC Planner Datasheet", "Schedule": "Project"}  # a schedule is named by its project
 
 
 @contextmanager
@@ -90,11 +90,16 @@ def _as_user(user):
 
 
 def _source_data(project, source, source_name):
-	"""A view or datasheet of the project as it is now: title, columns, rows (read as the current user)."""
+	"""A view, datasheet or the schedule of the project as it is now: title, columns, rows (read as the current user)."""
 	return _doc_data(project, frappe.get_doc(SOURCE_TYPES[source], source_name))
 
 
 def _doc_data(project, doc):
+	if doc.doctype == "Project":
+		if doc.name != project:
+			frappe.throw(_("That schedule belongs to another project."))
+		frappe.has_permission("Project", "read", doc, throw=True)
+		return schedule.read_only(doc)
 	if doc.doctype == "EMC Planner View":
 		if doc.project and doc.project != project:
 			frappe.throw(_("That view belongs to another project."))
@@ -128,7 +133,7 @@ def can_share_pages(project, user):
 
 @frappe.whitelist(methods=["POST"])
 def create_share(project: str, kind, pages=None, all_pages=1, expires_days=None, source=None, source_name=None):
-	"""A public link to some pages, or to one view or datasheet. It expires after expires_days."""
+	"""A public link to some pages, or to one view, datasheet or schedule. It expires after expires_days."""
 	check_project(project, "read")
 	if kind == "Public link" and cint(expires_days) < 1:
 		frappe.throw(_("Set how many days the public link lasts."))
@@ -144,7 +149,7 @@ def create_share(project: str, kind, pages=None, all_pages=1, expires_days=None,
 			"expires_on": add_days(nowdate(), cint(expires_days)) if kind == "Public link" else None,
 		}
 	).insert()
-	return {"name": doc.name, "url": _share_url(doc.token), "expires_on": str(doc.expires_on) if doc.expires_on else None}
+	return {"name": doc.name, "url": share_url(doc.token, doc.source), "expires_on": str(doc.expires_on) if doc.expires_on else None}
 
 
 @frappe.whitelist()
@@ -160,7 +165,7 @@ def list_shares(project: str):
 		limit=100,
 	)
 	for row in rows:
-		row["url"] = _share_url(row.token)
+		row["url"] = share_url(row.token, row.source)
 	return rows
 
 
@@ -202,6 +207,12 @@ def get_shared(t):
 		return {"error": _("This link is no longer active.")}
 	nav, sections = _structure(_pages(share.project, share.pages, share.all_pages))
 	return {"project_name": project_name, "expires_on": expires_on, "kind": "Page", "nav": nav, "sections": sections}
+
+
+def schedule_view(project):
+	"""The schedule for a signed-in person who may open the project."""
+	check_project(project, "read")
+	return {**_source_data(project, "Schedule", project), "open_url": f"/project-planner/{project}/schedule"}
 
 
 PRINT_DOCTYPES = {"Page": "EMC Planner Page", **SOURCE_TYPES}
@@ -258,6 +269,8 @@ def _print_docs(project, pages, all_pages, source, source_name, view_config=None
 		doc.flags.planner_project = project
 	if source == "View" and view_config:
 		_on_screen(docs[0], view_config)
+	elif source == "Schedule" and view_config:
+		docs[0].flags.planner_layout = (frappe.parse_json(view_config) or {}).get("layout")
 	return docs
 
 
@@ -285,9 +298,10 @@ def print_options(project: str, source="Page", layout=None):
 	of_company = company and frappe.db.get_value("Company", company, "default_letter_head")
 	default = next((row.name for row in letterheads if row.is_default), "")
 	formats = frappe.get_all("Print Format", filters={"doc_type": doctype, "disabled": 0, "raw_printing": 0}, pluck="name", order_by="name asc")
-	drawn = LAYOUT_FORMATS.get(layout) if source == "View" else None
+	drawn = {"View": LAYOUT_FORMATS.get(layout), "Schedule": "Planner Schedule"}.get(source)
 	return {
-		"formats": [*formats, "Standard"],
+		# the standard format of a Project prints the whole project, not its schedule
+		"formats": formats if source == "Schedule" else [*formats, "Standard"],
 		"format": drawn if drawn in formats else frappe.get_meta(doctype).default_print_format or "Standard",
 		"letterheads": names,
 		"letterhead": of_company if of_company in names else default,
@@ -311,7 +325,7 @@ def print_preview(project: str, pages=None, all_pages=0, source=None, source_nam
 
 @frappe.whitelist(methods=["POST"])
 def export_pdf(project: str, pages=None, all_pages=0, source=None, source_name=None, print_format=None, letterhead=None, view_config=None):
-	"""A PDF of the chosen pages, or of one view or datasheet as it is now, for clients. Recorded as a share, without an expiry."""
+	"""A PDF of the chosen pages, or of one view, datasheet or schedule as it is now, for clients. Recorded as a share, without an expiry."""
 	docs = _print_docs(project, pages, all_pages, source, source_name, view_config)
 	try:
 		files = [_render(doc, print_format, letterhead, as_pdf=True) for doc in docs]

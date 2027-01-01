@@ -1,6 +1,6 @@
 import frappe
 
-from emc_planner.planner.share import get_shared
+from emc_planner.planner.share import get_shared, share_url
 
 
 def _script_json(data):
@@ -21,6 +21,9 @@ def get_context(context):
 	context.no_cache = 1
 	context.show_sidebar = False
 	context.shared = get_shared(frappe.form_dict.get("t"))
+	if context.shared.get("kind") == "Schedule":
+		frappe.local.flags.redirect_location = share_url(frappe.form_dict.t, "Schedule")
+		raise frappe.Redirect
 	if context.shared.get("kind", "Page") != "Page" and not context.shared.get("error"):
 		context.shared["viewer_json"] = _script_json(context.shared)
 		context.shared["open_url"] = _open_url(context.shared)

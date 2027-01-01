@@ -9,7 +9,7 @@ FIXED = ("project", "kind", "token", "all_pages", "pages", "source", "source_nam
 
 
 class EMCPlannerShare(Document):
-	"""A link to pages, a view or a datasheet. It shows what its maker may read, so it cannot change hands or target."""
+	"""A link to pages, a view, a datasheet or the schedule. It shows what its maker may read, so it cannot change hands or target."""
 
 	def before_insert(self):
 		self.token = secrets.token_urlsafe(24)

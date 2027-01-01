@@ -138,7 +138,8 @@ def project_created(doc, method=None):
 
 
 def project_deleted(doc, method=None):
-	"""Project after_delete: its CRM Deal no longer has a job."""
+	"""Project after_delete: its own activity types go with it, and its CRM Deal no longer has a job."""
+	frappe.db.delete("EMC Event Activity", {"project": doc.name})
 	if doc.get("crm_deal"):
 		frappe.db.set_value("CRM Deal", {"bid_project": doc.name}, "bid_project", None, update_modified=False)
 

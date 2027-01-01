@@ -8,6 +8,7 @@ const ITEM_TPL = 'emc_planner.planner.item_templates.'
 const SHARE = 'emc_planner.planner.share.'
 const DATASHEETS = 'emc_planner.planner.datasheets.'
 const SCHEDULE = 'emc_planner.planner.schedule.'
+const ACTIVITY_TYPES = 'emc_planner.planner.activity_types.'
 const json = (value) => (value == null ? undefined : JSON.stringify(value))
 // a template's tags are stored one per line
 export const tagList = (value) => (Array.isArray(value) ? value : String(value || '').split('\n')).map((t) => t.trim()).filter(Boolean)
@@ -20,12 +21,16 @@ export const api = {
     call(SCHEDULE + 'save_schedule', {
       project,
       time: json(data.time),
-      equipment: json(data.equipment),
       note: data.note,
       title: data.title,
       location: data.location,
       on: data.on ? 1 : 0,
+      layout: json(data.layout),
     }),
+  scheduleOptions: (project) => call(SCHEDULE + 'schedule_options', { project }),
+  activityTypes: (project) => call(ACTIVITY_TYPES + 'list_types', { project }),
+  saveActivityType: (type) => call(ACTIVITY_TYPES + 'save_activity_type', type),
+  deleteActivityType: (name, project) => call(ACTIVITY_TYPES + 'delete_activity_type', { name, project }),
   sendSchedule: (project) => call(SCHEDULE + 'send_schedule', { project }),
   equipmentBundles: () => call('frappe.client.get_list', { doctype: 'EMC Equipment Bundle', fields: ['name'], order_by: 'name asc', limit_page_length: 500 }),
   users: () => call('frappe.client.get_list', { doctype: 'User', fields: ['name'], filters: [['enabled', '=', 1]], order_by: 'name asc', limit_page_length: 500 }),

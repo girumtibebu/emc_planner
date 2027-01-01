@@ -1,4 +1,4 @@
-/** "Are you sure?" before locking, unlocking, removing or deleting. One dialog, mounted in ProjectShell. */
+/** "Are you sure?" before locking, unlocking, removing or deleting. One dialog, mounted in PlannerShell. */
 
 import { reactive } from 'vue'
 

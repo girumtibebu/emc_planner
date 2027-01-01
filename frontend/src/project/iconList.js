@@ -167,15 +167,15 @@ export const LUCIDE_ICONS = [
   'lucide-medal',
 ]
 
-// Frappe UI's palette, kept short. Each colour is a text colour; the picker's dot takes it with bg-current.
+// Frappe UI's palette, kept short; `hex` is for a color kept apart from the icon, such as an activity type's. Each colour is a text colour; the picker's dot takes it with bg-current.
 export const ICON_COLORS = [
   { label: 'Default', value: '' },
-  { label: 'Blue', value: 'text-ink-blue-7' },
-  { label: 'Green', value: 'text-ink-green-7' },
-  { label: 'Amber', value: 'text-ink-amber-7' },
-  { label: 'Violet', value: 'text-ink-violet-7' },
-  { label: 'Pink', value: 'text-ink-pink-7' },
-  { label: 'Cyan', value: 'text-ink-cyan-7' },
-  { label: 'Gray', value: 'text-ink-gray-7' },
+  { label: 'Blue', value: 'text-ink-blue-7', hex: '#3B82F6' },
+  { label: 'Green', value: 'text-ink-green-7', hex: '#10B981' },
+  { label: 'Amber', value: 'text-ink-amber-7', hex: '#F59E0B' },
+  { label: 'Violet', value: 'text-ink-violet-7', hex: '#8B5CF6' },
+  { label: 'Pink', value: 'text-ink-pink-7', hex: '#EC4899' },
+  { label: 'Cyan', value: 'text-ink-cyan-7', hex: '#06B6D4' },
+  { label: 'Gray', value: 'text-ink-gray-7', hex: '#6B7280' },
 ]
 

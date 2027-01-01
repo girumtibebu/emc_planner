@@ -117,7 +117,6 @@
 
     <SetupDialog v-model="setupOpen" />
     <SaveTemplateDialog v-model="templateOpen" />
-    <ConfirmDialog />
     <LinkPlanDialog v-model="linkOpen" :project="route.params.project" @linked="openPlan" />
     <Dialog v-model="editOpen" :options="{ title: 'Rename' }">
       <template #body-content>
@@ -147,7 +146,6 @@ import ItemIcon from './ItemIcon.vue'
 import { Avatar, useTheme } from 'frappe-ui'
 import { memberIndex, memberName } from '../store'
 import { Button, Dialog, Dropdown, FormControl, LoadingIndicator, Sidebar, SidebarHeader, SidebarLabel, call } from 'frappe-ui'
-import ConfirmDialog from './ConfirmDialog.vue'
 import LinkPlanDialog from './LinkPlanDialog.vue'
 import SidebarRow from './SidebarRow.vue'
 import { confirmAction } from '../confirm'

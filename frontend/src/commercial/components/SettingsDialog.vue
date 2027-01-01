@@ -22,6 +22,7 @@
           <AppearanceSettings v-if="current === 'appearance'" />
           <template v-else-if="current === 'project'"><ProjectSettings /></template>
           <template v-else-if="current === 'app'"><AppSettings /></template>
+          <template v-else-if="current === 'schedule'"><ActivityTypes /></template>
           <template v-else-if="current === 'library'"><Library /></template>
           <template v-else-if="current === 'general'">
             <div class="grid gap-4 sm:grid-cols-2">
@@ -124,6 +125,7 @@ import { Button, Dialog, call, toast } from 'frappe-ui'
 import LinkField from './LinkField.vue'
 import AppSettings from '../../project/pages/AppSettings.vue'
 import Library from '../../project/pages/Library.vue'
+import ActivityTypes from '../../project/pages/ActivityTypes.vue'
 import ProjectSettings from '../../project/pages/Settings.vue'
 import AppearanceSettings from '../../shell/AppearanceSettings.vue'
 import { access } from '../../shell/access'
@@ -137,6 +139,7 @@ const DOCTYPE = 'Commercial Planner Settings'
 const TABS = [
   { key: 'appearance', label: 'Appearance', icon: 'lucide-sun-moon' },
   { key: 'project', label: 'Project', icon: 'lucide-folder-cog' },
+  { key: 'schedule', label: 'Schedule', icon: 'lucide-calendar' },
   { key: 'general', label: 'General', icon: 'lucide-settings' },
   { key: 'divisions', label: 'Divisions', icon: 'lucide-building-2' },
   { key: 'approval', label: 'Budget approval', icon: 'lucide-badge-check' },
@@ -148,7 +151,7 @@ const TABS = [
 const current = ref('appearance')
 const route = useRoute()
 const hasProject = Boolean(route.params.project)
-const TECHNICAL_TABS = { project: () => access.technical && hasProject, app: () => access.manager, library: () => access.manager }
+const TECHNICAL_TABS = { project: () => access.technical && hasProject, app: () => access.manager, schedule: () => access.technical, library: () => access.manager }
 const COMMERCIAL_TABS = ['general', 'divisions', 'approval', 'workflow']
 const visibleTabs = computed(() =>
   TABS.filter((tab) => (TECHNICAL_TABS[tab.key] ? TECHNICAL_TABS[tab.key]() : !COMMERCIAL_TABS.includes(tab.key) || access.commercial)),

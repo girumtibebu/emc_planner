@@ -89,10 +89,18 @@ CUSTOM_FIELDS = {
             "insert_after": "ep_time_sec",
         },
         {
+            "fieldname": "ep_schedule_layout",
+            "fieldtype": "Small Text",
+            "label": "Schedule Columns and Days",
+            "hidden": 1,
+            "read_only": 1,
+            "insert_after": "ep_time_schedule",
+        },
+        {
             "fieldname": "ep_equip_sec",
             "fieldtype": "Section Break",
             "label": "EMC Equipment Schedule",
-            "insert_after": "ep_time_schedule",
+            "insert_after": "ep_schedule_layout",
         },
         {
             "fieldname": "ep_equipment_schedule",
@@ -111,7 +119,9 @@ CUSTOM_FIELDS = {
         },
         {
             "fieldname": "ep_additional_remarks",
-            "fieldtype": "Text Editor",
+            # Markdown. Frappe does not let a Text Editor field become a Markdown Editor field.
+            "fieldtype": "Code",
+            "options": "Markdown",
             "label": "Additional Remarks",
             "insert_after": "ep_note_sec",
         },

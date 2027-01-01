@@ -39,12 +39,18 @@ doctype_list_js = {"Project": "public/commercial/js/project_list.js"}
 # Routes: the planner SPA (/project-planner/<project>/...) and the commercial planner (/commercial-planning/<plan>/...)
 # One page (www/emc_planner.html) serves the merged app: the dashboard, both planners and their URLs.
 website_route_rules = [
+    # the schedule alone, read-only: for people with access, and by a public link
+    {"from_route": "/schedule-view/<schedule_project>", "to_route": "emc_planner"},
+    {"from_route": "/shared-schedule/<schedule_token>", "to_route": "emc_planner"},
     {"from_route": "/emc-planner", "to_route": "emc_planner"},
     {"from_route": "/project-planner", "to_route": "emc_planner"},
     {"from_route": "/project-planner/<path:app_path>", "to_route": "emc_planner"},
     {"from_route": "/commercial-planning", "to_route": "emc_planner"},
     {"from_route": "/commercial-planning/<path:app_path>", "to_route": "emc_planner"},
 ]
+
+# functions the shipped print formats call
+jinja = {"methods": ["emc_planner.planner.schedule_print.planner_schedule"]}
 
 doc_events = {
     # project planner: Task and Project follow the planner's data
@@ -139,7 +145,8 @@ permission_query_conditions = {
 
 # These belong to a plan: it checks them before it goes and takes them along. They never hold another document, and
 # Desk's Delete All does not list them, so it cannot delete a version or a cost on its own.
-ignore_links_on_delete = ["Commercial Planner Version", "Commercial Planner Actual", "Commercial Vendor Quote", "Commercial Planner Expense"]
+# (a project's own activity types go with it: see commercial.events.project_deleted)
+ignore_links_on_delete = ["EMC Event Activity", "Commercial Planner Version", "Commercial Planner Actual", "Commercial Vendor Quote", "Commercial Planner Expense"]
 
 # Actual cost providers: dotted paths to callables (plan) -> iterable of ledger dicts.
 commercial_planner_actual_providers = []

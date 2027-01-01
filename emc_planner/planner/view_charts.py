@@ -39,12 +39,14 @@ def _paint(items, by):
 		"priority": lambda i: PRIORITY_COLOR.get(i.priority),
 	}.get(by, lambda i: None)
 	for item in items:
-		color = pick(item) or GREY
-		# colours are typed in by users and end up in a style attribute
-		item.color = color if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else GREY
-		rgb = [int(item.color[n : n + 2], 16) for n in (1, 3, 5)]
-		item.tint = "#" + "".join(f"{round(255 - (255 - c) * 0.18):02x}" for c in rgb)
-		item.fill = "#" + "".join(f"{round(255 - (255 - c) * 0.42):02x}" for c in rgb)
+		item.color, item.tint, item.fill = shades(pick(item))
+
+
+def shades(color):
+	"""(color, light tint, fuller tint). Colours are typed in by users and end up in a style attribute."""
+	color = color if re.fullmatch(r"#[0-9a-fA-F]{6}", color or "") else GREY
+	rgb = [int(color[n : n + 2], 16) for n in (1, 3, 5)]
+	return color, *("#" + "".join(f"{round(255 - (255 - c) * share):02x}" for c in rgb) for share in (0.18, 0.42))
 
 
 def _span(item):

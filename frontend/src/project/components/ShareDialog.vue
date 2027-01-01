@@ -1,18 +1,19 @@
 <template>
-  <!-- Share pages: privately with the project, publicly by a link that expires, or as a PDF -->
+  <!-- Share: a private link for people with access, a public link that expires, or a PDF -->
   <Dialog :model-value="modelValue" :options="{ title: 'Share' }" @update:model-value="(v) => emit('update:modelValue', v)">
     <template #body-content>
       <div class="flex flex-col gap-5">
         <section class="flex flex-col gap-2">
-          <div class="text-sm font-medium text-ink-gray-8">People on this project</div>
-          <div class="flex gap-2">
-            <TextInput :model-value="teamUrl" readonly size="sm" class="flex-1" />
+          <TabButtons v-model="access" :options="ACCESS" class="self-start" />
+          <p class="text-sm text-ink-gray-6">{{ ACCESS_TEXT[access] }}</p>
+          <div v-if="access === 'private'" class="flex gap-2">
+            <TextInput :model-value="teamUrl" readonly size="sm" class="flex-1" aria-label="Private link" />
             <Button label="Copy" @click="copy(teamUrl)" />
           </div>
         </section>
 
         <section v-if="isPage" class="flex flex-col gap-3 border-t border-outline-gray-1 pt-4">
-          <div class="text-sm font-medium text-ink-gray-8">Pages to share</div>
+          <div class="text-sm font-medium text-ink-gray-8">{{ access === 'public' ? 'Pages to share' : 'Pages to export' }}</div>
           <Checkbox v-model="allPages" label="All pages" />
           <div v-if="!allPages" class="grid max-h-40 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto">
             <Checkbox
@@ -25,11 +26,9 @@
           </div>
         </section>
 
-        <section class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
-          <div class="text-sm font-medium text-ink-gray-8">Public</div>
-          <p class="text-sm text-ink-gray-6">{{ publicText }}</p>
+        <section v-if="access === 'public'" class="flex flex-col gap-2" :class="isPage && 'border-t border-outline-gray-1 pt-4'">
           <div class="flex items-end gap-2">
-            <TextInput v-model="days" type="number" size="sm" placeholder="Days" class="w-28" />
+            <TextInput v-model="days" type="number" size="sm" placeholder="Days" aria-label="Days until the link expires" class="w-28" />
             <span class="pb-1.5 text-sm text-ink-gray-6">days</span>
             <Button variant="solid" label="Create link" :loading="busy" @click="createPublic" />
           </div>
@@ -55,7 +54,8 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Button, Checkbox, Dialog, TextInput, toast } from 'frappe-ui'
+import { useRoute, useRouter } from 'vue-router'
+import { Button, Checkbox, Dialog, TabButtons, TextInput, toast } from 'frappe-ui'
 import { api } from '../api'
 import { ctx, fail } from '../store'
 import PrintDialog from './PrintDialog.vue'
@@ -70,6 +70,18 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
+const ACCESS = [
+  { label: 'Private', value: 'private', iconLeft: 'lucide-lock' },
+  { label: 'Public', value: 'public', iconLeft: 'lucide-globe' },
+]
+const ACCESS_TEXT = {
+  private: 'Only people with access to this project can open it, after they sign in.',
+  public: 'Anyone with the link can view it without signing in, until it expires.',
+}
+
+const route = useRoute()
+const router = useRouter()
+const access = ref('private')
 const allPages = ref(false)
 const picked = reactive([])
 const days = ref('30')
@@ -77,9 +89,9 @@ const links = ref([])
 const busy = ref(false)
 const printOpen = ref(false)
 
-const teamUrl = computed(() => window.location.href.split('?')[0])
+// this screen: a view is named in the query, and an open task is not part of the link
+const teamUrl = computed(() => props.source === 'Schedule' ? absolute(`/schedule-view/${props.sourceName}`) : absolute(router.resolve({ path: route.path, query: route.query.view ? { view: route.query.view } : {} }).href))
 const isPage = computed(() => props.source === 'Page')
-const publicText = 'Anyone with the link can view it without signing in, until it expires.'
 const absolute = (url) => `${window.location.origin}${url}`
 
 function togglePage(name, on) {
@@ -104,6 +116,7 @@ watch(
   () => props.modelValue,
   (open) => {
     if (!open) return
+    access.value = 'private'
     allPages.value = !isPage.value // a view or datasheet has no pages to choose
     picked.splice(0, picked.length, ...(props.page ? [props.page] : []))
     loadLinks()

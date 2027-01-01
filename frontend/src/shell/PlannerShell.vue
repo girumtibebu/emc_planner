@@ -48,6 +48,7 @@
     </div>
 
     <SettingsDialog v-model="settingsOpen" />
+    <ConfirmDialog />
 
     <Dialog v-model="aboutOpen" title="About">
       <div class="flex items-center gap-3">
@@ -68,6 +69,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { Button, Dialog, Sidebar, SidebarHeader, call, useTheme } from 'frappe-ui'
 import { embedded, showOnDesk } from '../embed'
 import ClosingPanel from './ClosingPanel.vue'
+import ConfirmDialog from '../project/components/ConfirmDialog.vue'
 import SettingsDialog from '../commercial/components/SettingsDialog.vue'
 import { applyLayout, savedLayout } from './appearance'
 

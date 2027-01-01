@@ -3,12 +3,17 @@
 Run: bench --site <site> run-tests --module emc_planner.planner.test_share_sources
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
 
 from emc_planner.planner import share
 from emc_planner.planner.datasheets import create_datasheet
 from emc_planner.planner.test_planner import make_project
+from emc_planner.www import emc_planner as emc_planner_page
 
 
 class TestShareSources(IntegrationTestCase):
@@ -63,3 +68,11 @@ class TestShareSources(IntegrationTestCase):
 		data = share.get_shared(self.token_of(made))
 		self.assertEqual(data["kind"], "Page")
 		self.assertIn("sections", data)
+
+	def test_a_private_link_asks_to_sign_in_and_keeps_the_view(self):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		request = Request(EnvironBuilder(path=f"/project-planner/{self.project}/items", query_string="view=V1").get_environ())
+		with patch.object(frappe.local, "request", request, create=True), self.assertRaises(frappe.Redirect):
+			emc_planner_page.get_context(frappe._dict())
+		self.assertEqual(frappe.local.flags.redirect_location, f"/login?redirect-to=/project-planner/{self.project}/items%3Fview%3DV1")

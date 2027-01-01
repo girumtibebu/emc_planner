@@ -14,7 +14,7 @@
         :title="name.replace('lucide-', '')"
         @click="pickIcon(name)"
       >
-        <span :class="[name, current.name === name && current.color]" class="size-4 text-ink-gray-7" />
+        <span :class="[name, current.name === name && current.color]" class="size-4 text-ink-gray-7" :style="own && current.name === name && { color }" />
       </button>
       <p v-if="!shown.length" class="col-span-8 py-6 text-center text-sm text-ink-gray-6">No icons match "{{ query }}"</p>
       <p v-else-if="matches.length > LIMIT" class="col-span-8 py-1 text-center text-xs text-ink-gray-6">
@@ -24,14 +24,15 @@
     <div class="flex items-center gap-1.5 border-t border-outline-gray-1 pt-2">
       <span class="mr-1 text-xs text-ink-gray-6">Colour</span>
       <button
-        v-for="c in ICON_COLORS"
+        v-for="c in dots"
         :key="c.label"
         type="button"
         :title="c.label"
         :disabled="!current.name"
         class="flex size-5 items-center justify-center rounded-full ring-1 ring-outline-gray-2 disabled:opacity-40"
-        :class="[c.value || 'text-ink-gray-6', current.color === c.value && 'ring-2 ring-outline-gray-7']"
-        @click="pickColor(c.value)"
+        :class="[c.value || 'text-ink-gray-6', (own ? color.toUpperCase() === c.hex : current.color === c.value) && 'ring-2 ring-outline-gray-7']"
+        :style="own && { color: c.hex }"
+        @click="own ? emit('update:color', c.hex) : pickColor(c.value)"
       >
         <span class="block size-3 rounded-full bg-current" />
       </button>
@@ -49,8 +50,13 @@ import { Button, TextInput } from 'frappe-ui'
 import { joinIcon, splitIcon } from '../icons'
 import { ICON_COLORS, LUCIDE_ICONS } from '../iconList'
 
-const props = defineProps({ modelValue: { type: String, default: '' } })
-const emit = defineEmits(['update:modelValue'])
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  color: { type: String, default: undefined }, // a hex color kept apart from the icon; without it the icon carries its color
+})
+const emit = defineEmits(['update:modelValue', 'update:color'])
+const own = computed(() => props.color !== undefined)
+const dots = computed(() => (own.value ? ICON_COLORS.filter((c) => c.hex) : ICON_COLORS))
 
 const LIMIT = 120 // drawing every icon at once is slow; search narrows the rest
 const query = ref('')

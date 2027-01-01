@@ -1,12 +1,18 @@
 {
  "actions": [],
- "autoname": "field:activity_name",
  "creation": "2026-01-01 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "activity_name",
-  "group"
+  "project",
+  "group",
+  "icon",
+  "color",
+  "duration",
+  "skip_department",
+  "skip_team",
+  "skip_remark"
  ],
  "fields": [
   {
@@ -14,9 +20,18 @@
    "fieldtype": "Data",
    "label": "Activity Name",
    "reqd": 1,
-   "unique": 1,
    "in_list_view": 1,
    "in_global_search": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "label": "Project",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Empty: all projects have this type, and only a Planner Manager can change it."
   },
   {
    "fieldname": "group",
@@ -24,14 +39,47 @@
    "label": "Group",
    "in_list_view": 1,
    "description": "Used to group activities in the SPA pick dialog (e.g. 'Setup', 'Programme', 'Wrap')"
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Data",
+   "label": "Icon",
+   "description": "A Lucide icon, such as lucide-hammer."
+  },
+  {
+   "fieldname": "color",
+   "fieldtype": "Color",
+   "label": "Color",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "duration",
+   "fieldtype": "Int",
+   "label": "Usual Length (minutes)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "skip_department",
+   "fieldtype": "Check",
+   "label": "Does Not Need a Department"
+  },
+  {
+   "fieldname": "skip_team",
+   "fieldtype": "Check",
+   "label": "Does Not Need a Team"
+  },
+  {
+   "fieldname": "skip_remark",
+   "fieldtype": "Check",
+   "label": "Does Not Need a Remark"
   }
  ],
  "links": [],
- "modified": "2026-01-01 00:00:00.000000",
+ "modified": "2027-01-01 02:30:00.000000",
  "modified_by": "Administrator",
  "module": "EMC Planner",
  "name": "EMC Event Activity",
- "naming_rule": "By fieldname",
+ "naming_rule": "By script",
  "owner": "Administrator",
  "permissions": [
   {
@@ -57,9 +105,31 @@
    "role": "Projects User",
    "share": 1,
    "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Technical Planner",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "if_owner": 1,
+   "read": 1,
+   "role": "Technical Planner"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Planner Manager",
+   "write": 1
   }
  ],
  "search_fields": "group",
  "sort_field": "activity_name",
- "sort_order": "ASC"
+ "sort_order": "ASC",
+ "allow_rename": 1,
+ "title_field": "activity_name",
+ "show_title_field_in_link": 1
 }
